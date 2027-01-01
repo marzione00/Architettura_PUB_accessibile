@@ -35,7 +35,7 @@ SL.registra('0.3', {
     ],
     vedrai: [
       ['puntatore', 'Le quattro ruote', 'Ciascuna presenta una cifra. Sopra è indicato il peso della posizione.'],
-      ['pila', 'Il riporto', 'La ruota che riceve il riporto è evidenziata in ambra.'],
+      ['pila', 'Il riporto', 'Il titolo del passo indica il peso della ruota che riceve il riporto.'],
       ['bilancio', 'I prodotti', 'Alla fine il prodotto compare solo sotto le ruote che mostrano una cifra diversa da zero.']
     ]
   },
@@ -49,7 +49,7 @@ SL.registra('0.3', {
       { id: 'k', tipo: 'num', eti: 'Avanzamenti', min: 1, max: 12, salti: [1], valore: 6 }
     ],
     previsione: {
-      domanda: (p) => 'Il contatore parte da ' + p.n + ' e avanza di ' + p.k + ' unità. Quanti riporti si verificano in totale?',
+      domanda: (p) => 'Il contatore parte da ' + p.n + ' e avanza di ' + (p.k === 1 ? 'una sola unità' : p.k + ' unità') + '. Quanti riporti si verificano in totale?',
       opzioni: () => [0, 1, 2, 3, 4, 5]
     },
     confronto: (pred, esito) => 'La previsione indicava ' + pred + (pred === 1 ? ' riporto' : ' riporti') + '. ' + (esito === 1 ? 'Si è verificato un solo riporto. ' : 'Il contatore ha prodotto ' + esito + ' riporti. ') + (pred === esito ? 'La previsione coincide con l’esito.' : 'Un riporto si verifica ogni volta che una ruota passa da 9 a 0, e può propagarsi a più ruote nel medesimo avanzamento.'),
@@ -75,7 +75,7 @@ SL.registra('0.3', {
         while (d[j] === 0 && j > 0 && (j === 3 ? nove : true)) {
           const era9 = d[j - 1] === 9;
           d[j - 1] = (d[j - 1] + 1) % 10; riporti++;
-          passi.push({ atto: 1, titolo: 'Riporto sulla ruota di peso ' + PESI[j - 1], calc: 'riporto → peso ' + PESI[j - 1], esito: ['RIPORTO', 'si'], hud: hud(sc), els: quadro([j - 1]),
+          passi.push({ atto: 1, titolo: 'Riporto sulla ruota di peso ' + PESI[j - 1], calc: 'riporto → peso ' + PESI[j - 1], esito: ['RIPORTO', 'sì'], hud: hud(sc), els: quadro([j - 1]),
             testo: 'La ruota di peso ' + PESI[j] + ' è ritornata a 0 e fa avanzare quella di peso ' + PESI[j - 1] + ', che ' + (era9 ? 'presentava 9 e ritorna anch’essa a 0: il riporto prosegue.' : 'avanza di una cifra. Il contatore indica ' + val() + '.') });
           if (!era9) break;
           j--;
@@ -89,7 +89,7 @@ SL.registra('0.3', {
           testo: 'La cifra ' + c + ' occupa la posizione ' + (3 - j) + ', che pesa ' + PESI[j] + '. Il suo contributo al numero è ' + c * PESI[j] + '.' });
       });
       passi.push({ atto: 3, titolo: 'La somma dei contributi', calc: (termini.length ? termini.join(' + ') : '0') + ' = ' + finale, hud: hud(p.k), els: quadro([], prod),
-        testo: 'La somma dei contributi delle cifre restituisce il numero indicato, ' + finale + '. Le ruote che presentano 0 contribuiscono alla somma con zero, e mantengono le altre cifre nella posizione corretta.' });
+        testo: 'Sommando i contributi si ottiene ' + finale + '. Il contributo delle cifre uguali a zero è nullo.' });
       return { passi, esito: riporti };
     }
   },
@@ -106,14 +106,14 @@ SL.registra('0.3', {
     saFare: ['Indicare la posizione e il peso di ogni cifra di un numero.', 'Scomporre un numero nella somma dei contributi delle sue cifre.', 'Prevedere quando un avanzamento produce un riporto, e fino a quale posizione esso si propaga.'],
     esercizi: [
       { d: 'Nel numero 4072, quanto vale la cifra 7?', segnaposto: 'Un numero', giuste: ['70'],
-        ok: 'La cifra 7 occupa la posizione 1, di peso 10: vale 7 × 10 = 70.',
+        ok: 'Il 7 occupa la posizione 1, di peso 10. Il suo contributo è 7 × 10 = 70.',
         diagnosi: [
           { se: ['7'], msg: 'Il valore indicato è la cifra. Il suo valore si ottiene moltiplicandola per il peso della posizione occupata.' },
-          { se: ['700'], msg: 'È stato impiegato il peso 100. Numerando le posizioni da destra a partire da zero, la cifra 7 risulta in posizione 1.' },
-          { se: ['72'], msg: 'Sono state unite due cifre. La domanda riguarda soltanto la cifra 7 e il peso della sua posizione.' },
+          { se: ['700'], msg: '700 sarebbe il contributo di un 7 al posto delle centinaia. In 4072 il 7 occupa il posto delle decine.' },
+          { se: ['72'], msg: '72 comprende anche le due unità. La domanda riguarda il solo contributo del 7.' },
           { se: ['1', '10'], msg: 'Il valore indicato è la posizione, oppure il peso. Il valore della cifra è il prodotto fra la cifra e il peso.' }
         ],
-        altro: 'Il valore è diverso. Si determini la posizione della cifra 7 contando da destra a partire da zero, poi si moltiplichi per il peso.',
+        altro: 'Si contino le posizioni da destra a partire da zero. Si moltiplichi 7 per il peso della sua posizione.',
         indizi: ['Da destra, le posizioni di 4072 sono occupate da 2, 7, 0 e 4.', 'La cifra 7 è in posizione 1.', 'La posizione 1 ha peso 10.'],
         svolgimento: ['Le cifre di 4072, da destra, occupano le posizioni 0, 1, 2 e 3.', 'La cifra 7 è in posizione 1, di peso 10.', 'Il suo valore è 7 × 10 = 70.'] },
       { d: 'Un contatore decimale indica 1999. Dopo l’avanzamento di una unità, quante ruote hanno cambiato cifra?', segnaposto: 'Un numero', giuste: ['4'],

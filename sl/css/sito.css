@@ -423,7 +423,7 @@ html[data-moto="ferme"] *,html[data-moto="ferme"] *::before,html[data-moto="ferm
 
 /* Descrizione testuale delle scene: nascosta alla vista, letta dai lettori di schermo; visibile con le scene testuali. */
 .scena-testo{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
-html[data-scene="testuali"] .scena-testo{position:static;width:auto;height:auto;margin:0;overflow:visible;clip:auto;white-space:normal;padding:14px 18px;border:1px solid var(--riga2);background:var(--pan);font:16px/1.6 var(--corpo);color:var(--testo)}
+html[data-scene="testuali"] .scena-testo{position:static;min-width:0;max-width:100%;width:auto;height:auto;margin:0;overflow-x:auto;clip:auto;white-space:normal;padding:14px 18px;border:1px solid var(--riga2);background:var(--pan);font:16px/1.6 var(--corpo);color:var(--testo)}
 html[data-scene="testuali"] .scena-testo .tt{font:500 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ambra);margin-bottom:6px}
 html[data-scene="testuali"] .scena-testo ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
 html[data-scene="testuali"] .scena-testo ul ul{margin-top:4px}

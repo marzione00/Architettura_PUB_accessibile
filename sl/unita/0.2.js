@@ -35,10 +35,10 @@ SL.registra('0.2', {
   esperimento: {
     faremo: [
       'Il laboratorio propone due programmi di sei righe. Per ogni riga il processore legge l’istruzione e poi la esegue.',
-      'I programmi eseguono le stesse operazioni in ordine diverso. Per confrontarli si possono lasciare invariati i due numeri di partenza.'
+      'I due programmi cambiano l’ordine di tre operazioni su A. In entrambi i casi si aggiunge B, si raddoppia un valore e si sottrae 1. L’ultima riga mostra il contenuto di A.'
     ],
     vedrai: [
-      ['richiami', 'Il programma', 'A sinistra, le sei righe. La riga evidenziata in ambra è quella raggiunta dal processore.'],
+      ['richiami', 'Il programma', 'Il programma ha sei righe. Il numero della riga in esame compare sopra la scena e nel titolo del passo di lettura.'],
       ['memory', 'Le caselle A e B', 'A destra, i dati. Il loro valore cambia quando un’istruzione li modifica.'],
       ['terminale', 'Lo schermo', 'In basso a destra. Presenta un valore soltanto quando un’istruzione lo richiede.']
     ]
@@ -54,7 +54,7 @@ SL.registra('0.2', {
       { id: 'y', tipo: 'num', eti: 'Secondo numero', min: 1, max: 9, salti: [1], valore: 3 }
     ],
     previsione: {
-      domanda: (p) => 'I numeri di partenza sono ' + p.x + ' e ' + p.y + ', e il programma è «' + (p.ricetta === 'sr' ? 'prima la somma, poi il raddoppio' : 'prima il raddoppio, poi la somma') + '». Quale numero compare sullo schermo al termine?',
+      domanda: (p) => 'Le prime due righe scrivono ' + p.x + ' in A e ' + p.y + ' in B. Poi il programma ' + (p.ricetta === 'sr' ? 'somma B ad A, raddoppia il risultato e sottrae 1.' : 'raddoppia A, sottrae 1 e poi aggiunge B.') + ' Quale numero compare sullo schermo?',
       opzioni: (p) => Array.from(new Set([(p.x + p.y) * 2 - 1, p.x * 2 - 1 + p.y, (p.x + p.y) * 2, p.x + p.y, p.x * 2 + p.y])).sort((a, b) => a - b)
     },
     costruisci(p) {
@@ -93,7 +93,7 @@ SL.registra('0.2', {
         }
         if (r.mostra) st.schermo = st.A; else r.f(st);
         passi.push({ atto, titolo: 'Esecuzione della riga ' + (k + 1), calc: r.c(prima, { B: st.B }), hud: hud(k), els: quadro(k, 'esegui', r.mostra ? 's' : k === 1 ? 'B' : 'A'),
-          testo: r.carica ? 'La casella ' + (k === 0 ? 'A' : 'B') + ' riceve il valore ' + (k === 0 ? st.A : st.B) + '.' : r.mostra ? 'Lo schermo riceve una copia del contenuto di A. La casella conserva il proprio valore.' : 'La casella A riceve il valore nuovo, ' + st.A + '. Il valore precedente, ' + prima + ', è stato sostituito ed è andato perduto.' });
+          testo: r.carica ? 'La casella ' + (k === 0 ? 'A' : 'B') + ' riceve il valore ' + (k === 0 ? st.A : st.B) + '.' : r.mostra ? 'Lo schermo riceve una copia del contenuto di A. La casella conserva il proprio valore.' : 'La casella A riceve il valore nuovo, ' + st.A + '. Prima dell’operazione A conteneva ' + prima + '.' });
       });
       passi.push({ atto: 3, titolo: 'Il programma è terminato', calc: 'schermo = ' + st.schermo, hud: hud(null), els: quadro(prog.length, null, 's'),
         testo: 'Tutte le righe sono state eseguite. Il programma è rimasto invariato dall’inizio alla fine, mentre la casella A ha cambiato valore più volte. Con l’altro programma le stesse istruzioni, disposte in ordine diverso, conducono a un risultato differente.' });
@@ -108,7 +108,7 @@ SL.registra('0.2', {
     errori: [
       ['Eseguire le righe in un ordine diverso da quello scritto.', 'L’ordine è parte del programma: «sommare e poi raddoppiare» e «raddoppiare e poi sommare» sono due programmi distinti.'],
       ['Trascurare che una casella contiene un solo valore.', 'L’arrivo di un valore nuovo sostituisce il valore precedente.'],
-      ['Confondere programma e dati.', 'Il programma specifica le operazioni da compiere; i dati sono i valori sui quali esse vengono compiute.']
+      ['Confondere programma e dati.', 'Il programma stabilisce quali operazioni eseguire sui dati. Per esempio, «raddoppiare A» è un’istruzione e il numero contenuto in A è un dato.']
     ],
     saFare: ['Distinguere un’istruzione da un dato.', 'Eseguire manualmente un programma breve, annotando i valori contenuti nelle caselle.', 'Spiegare perché l’ordine delle istruzioni influisce sul risultato.'],
     esercizi: [
@@ -120,12 +120,12 @@ SL.registra('0.2', {
           { se: ['11'], msg: 'Dopo la terza istruzione A vale 11. Rimane da eseguire l’ultimo raddoppio.' },
           { se: ['14'], msg: 'Il calcolo (4 + 3) × 2 dà 14. La seconda istruzione porta A a 8 prima della somma.' }
         ],
-        altro: 'Il valore è diverso. Si scriva il contenuto di A dopo ogni istruzione, una riga alla volta.',
+        altro: 'Si annoti il contenuto di A dopo ogni istruzione. Fra i due raddoppi va eseguita una somma.',
         indizi: ['Dopo la seconda istruzione A vale 8.', 'Dopo la terza istruzione A vale 11.', 'L’ultima istruzione raddoppia 11.'],
         svolgimento: ['Porre 4 in A: A vale 4.', 'Raddoppiare A: A vale 8. Sommare 3 ad A: A vale 11.', 'Raddoppiare A: A vale 22.'] },
-      { d: 'Si esegue due volte lo stesso calcolo con numeri iniziali diversi. Che cosa cambia dopo le prime due righe?', guida: 'Si indichi che cosa cambia.', o: [
+      { d: 'Nel laboratorio si sceglie due volte il primo programma, prima con 4 e 3, poi con 5 e 2. Che cosa cambia fra le due esecuzioni subito dopo la seconda riga?', guida: 'Si indichi che cosa cambia.', o: [
         { t: 'Le operazioni richieste', fb: 'Le operazioni richieste restano le stesse. Cambiano i numeri iniziali.' },
-        { t: 'I valori nelle caselle', ok: true, fb: 'Le istruzioni restano le stesse. Cambiano i valori iniziali delle caselle. Il risultato può anche rimanere uguale.' },
+        { t: 'I valori nelle caselle', ok: true, fb: 'La prima volta A contiene 4 e B contiene 3. La seconda A contiene 5 e B contiene 2. Dopo la somma A vale 7 in entrambi i casi.' },
         { t: 'L’ordine delle righe', fb: 'L’ordine è parte del programma, e resta invariato. Cambiano i dati.' }] }
     ]
   }

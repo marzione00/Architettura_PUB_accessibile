@@ -21,9 +21,9 @@ SL.registra('0.4', {
     titolo: 'Le cinque fasi di un’unità',
     termini: ['esperimento', 'previsione', 'passo'],
     testo: [
-      'La barra sotto il titolo mostra le cinque fasi dell’unità. La fase in corso è evidenziata in ambra. Si può passare da una fase all’altra in qualsiasi momento.',
+      'La barra sotto il titolo mostra le cinque fasi dell’unità. La fase in corso è evidenziata. Si può passare da una fase all’altra in qualsiasi momento.',
       'I richiami riprendono le nozioni già incontrate. L’esposizione introduce l’argomento e permette di consultare le definizioni dei termini evidenziati. La terza fase presenta l’[[esperimento]] e chiede una [[previsione]] sul risultato.',
-      'Per esempio, una lampada spenta cambia stato due volte. Per prevedere lo stato finale si può seguire mentalmente ogni cambiamento e poi confrontarlo con la scena.',
+      'Per esempio, una lampada inizialmente spenta cambia stato due volte. Al primo comando si accende, al secondo si spegne. Per prevedere lo stato finale basta contare quante volte cambia stato.',
       'Nella quarta fase ogni [[passo]] mostra che cosa è cambiato. Nel modo «Osserva» si può avanzare, tornare indietro o avviare la riproduzione automatica. Nel modo «Guidato» alcune domande richiedono una risposta prima di continuare.',
       'Il bilancio riassume la regola e propone esercizi. Dopo un’esecuzione completa mostra anche il confronto fra previsione ed esito. Gli esercizi a risposta scritta offrono tre indizi e uno svolgimento.'
     ]
@@ -34,9 +34,9 @@ SL.registra('0.4', {
       'Per la previsione si consideri il numero di comandi indicato nella domanda. Nella fase 4 si potrà modificare il numero di comandi e formulare una nuova previsione.'
     ],
     vedrai: [
-      ['idea', 'Le tre lampade', 'In alto. Una lampada accesa è azzurra, una spenta è grigia.'],
-      ['richiami', 'La sequenza dei comandi', 'In basso. Il comando in esecuzione è evidenziato in ambra.'],
-      ['riproduci', 'I pulsanti', '«Passo successivo» avanza di un passo, «Riproduzione» avvia l’avanzamento automatico, nel modo «Osserva» la barra permette di raggiungere un passo qualsiasi.']
+      ['idea', 'Le tre lampade', 'Accanto al numero di ogni lampada si legge il suo stato, «accesa» o «spenta».'],
+      ['richiami', 'La sequenza dei comandi', 'Il titolo del passo indica quale comando viene eseguito e su quale lampada agisce.'],
+      ['riproduci', 'I pulsanti', 'Nel modo «Osserva», «Passo successivo» avanza di un passo e «Riproduzione» avvia l’avanzamento automatico. La barra permette di scegliere un passo.']
     ]
   },
   lab: {
@@ -63,7 +63,7 @@ SL.registra('0.4', {
       const accese = () => on.filter(Boolean).length;
       const hud = (k) => [['Comando', k == null ? '·' : (k + 1) + ' di ' + SEQ.length, 'a'], ['Lampade accese', accese(), 'c']];
       passi.push({ atto: 0, titolo: 'Stato iniziale', hud: hud(null), els: quadro(-1),
-        testo: 'Le tre lampade sono spente, e nessun comando è stato eseguito. «Passo successivo» esegue il primo comando; «Riproduzione» avvia l’avanzamento automatico.' });
+        testo: 'Le tre lampade sono spente. Nel modo «Osserva» si può eseguire il primo comando con «Passo successivo». Nel modo «Guidato» occorre prima rispondere alla domanda.' });
       SEQ.forEach((c, k) => {
         const prima = on[c - 1];
         const chiedi = { d: 'Il prossimo comando inverte la lampada ' + c + ', che ora è ' + (prima ? 'accesa' : 'spenta') + '. In quale stato si troverà dopo il comando?', o: ['accesa', 'spenta'], g: prima ? 1 : 0, no: 'Il comando inverte lo stato: una lampada ' + (prima ? 'accesa si spegne.' : 'spenta si accende.') };
@@ -96,8 +96,8 @@ SL.registra('0.4', {
           { se: ['42'], msg: '42 è il prodotto di 6 e 7. Qui è richiesta la somma.' },
           { se: ['1'], msg: '1 è la differenza fra 7 e 6. Qui è richiesta la somma.' }
         ],
-        altro: 'Per arrivare da 6 a 10 occorre aggiungere 4. Si calcoli quanto resta da aggiungere per completare la somma.',
-        indizi: ['Il primo indizio è generico: si tratta di una somma.', 'Il secondo indizio è più preciso: 6 + 7 è uguale a 6 + 4 + 3.', 'Il terzo indizio conduce in prossimità della risposta: 10 + 3.'],
+        altro: 'Partendo da 6, si avanzi di sette unità. Il primo numero che si incontra è 7.',
+        indizi: ['Si può scomporre 7 in due parti e usare la prima per portare 6 a 10.', 'Per passare da 6 a 10 occorre 4. Si può scrivere 7 come 4 + 3.', 'Dopo 6 + 4 rimane da calcolare 10 + 3.'],
         svolgimento: ['6 + 7 = 13.', 'Lo svolgimento è disponibile dopo due tentativi oppure appena si dà la risposta corretta.'] },
       { d: 'Secondo esercizio dimostrativo, a scelta. Una lampada spenta riceve tre volte di seguito il comando che ne inverte lo stato. In quale stato si trova al termine?', guida: 'Si scelga la risposta. Ogni opzione dispone di un proprio commento.', o: [
         { t: 'Accesa', ok: true, fb: 'Dopo la prima inversione è accesa, dopo la seconda è spenta, dopo la terza è di nuovo accesa.' },

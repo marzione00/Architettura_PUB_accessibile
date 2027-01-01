@@ -16,6 +16,20 @@ SL.scena = (ospite, misura) => {
   testo.className = 'scena-testo';
   ospite.nextElementSibling.insertAdjacentElement('afterend', testo);
   const ferma = SL.scala(ospite, W, H, 0.62);
+  // Una tabella larga deve scorrere solo nella descrizione visibile.
+  // La descrizione riservata ai lettori di schermo resta fuori dal percorso di Tab.
+  let fermaTesto;
+  function regolaTesto() {
+    if (fermaTesto) { fermaTesto(); fermaTesto = null; }
+    if (document.documentElement.dataset.scene === 'testuali' && testo.querySelector('table')) {
+      fermaTesto = SL.scorrevole(testo, 'Descrizione della scena con tabella scorrevole in orizzontale');
+    } else {
+      testo.removeAttribute('tabindex');
+      testo.removeAttribute('role');
+      testo.removeAttribute('aria-label');
+    }
+  }
+  document.addEventListener('sl-lettura', regolaTesto);
 
   const corpo = (e) => {
     switch (e.t) {
@@ -61,7 +75,7 @@ SL.scena = (ospite, misura) => {
       if (nuovo) { palco.appendChild(n); requestAnimationFrame(() => requestAnimationFrame(() => n.classList.remove('entra'))); }
     }
     const descr = SL.descrivi(els);
-    if (testo._firma !== descr) { testo.innerHTML = descr; testo._firma = descr; }
+    if (testo._firma !== descr) { testo.innerHTML = descr; testo._firma = descr; regolaTesto(); }
     for (const [id, n] of nodi) if (!visti.has(id)) { nodi.delete(id); n.classList.add('entra'); setTimeout(() => n.remove(), 360); }
     for (const [id, l] of linee) if (!visti.has(id)) { linee.delete(id); l.remove(); }
     // Sugli schermi stretti la scena scorre: a ogni passo si porta in vista l'elemento su cui cade l'attenzione.
@@ -70,7 +84,12 @@ SL.scena = (ospite, misura) => {
       if (a) { const k = palco.getBoundingClientRect().width / W; ospite.scrollTo({ left: Math.max(0, (a.x + (a.w || 60) / 2) * k - ospite.clientWidth / 2), behavior: 'smooth' }); }
     }
   }
-  return { mostra, smonta: () => { ferma(); testo.remove(); } };
+  return { mostra, smonta: () => {
+    document.removeEventListener('sl-lettura', regolaTesto);
+    if (fermaTesto) fermaTesto();
+    ferma();
+    testo.remove();
+  } };
 };
 
 /* Descrizione testuale di un fotogramma. Le celle allineate formano righe: ogni riga riceve l'etichetta
