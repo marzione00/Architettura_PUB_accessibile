@@ -326,12 +326,70 @@ function verificaCapitolo15() {
   verificaRisposte(SL.unita['1.5.6'].bilancio.esercizi[0], ['02', '0x02', '02h'], ['2', '0x2']);
 }
 
+function verificaCapitolo16() {
+  const lab = (n, p) => SL.unita['1.6.' + n].lab.costruisci(p);
+  const elemento = (passo, id) => passo.els.find((e) => e.id === id);
+  const compatto = (t) => t.replace(/\s/g, '');
+  assert.equal(lab(1, { f: '1/256' }).esito, 8);
+  assert.equal(lab(1, { f: '1/512' }).esito, 9);
+  const decimo = lab(1, { f: '1/10' });
+  assert.equal(decimo.esito, 'mai');
+  assert.match(decimo.passi.at(-1).calc, /0,09765625 = 0,00234375$/);
+  for (const [w, atteso] of [
+    [0, '+0'], [0x80000000, '−0'], [1, '2^−149'], [0x007FFFFF, '8388607×2^−149'],
+    [0x00800000, '2^−126'], [0x3E200000, '0,15625'], [0x41280000, '10,5'],
+    [0x7F800000, '+∞'], [0xFF800000, '−∞'], [0x7FC00000, 'NaN']
+  ]) {
+    const { passi, esito } = lab(2, { w });
+    assert.equal(compatto(esito), atteso);
+    assert.ok(SL.unita['1.6.2'].lab.previsione.opzioni({ w }).includes(esito));
+    const fine = passi.at(-1);
+    assert.equal(elemento(fine, 'va').txt, esito);
+    const buf = Buffer.alloc(4);
+    buf.writeUInt32BE(w);
+    const n = buf.readFloatBE();
+    const classe = Number.isNaN(n) ? 'NaN' : !Number.isFinite(n) ? 'infinito' : n === 0 ? 'zero' :
+      Math.abs(n) < 2 ** -126 ? 'subnormale' : 'normale';
+    assert.equal(elemento(fine, 'fa').txt, classe);
+    assert.equal(passi.length, n !== 0 && Number.isFinite(n) ? 9 : 7);
+  }
+  for (const [x, k, atteso] of [[16777216, 1, 16777216], [16777218, 1, 16777220], [33554432, 4, 33554432]]) {
+    const { passi, esito } = lab(3, { x, k });
+    assert.equal(esito, atteso);
+    assert.equal(Number(compatto(elemento(passi.at(-1), 'ex').txt)), x + k);
+  }
+  // Il valore di ogni riga deve restare coerente con le cifre e l’esponente mostrati.
+  function valore(passo, id) {
+    const e = Number(elemento(passo, 'n' + id).txt.split('^')[1]);
+    let v = 0;
+    for (let j = 0; j < 10; j++) v += Number(elemento(passo, id + j)?.txt || 0) * 2 ** (e + 1 - j);
+    return v;
+  }
+  for (const sb of [8, 10, 12, 15]) for (let d = 0; d <= 5; d++) {
+    const { passi, esito } = lab(4, { sb, d });
+    const b = sb / 2 ** d;
+    for (const passo of passi) {
+      assert.equal(valore(passo, 'a'), 8);
+      assert.equal(valore(passo, 'b'), b);
+    }
+    assert.equal(valore(passi.at(-3), 's'), 8 + b);
+    assert.equal(valore(passi.at(-1), 's'), esito);
+  }
+  assert.equal(lab(4, { sb: 8, d: 4 }).esito, 8);
+  assert.equal(lab(4, { sb: 10, d: 4 }).esito, 9);
+  assert.equal(lab(4, { sb: 15, d: 1 }).esito, 16);
+  verificaRisposte(SL.unita['1.6.1'].bilancio.esercizi[0], ['11'], ['0,11', '110']);
+  verificaRisposte(SL.unita['1.6.3'].bilancio.esercizi[0], ['16 777 216', '16.777.216'], ['16777217']);
+}
+
 (async () => {
   verificaCapitolo11();
   verificaCapitolo12();
   verificaCapitolo13();
   verificaCapitolo14();
   verificaCapitolo15();
+  verificaCapitolo16();
+  console.log('Frazioni, classi binary32, pareggi e somme a quattro cifre verificati in 1.6');
   console.log('Tabelle di verità, maschere, impulsi, sommatori e condizioni verificati in 1.5');
   console.log('Complemento a due, somme, differenze, conversioni e prodotti verificati in 1.4');
   console.log('RGB, UTF-8, PCM, cursore e ordine dei byte verificati in 1.3');

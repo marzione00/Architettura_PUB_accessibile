@@ -11,9 +11,10 @@
       const dec = '0,' + num, rovescio = cifre.split('').reverse().join('');
       let x = Number('0.' + num); const passi = [];
       cifre.split('').forEach((c) => { const doppio = x * 2; passi.push('Il doppio di ' + V(x) + ' è ' + V(doppio) + ': cifra ' + c + (c === '1' ? ', e si sottrae l’unità.' : '.')); x = doppio >= 1 ? doppio - 1 : doppio; });
-      return { u: '1.6.1', d: 'Come si scrive in binario il numero decimale ' + dec + '? Si indichino soltanto le cifre dopo la virgola.', segnaposto: 'Cifre binarie', giuste: [cifre, '0.' + cifre, '.' + cifre, cifre + '0', '0.' + cifre + '0'],
+      return { u: '1.6.1', d: 'Come si scrive in binario il numero decimale ' + dec + '? Si indichino soltanto le prime ' + cifre.length + ' cifre dopo la virgola.', segnaposto: 'Cifre binarie', giuste: [cifre],
         ok: 'Raddoppiando ' + cifre.length + ' volte si trovano le cifre ' + cifre.split('').join(', ') + ', e il resto si annulla: ' + dec + ' in binario è 0,' + cifre + '.',
         diagnosi: [
+          { se: ['0.' + cifre, '.' + cifre, cifre + '0', '0.' + cifre + '0'], msg: 'Il valore è corretto. Si riportino solo le ' + cifre.length + ' cifre richieste, senza la virgola.' },
           { se: [rovescio, '0.' + rovescio], msg: 'Le cifre sono corrette e disposte in ordine inverso. La prima cifra trovata è quella di peso un mezzo, e va scritta subito dopo la virgola.' },
           { se: cifre[0] === '0' ? [cifre.replace(/^0+/, '')] : [], msg: 'Gli zeri subito dopo la virgola sono significativi: spostano le cifre successive su pesi minori.' },
           { se: [String(num)], msg: 'Queste sono le cifre decimali. In binario dopo la virgola compaiono soltanto 0 e 1.' }
@@ -28,15 +29,15 @@
       const [e1, e2] = r.mescola([['1/3', 3], ['2/5', 5], ['1/6', 6], ['3/10', 10], ['7/20', 20], ['5/12', 12], ['4/9', 9], ['3/14', 14], ['1/24', 24]]).slice(0, 2);
       const perche = (d) => 'Il denominatore ' + d + ' contiene il fattore ' + (d % 3 === 0 ? 3 : d % 5 === 0 ? 5 : 7) + ', quindi la scrittura binaria è periodica.';
       return { u: '1.6.1', d: 'Quale di queste frazioni ha una scrittura binaria finita?', o: [
-        { t: giusta[0], ok: true, fb: (giusta[1] ? giusta[1] + ' ' : '') + 'Il denominatore è una potenza di due, e le cifre binarie sono quindi in numero finito.' },
+        { t: giusta[0], ok: true, fb: (giusta[1] ? giusta[1] + ' ' : '') + 'Il denominatore ridotto è una potenza di due. La scrittura binaria termina.' },
         { t: e1[0], fb: perche(e1[1]) },
         { t: e2[0], fb: perche(e2[1]) }] };
     },
     // 1.6.2 · dal campo esponente all'esponente vero
     (r) => {
-      let E = 127; while (E === 127 || E === 130) E = r.int(118, 140);
+      const E = r.scegli([1, 118, 120, 122, 123, 124, 125, 126, 127, 128, 129, 131, 132, 135, 140, 254]);
       const giusto = E - 127;
-      return { u: '1.6.2', d: 'In una parola in virgola mobile a 32 bit il campo esponente contiene ' + E + '. Quanto vale l’esponente effettivo?', segnaposto: 'Un numero, con il segno', giuste: I(giusto).concat(giusto > 0 ? ['+' + giusto] : []),
+      return { u: '1.6.2', d: 'In una parola binary32 il campo E vale ' + E + '. Quanto vale l’esponente effettivo?', segnaposto: 'Un intero', giuste: I(giusto).concat(giusto > 0 ? ['+' + giusto] : []),
         ok: 'Il campo contiene l’esponente aumentato di 127: ' + E + ' − 127 = ' + V(giusto) + '.',
         diagnosi: [
           { se: I(E + 127), msg: 'Il campo contiene già l’esponente aumentato di 127. Per ricavarlo si sottrae.' },
@@ -49,10 +50,26 @@
     },
     // 1.6.2 · leggere una parola intera
     (r) => {
-      const [w, val] = r.scegli([[0x40000000, 2], [0x40400000, 3], [0x40800000, 4], [0x3F000000, 0.5], [0xBF800000, -1], [0xC0000000, -2], [0x40A00000, 5], [0x40200000, 2.5], [0xC0400000, -3], [0x41000000, 8], [0x3E800000, 0.25], [0x40C00000, 6], [0xC0800000, -4], [0x40E00000, 7]]);
-      const S = w >>> 31, E = (w >>> 23) & 255, F = w & 0x7FFFFF, sig = 1 + F / 8388608, esp = E - 127;
+      const [w, val] = r.scegli([[0x40000000, 2], [0x40400000, 3], [0x40800000, 4], [0x3F000000, 0.5], [0xBF800000, -1], [0xC0000000, -2], [0x40A00000, 5], [0x40200000, 2.5], [0xC0400000, -3], [0x41000000, 8], [0x3E800000, 0.25], [0x40C00000, 6], [0xC0800000, -4], [0x40E00000, 7],
+        [0xBF400000, -0.75], [0xC0C80000, -6.25], [0x41280000, 10.5], [0x3E200000, 0.15625],
+        [0x00000000], [0x80000000], [0x00000001], [0x807FFFFF], [0x00800000], [0x7F800000], [0xFF800000], [0x7FC00000]]);
+      const S = w >>> 31, E = (w >>> 23) & 255, F = w & 0x7FFFFF;
       const esa = '0x' + w.toString(16).toUpperCase().padStart(8, '0'), b = w.toString(2).padStart(32, '0');
-      return { u: '1.6.2', d: 'Quanto vale la parola `' + esa + '`, letta come numero in virgola mobile a 32 bit?', segnaposto: 'Un numero in base dieci', giuste: SL.scritture.decimale(val, []),
+      if (val === undefined) {
+        const classe = E === 255 ? (F ? 'NaN' : 'Infinito') : E === 0 ? (F ? 'Subnormale' : 'Zero') : 'Normale';
+        const segno = S ? 'negativo' : 'positivo';
+        const motivo = 'Il campo E vale ' + E + ' e F vale ' + N(F) + '. ' + ({
+          Zero: 'I due campi sono nulli. S indica lo zero ' + segno + '.',
+          Subnormale: 'Con E nullo e F diverso da zero si ottiene un subnormale ' + segno + ', di modulo F × 2^−149.',
+          Normale: 'Con E = 1 e F = 0 si ottiene il più piccolo normale positivo, pari a 2^−126.',
+          Infinito: 'Con E = 255 e F nullo si ottiene un infinito ' + segno + '.',
+          NaN: 'Con E = 255 e F diverso da zero si ottiene un NaN.'
+        })[classe];
+        return { u: '1.6.2', d: 'Qual è la classe della parola binary32 `' + esa + '`?',
+          o: ['Zero', 'Subnormale', 'Normale', 'Infinito', 'NaN'].map((t) => ({ t, ok: t === classe, fb: motivo })) };
+      }
+      const sig = 1 + F / 8388608, esp = E - 127;
+      return { u: '1.6.2', d: 'Quanto vale la parola `' + esa + '`, letta in binary32?', segnaposto: 'Un numero in base dieci', giuste: SL.scritture.decimale(val, []),
         ok: 'Il bit di segno vale ' + S + ', il campo esponente ' + E + ' e la mantissa ' + V(sig) + '. Il valore è ' + (S ? '−' : '') + V(sig) + ' × 2 elevato a ' + V(esp) + ', cioè ' + V(val) + '.',
         diagnosi: [
           { se: SL.scritture.decimale(-val, []), msg: 'Il valore assoluto è corretto. Va riesaminato il primo bit della parola, che è il bit di segno.' },
@@ -68,7 +85,7 @@
       const grande = r.int(0, 1) === 1, base = grande ? 33554432 : 16777216, passo = grande ? 4 : 2, fine = base * 2;
       const a = r.scegli(grande ? [1, 2, 3, 5, 6, 7] : [1, 3, 5, 7]), esatta = base + a, giusto = Math.fround(esatta);
       const sotto = base + Math.floor(a / passo) * passo, sopra = sotto + passo, meta = (esatta - sotto) * 2 === passo;
-      return { u: '1.6.3', d: 'In virgola mobile a 32 bit, fra ' + N(base) + ' e ' + N(fine) + ' due numeri adiacenti distano ' + passo + '. Si calcola ' + N(base) + ' + ' + a + '. Quale valore viene conservato?', segnaposto: 'Un numero intero', giuste: I(giusto),
+      return { u: '1.6.3', d: 'In binary32, fra ' + N(base) + ' e ' + N(fine) + ' due numeri adiacenti distano ' + passo + '. Si calcola ' + N(base) + ' + ' + a + '. Quale valore si conserva al più vicino con pareggio al pari?', segnaposto: 'Un numero intero', giuste: I(giusto),
         ok: 'La somma esatta, ' + N(esatta) + ', cade fra le tacche ' + N(sotto) + ' e ' + N(sopra) + '. ' + (meta ? 'Si trova a metà esatta, e prevale la tacca con l’ultimo bit a 0: ' + N(giusto) + '.' : 'La più vicina è ' + N(giusto) + '.'),
         diagnosi: [
           { se: I(esatta), msg: 'Questa è la somma esatta, che in tale intervallo cade fra due tacche. Il risultato viene arrotondato alla tacca più vicina.' },
@@ -83,8 +100,8 @@
       const a = r.int(6, 9), diff = r.int(1, 5), b = a - diff, primoGrande = r.int(0, 1) === 1;
       const s1 = r.scegli(['1,000', '1,010', '1,100', '1,001']), s2 = r.scegli(['1,100', '1,110', '1,011', '1,101']);
       const e1 = primoGrande ? a : b, e2 = primoGrande ? b : a;
-      return { u: '1.6.4', d: 'Per sommare ' + s1 + ' × 2 elevato a ' + e1 + ' e ' + s2 + ' × 2 elevato a ' + e2 + ', di quante posizioni deve scorrere a destra la mantissa del numero minore?', segnaposto: 'Un numero di posizioni', giuste: I(diff),
-        ok: 'Gli esponenti sono ' + e1 + ' e ' + e2 + '. Il numero minore è il ' + (primoGrande ? 'secondo' : 'primo') + ', e la sua mantissa scorre di ' + a + ' − ' + b + ' = ' + diff + ' posizioni.',
+      return { u: '1.6.4', d: 'Si sommano ' + s1 + ' × 2^' + e1 + ' e ' + s2 + ' × 2^' + e2 + ' con mantisse binarie. Di quante posizioni si sposta verso destra la mantissa con esponente minore?', segnaposto: 'Un numero di posizioni', giuste: I(diff),
+        ok: 'Gli esponenti sono ' + e1 + ' e ' + e2 + '. Si sposta la mantissa del ' + (primoGrande ? 'secondo' : 'primo') + ' addendo di ' + diff + (diff === 1 ? ' posizione.' : ' posizioni.'),
         diagnosi: [
           { se: I(a + b), msg: 'Gli esponenti vanno resi uguali. È rilevante la loro differenza.' },
           { se: I(b), msg: 'Lo scorrimento porta l’esponente minore al valore del maggiore, ed è quindi pari alla differenza fra i due.' },
@@ -92,7 +109,7 @@
         ],
         altro: 'Il numero è diverso. Si individui l’esponente minore e si calcoli quanto gli manca per raggiungere l’altro.',
         indizi: ['Prima di sommare le mantisse, gli esponenti devono essere uguali.', 'Si fa scorrere a destra il numero con l’esponente minore.', 'Ogni posizione di scorrimento aumenta l’esponente di uno.'],
-        svolgimento: ['Esponente maggiore: ' + a + '.', 'Esponente minore: ' + b + '.', 'Scorrimento: ' + a + ' − ' + b + ' = ' + diff + ' posizioni a destra.'] };
+        svolgimento: ['Esponente maggiore: ' + a + '.', 'Esponente minore: ' + b + '.', 'Scorrimento: ' + a + ' − ' + b + ' = ' + diff + (diff === 1 ? ' posizione a destra.' : ' posizioni a destra.')] };
     }
   ] });
 })();

@@ -77,11 +77,11 @@
         ],
         sfide: [['lez05_01_single_gate', 'Calcolare l’uscita delle porte'], ['lez05_02_bitwise_on_bytes', 'Operazioni bit a bit su un byte'], ['lez05_03_identify_gate', 'Riconoscere una porta dalla sua tabella'], ['lez05_04_c_bitwise_expression', 'Espressioni e maschere in C'], ['lez05_05_truth_table_rows', 'Costruire una tabella di verità']] },
       { id: '1.6', breve: 'Virgola mobile', titolo: 'Numeri frazionari e virgola mobile IEEE 754', sim: 'virgola', prova: true,
-        guida: 'Il capitolo estende la rappresentazione dai numeri interi ai numeri con parte frazionaria, e motiva l’errore di piccola entità con il quale un calcolatore li conserva nella maggior parte dei casi.',
+        guida: 'Le frazioni binarie permettono di capire quali numeri si possono scrivere esattamente. Il capitolo segue la codifica di un valore e mostra come la precisione del formato incida sul risultato di una somma.',
         unita: [
           { id: '1.6.1', titolo: 'Frazioni binarie, scala e precisione', sim: 'virgola', scopo: 'Scrittura binaria di un numero con parte frazionaria mediante raddoppi successivi.' },
-          { id: '1.6.2', titolo: 'Il formato IEEE 754', sim: 'tabella', scopo: 'Scomposizione di una parola di 32 bit in segno, esponente e mantissa.' },
-          { id: '1.6.3', titolo: 'Arrotondamento, distanza tra valori e programmi', sim: 'lente', scopo: 'Distanza fra numeri adiacenti ed effetto dell’arrotondamento sulle somme.' },
+          { id: '1.6.2', titolo: 'Il formato IEEE 754', sim: 'tabella', scopo: 'Lettura dei campi di binary32 e distinzione fra numeri normali, subnormali, zeri, infiniti e NaN.' },
+          { id: '1.6.3', titolo: 'Arrotondamento, distanza tra valori e programmi', sim: 'lente', scopo: 'Distanza fra numeri adiacenti, arrotondamento delle somme e confronti in C.' },
           { id: '1.6.4', oltre: true, titolo: 'Dal formato IEEE al percorso dei dati in virgola mobile', sim: 'alu', scopo: 'Le quattro fasi della somma di due numeri in virgola mobile.' }
         ],
         sfide: [['lez06_01_fractional_binary', 'Frazioni binarie e pesi posizionali'], ['lez06_02_exact_or_approx', 'Rappresentazione esatta e approssimazione'], ['lez06_03_normalize_binary', 'Normalizzazione ed esponente con bias'], ['lez06_04_ieee754_single_decode', 'Leggere un numero IEEE 754 a precisione singola'], ['lez06_05_c_float_pitfalls', 'Precisione delle operazioni in C']] },
