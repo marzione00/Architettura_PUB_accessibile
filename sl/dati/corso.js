@@ -354,13 +354,13 @@
         ],
         sfide: [['cslez5_2_01_process_control', 'Valori restituiti da fork'], ['cslez5_2_02_process_control', 'Risorse ereditate e copia su scrittura'], ['cslez5_2_03_process_control', 'Sostituzione del programma con exec'], ['cslez5_2_04_process_control', 'Terminazione, wait e processi zombie'], ['cslez5_2_05_process_control', 'Fork condizionali e sequenze della shell']] },
       { id: '5.3', breve: 'Scheduling', titolo: 'Scheduling della CPU e condivisione del tempo', sim: 'coda', prova: true,
-        guida: 'Il capitolo tratta la scelta del processo da eseguire quando i processi pronti superano i processori: individua gli eventi che attivano lo scheduler, confronta le politiche FCFS, SJF e round-robin sulle attese prodotte, esamina le priorità con i relativi inconvenienti, e considera infine il caso di più core.',
+        guida: 'Lo scheduler sceglie chi riceve la CPU fra i processi pronti. Il capitolo confronta le attese con FCFS e SJF e misura il costo dei cambi di contesto nel round-robin. Gli approfondimenti seguono un processo urgente bloccato su un mutex e la distribuzione del lavoro fra due core.',
         unita: [
-          { id: '5.3.1', titolo: 'Eventi che attivano lo scheduler', sim: 'interrupt', scopo: 'Gli istanti della decisione, e l’attesa di un processo appena risvegliato.' },
-          { id: '5.3.2', titolo: 'Ordine di servizio e attesa media in FCFS e SJF', sim: 'coda', scopo: 'I medesimi processi, con attese diverse secondo l’ordine.' },
-          { id: '5.3.3', titolo: 'Round-robin e costo della prelazione', sim: 'clock', scopo: 'La rotazione turno per turno, e il costo dei cambi.' },
-          { id: '5.3.4', oltre: true, titolo: 'Priorità, retroazione e inversione', sim: 'lucchetto', scopo: 'Un mutex che impone l’attesa al processo più urgente.' },
-          { id: '5.3.5', oltre: true, titolo: 'Scheduling su più CPU', sim: 'cpu', scopo: 'Due code, e i processi da trasferire per bilanciarle.' }
+          { id: '5.3.1', titolo: 'Eventi che attivano lo scheduler', sim: 'interrupt', scopo: 'Quanto attende un processo dal risveglio alla ripresa.' },
+          { id: '5.3.2', titolo: 'Ordine di servizio e attesa media in FCFS e SJF', sim: 'coda', scopo: 'Il tempo di calcolo e la somma delle attese al variare dell’ordine.' },
+          { id: '5.3.3', titolo: 'Round-robin e costo della prelazione', sim: 'clock', scopo: 'Il primo turno, il completamento e il costo dei cambi.' },
+          { id: '5.3.4', oltre: true, titolo: 'Priorità, retroazione e inversione', sim: 'lucchetto', scopo: 'Il tempo di blocco su un mutex con e senza ereditarietà della priorità.' },
+          { id: '5.3.5', oltre: true, titolo: 'Scheduling su più CPU', sim: 'cpu', scopo: 'La distribuzione del lavoro fra due core e il tempo di inattività.' }
         ],
         sfide: [['cslez5_3_01_scheduling', 'Tempi di attesa, risposta e completamento'], ['cslez5_3_02_scheduling', 'Ordinamento FCFS e prestazioni'], ['cslez5_3_03_scheduling', 'SJF e SRTF su una traccia di arrivi'], ['cslez5_3_04_scheduling', 'Round-robin con quanto di tempo'], ['cslez5_3_05_scheduling', 'Priorità, attese e invecchiamento']] },
       { id: '5.4', breve: 'Thread', titolo: 'Thread, concorrenza ed esecuzione parallela', sim: 'thread', prova: true,

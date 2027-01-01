@@ -1946,6 +1946,47 @@ function verificaCapitolo52() {
   assert.match(pid.d, /inizia a eseguire il nuovo programma/);
 }
 
+function verificaCapitolo53() {
+  const lab = (i, p) => SL.unita['5.3.' + i].lab.costruisci(p);
+  const el = (passo, id) => passo.els.find(e => e.id === id);
+  for (const pol of ['prio', 'turno']) {
+    assert.equal(lab(1, { pol, t: 5, fine: 5 }).esito, 0);
+    assert.equal(lab(1, { pol, t: 2, fine: 5 }).esito, pol === 'prio' ? 0 : 3);
+  }
+  for (const [pol, totale, media] of [['fcfs', 19, '≈ 6,33 ms'], ['sjf', 5, '≈ 1,67 ms']]) {
+    const prova = lab(2, { a: 8, pol });
+    assert.equal(prova.esito, totale);
+    assert.equal(prova.passi[5].hud[2][1], media);
+    assert.equal(prova.passi[5].els.filter(e => e.t === 'cella').length, 12);
+  }
+  assert.equal(lab(2, { a: 3, pol: 'sjf' }).passi[5].hud[0][1], 'C, A, B');
+  assert.equal(lab(2, { a: 3, pol: 'fcfs' }).passi[5].hud[2][1], '3 ms');
+  for (const [q, cambi, prima] of [[1, 8, 2], [2, 5, 3], [4, 3, 5], [5, 2, 6]]) {
+    const rr = lab(3, { q, s: 1 }), fine = rr.passi[rr.passi.length - 1];
+    assert.equal(rr.esito, prima);
+    assert.equal(fine.hud[0][1], (10 + cambi) + ' ms');
+    assert.equal(fine.els.filter(e => e.txt === 'K').length, cambi);
+    assert.equal(rr.passi[0].chiedi.g, q < 5 ? 1 : 2);
+    assert.equal(SL.unita533.traccia({ q, s: 0 }).fine, 10);
+  }
+  for (const caso of ['base', 'eredita']) {
+    const { passi, esito } = lab(4, { caso, l: 2, m: 4 });
+    assert.equal(esito, caso === 'base' ? 6 : 2);
+    assert.equal(el(passi[3], 'qm').txt, caso === 'base' ? 'terminato' : 'pronto · 4 ms di CPU');
+    assert.equal(passi[4].hud[1][1], 'di H');
+    assert.equal(passi[5].hud[1][1], 'libero');
+    for (const id of ['qh', 'qm', 'ql']) assert.equal(el(passi[5], id).txt, 'terminato');
+  }
+  for (const [n, k, fine, inattivo] of [[4, 4, 5, 5], [5, 2, 3, 0], [8, 3, 5, 1], [8, 4, 5, 1]]) {
+    const c = lab(5, { n, k });
+    assert.equal(c.esito, fine);
+    assert.equal(c.passi[3].hud[2][1], inattivo + ' ms');
+  }
+  carica('prove/5.3');
+  const valori = ['15', '6', '6', '4', '2'];
+  for (const d of SL.componiProva('5.3', 1)) assert.equal(d.giuste[0], valori[Number(d.u.slice(-1)) - 1]);
+}
+
 (async () => {
   verificaCapitolo11();
   verificaCapitolo12();
@@ -1970,6 +2011,8 @@ function verificaCapitolo52() {
   verificaCapitolo47();
   verificaCapitolo51();
   verificaCapitolo52();
+  verificaCapitolo53();
+  console.log('Verificati risveglio, FCFS, SJF, round-robin, priorità e bilanciamento in 5.3');
   console.log('Verificati fork, redirezione, execve, waitpid e mutex privati in 5.2');
   console.log('Pagine private e condivise, stati, turni, PC salvati e code verificati in 5.1');
   console.log('Costi della CPU, transazioni DMA, recupero, lettura e risveglio verificati in 4.7');
