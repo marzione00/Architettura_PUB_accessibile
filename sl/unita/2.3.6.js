@@ -20,25 +20,25 @@ SL.registra('2.3.6', {
     titolo: 'La struttura interna di un’istruzione',
     termini: ['codice operativo', 'modr/m', 'sib'],
     testo: [
-      'Il processore legge i byte del codice macchina. Nell’unità 2.1.1 ogni istruzione del listato occupava due byte. In 2.1.3 le prime due ne occupavano rispettivamente cinque e tre. La lunghezza dipende dalla codifica scelta per l’istruzione e per i suoi operandi.',
-      'Il primo byte è di norma il [[codice operativo]], che indica l’operazione da eseguire. Il byte 8B, per esempio, indica una MOV che carica un registro. Segue il byte [[modr/m|ModR/M]], che descrive gli operandi: tre dei suoi bit selezionano il registro, gli altri indicano la posizione del secondo operando.',
-      'Quando l’operando di memoria impiega un indice con una scala, ModR/M rinvia a un terzo byte, il byte [[sib|SIB]]. Il nome deriva dalle iniziali inglesi di scala, indice e base. I suoi otto bit formano tre campi: due bit per la scala, tre per il registro indice, tre per il registro base.',
-      { fig: 'celle', titolo: 'I tre campi del byte SIB', nota: 'L’esempio è il byte 0x8B. I confini dei campi cadono all’interno delle cifre esadecimali: la loro lettura richiede il passaggio dal binario.', celle: [
+      'La lunghezza di un’istruzione x86-64 dipende dall’operazione e dal modo in cui sono rappresentati gli operandi. Nell’unità 2.1.1 bastavano due byte per istruzione. In `mov eax, [rbx + rcx*4]` occorre un terzo byte per descrivere come si forma l’indirizzo.',
+      'In modalità a 64 bit, senza prefissi, i byte di questo esempio sono `8B 04 8B`. Il [[codice operativo]] 8B indica una MOV verso un registro. Il byte [[modr/m|ModR/M]] 04 si scompone in `00 000 100`. Il primo campo indica un operando in memoria, il secondo seleziona EAX e il terzo annuncia il byte seguente.',
+      'Il terzo byte è il [[sib|SIB]], dalle iniziali di Scale, Index e Base. Il valore 8B ricompare con una funzione diversa. I due bit più alti codificano la scala, i tre centrali il registro indice e i tre più bassi il registro base.',
+      { fig: 'celle', titolo: 'I tre campi del byte SIB', nota: 'In 0x8B i campi sono 10, 001 e 011. La scala è 4, l’indice è RCX e la base è RBX.', celle: [
         { so: 'scala', v: '1', st: 'amb' }, { so: 'scala', v: '0', st: 'amb' }, { so: 'indice', v: '0', st: 'on' }, { so: 'indice', v: '0', st: 'on' }, { so: 'indice', v: '1', st: 'on' }, { so: 'base', v: '0', st: '' }, { so: 'base', v: '1', st: '' }, { so: 'base', v: '1', st: '' }] },
-      'I registri sono indicati con un numero di tre bit: 000 per RAX, 001 per RCX, 010 per RDX, 011 per RBX, 110 per RSI, 111 per RDI. La scala è scritta come esponente di 2: i bit 00 valgono 1, i bit 01 valgono 2, i bit 10 valgono 4, i bit 11 valgono 8. Due bit sono sufficienti per quattro esponenti, e da ciò deriva l’elenco delle scale ammesse.',
-      'Lo spiazzamento, quando è presente, segue il byte SIB e occupa uno oppure quattro byte, in ordine little-endian. Per questa ragione le istruzioni con uno spiazzamento grande sono più lunghe delle altre.',
-      'La lettura di tali campi ha due impieghi. L’esame di un programma privo del sorgente parte dai byte e ricostruisce le istruzioni. I campi spiegano inoltre i limiti dell’assembly: una scala 3 è impossibile da scrivere perché nel byte manca il modo di rappresentarla.'
+      'I codici dei registri usati nel laboratorio sono 000 per RAX, 001 per RCX, 010 per RDX, 011 per RBX, 110 per RSI e 111 per RDI. I due bit della scala rappresentano un esponente di 2. A 00, 01, 10 e 11 corrispondono quindi i fattori 1, 2, 4 e 8. Con scala 1 lo scambio dei due registri lascia invariata la somma, ma cambia la codifica dei campi se i registri sono diversi.',
+      'In queste forme di MOV lo spiazzamento, quando presente, segue il SIB. Un solo byte con segno basta per gli spiazzamenti da −128 a 127. Per esempio, `8B 44 8B 08` aggiunge 8 all’indirizzo. Per uno spiazzamento di 128 servono quattro byte in ordine little-endian e l’istruzione diventa `8B 84 8B 80 00 00 00`.',
+      'Il laboratorio usa solo le combinazioni in cui entrambi i campi indicano registri. Senza prefissi, il codice 100 nel campo indice indica che manca l’indice. Con ModR/M 04, il codice 101 nel campo base indica che manca la base e che segue uno spiazzamento di quattro byte.'
     ]
   },
   esperimento: {
     faremo: [
-      'Un’istruzione di tre byte carica in EAX un dato dalla memoria. I controlli fissano la scala, il registro indice e il registro base, e il terzo byte cambia di conseguenza. Il registro base contiene 0x6000 e il registro indice contiene 3.',
-      'Il percorso parte dai byte, come nel processore: il byte SIB è scritto in binario, i tre campi sono separati e l’istruzione è ricostruita. Dopo il caso proposto, è istruttivo cambiare soltanto la scala e individuare i bit che variano.'
+      'Ogni combinazione parte dai byte 8B 04. Il terzo byte dipende dalla scala e dai registri scelti. Prima della lettura il registro base contiene 0x6000 e il registro indice contiene 3.',
+      'Modificando solo la scala cambiano i due bit più alti del SIB. A parità di registri si può quindi riconoscere il campo della scala e verificare quanto cambia l’indirizzo dei quattro byte da leggere.'
     ],
     vedrai: [
       ['byte', 'I tre byte', 'In alto: codice operativo, ModR/M e SIB, con l’istruzione che si ricompone accanto.'],
       ['bit', 'Il byte SIB', 'Al centro: gli otto bit, divisi nei campi scala, indice e base.'],
-      ['memory', 'L’indirizzo', 'In basso: il contenuto dei due registri e l’indirizzo che l’istruzione legge.']
+      ['memory', 'L’indirizzo', 'In basso: il contenuto dei due registri e l’indirizzo iniziale della lettura.']
     ]
   },
   lab: {
@@ -50,12 +50,14 @@ SL.registra('2.3.6', {
       { id: 'i', tipo: 'scelta', eti: 'Registro indice', opzioni: [['rcx', 'RCX'], ['rdx', 'RDX'], ['rsi', 'RSI']], valore: 'rcx' },
       { id: 'b', tipo: 'scelta', eti: 'Registro base', opzioni: [['rbx', 'RBX'], ['rax', 'RAX'], ['rdi', 'RDI']], valore: 'rbx' }
     ],
-    nota: 'Il registro base contiene sempre 0x6000 e il registro indice 3. I codici dei registri sono riportati sotto i bit.',
+    nota: 'I valori iniziali sono 0x6000 nella base e 3 nell’indice. I codici dei registri sono riportati sotto i bit.',
     previsione: {
-      domanda: (p) => { const U = SL.unita236, c = U.conto(p); return 'I tre byte di un’istruzione sono 8B 04 ' + c.HX + '. Il terzo è il byte SIB, che in binario si scrive ' + c.campi.join(' ') + '. I codici dei registri sono RAX 000, RCX 001, RDX 010, RBX 011, RSI 110, RDI 111. Quale istruzione rappresentano?'; },
-      opzioni: (p) => { const U = SL.unita236, s2 = { 1: 2, 2: 4, 4: 2, 8: 4 }[p.s]; return [U.ist(p.b, p.i, p.s), U.ist(p.i, p.b, p.s), U.ist(p.b, p.i, s2), U.ist(p.i, p.b, s2)].sort(); }
+      domanda: (p) => { const U = SL.unita236, c = U.conto(p); return 'I tre byte di un’istruzione sono 8B 04 ' + c.HX + '. Il terzo è il byte SIB, che in binario si scrive ' + c.campi.join(' ') + '. I codici dei registri sono RAX 000, RCX 001, RDX 010, RBX 011, RSI 110, RDI 111. Quale istruzione riporta base, indice e scala negli stessi ruoli codificati dal SIB?'; },
+      opzioni: (p) => { const U = SL.unita236, s2 = { 1: 2, 2: 4, 4: 2, 8: 4 }[p.s]; return [U.ist(p.b, p.i, p.s), U.ist(p.i, p.b, p.s === 1 ? 4 : p.s), U.ist(p.b, p.i, s2), U.ist(p.i, p.b, s2)].sort(); }
     },
-    confronto: (pred, esito, p) => { const c = SL.unita236.conto(p); return 'La previsione indicava `' + pred + '`. L’istruzione è `' + esito + '`. ' + (pred === esito ? 'La previsione coincide con l’esito.' : 'I due bit più alti, ' + c.campi[0] + ', sono l’esponente della scala: 2 elevato a ' + c.esp + ' fa ' + p.s + '. I tre bit centrali, ' + c.campi[1] + ', indicano l’indice ' + p.i.toUpperCase() + '. I tre bit più bassi, ' + c.campi[2] + ', indicano la base ' + p.b.toUpperCase() + '.'); },
+    confronto: (pred, esito, p) => { const c = SL.unita236.conto(p); return (pred === esito
+        ? 'Previsione corretta. Il byte SIB 0x' + c.HX + ' completa l’istruzione `' + esito + '`.'
+        : 'La previsione indicava `' + pred + '`. L’istruzione è `' + esito + '`. ' + (p.s === 1 && pred.startsWith('mov eax, [' + p.i + ' + ') ? 'Qui la scala vale 1. Scambiare soltanto i registri lascerebbe invariata la somma, ma cambierebbe la codifica. ' : '') + 'I due bit più alti, ' + c.campi[0] + ', sono l’esponente della scala: 2 elevato a ' + c.esp + ' fa ' + p.s + '. I tre bit centrali, ' + c.campi[1] + ', indicano l’indice ' + p.i.toUpperCase() + '. I tre bit più bassi, ' + c.campi[2] + ', indicano la base ' + p.b.toUpperCase() + '.'); },
     costruisci(p) {
       const el = SL.el, X = SL.x86, U = SL.unita236, c = U.conto(p), passi = [], I = p.i.toUpperCase(), B = p.b.toUpperCase();
       const A = '0x' + (0x6000 + 3 * p.s).toString(16).toUpperCase();
@@ -78,60 +80,62 @@ SL.registra('2.3.6', {
           el.box('d2', 530, 144, 310, 54, 'indice · bit 5, 4 e 3', st.ix ? c.campi[1] + ' → ' + I : '·', f === 3 ? 'att' : st.ix ? 'on' : '', { cls: 'stretta' }),
           el.box('d3', 530, 206, 310, 54, 'base · bit 2, 1 e 0', st.bs ? c.campi[2] + ' → ' + B : '·', f === 4 ? 'att' : st.bs ? 'on' : '', { cls: 'stretta' }),
           el.nota('cod', 20, 234, 'RAX 000 · RCX 001 · RDX 010 · RBX 011 · RSI 110 · RDI 111', 'mono minuta', f === 3 || f === 4 ? 'on' : ''),
-          el.box('r1', 20, 284, 180, 58, 'base, ' + B, f === 5 ? '0x6000' : '·', f === 5 ? 'on' : '', { cls: 'stretta' }),
+          el.box('r1', 20, 284, 180, 58, 'base iniziale, ' + B, f === 5 ? '0x6000' : '·', f === 5 ? 'on' : '', { cls: 'stretta' }),
           el.box('r2', 212, 284, 160, 58, 'indice, ' + I, f === 5 ? '3' : '·', f === 5 ? 'on' : '', { cls: 'stretta' }),
           el.box('r3', 384, 284, 200, 58, 'indice × scala', f === 5 ? '3 × ' + p.s + ' = ' + 3 * p.s : '·', f === 5 ? 'on' : '', { cls: 'stretta' }),
-          el.box('r4', 596, 284, 244, 58, 'indirizzo letto', f === 5 ? A : '·', f === 5 ? 'att' : '', { cls: 'stretta' }));
+          el.box('r4', 596, 284, 244, 58, 'indirizzo iniziale', f === 5 ? A : '·', f === 5 ? 'att' : '', { cls: 'stretta' }));
+        // Le linee sotto i campi non collegano coppie di dati.
+        els.forEach((e) => { if (e.t === 'linea') e.desc = false; });
         return els;
       };
-      const hud = (f) => [['Byte SIB', '0x' + c.HX, 'a'], ['Campi', f >= 1 ? c.campi.join(' · ') : '·'], ['Indirizzo letto', f === 5 ? A : '·', 'c']];
+      const hud = (f) => [['Byte SIB', '0x' + c.HX, 'a'], ['Campi', f >= 1 ? c.campi.join(' · ') : '·'], ['Indirizzo iniziale', f === 5 ? A : '·', 'c']];
       const P = (o, atto, titolo, testo, extra) => passi.push(Object.assign({ atto, titolo, testo, hud: hud(o.fase), els: quadro(o) }, extra));
 
       const bin = X.bin8(c.sib), inv = bin.slice(5) + ' ' + bin.slice(0, 4), rov = X.bin8(c.sib ^ 0xFF), o0 = Array.from(new Set([bin, inv, rov])).sort();
-      P({ fase: 0 }, 0, 'Tre byte', 'L’istruzione occupa tre byte: 8B, 04 e ' + c.HX + '. Il primo è il codice operativo, e 8B indica una MOV che carica un registro dalla memoria. Il secondo, ModR/M, indica che il registro è EAX e che l’indirizzo è descritto dal byte successivo. Il terzo è il byte SIB.',
+      P({ fase: 0 }, 0, 'Tre byte', 'I byte dell’istruzione sono 8B 04 ' + c.HX + '. Il codice 8B indica una MOV verso un registro. Il byte ModR/M 04, cioè 00 000 100, seleziona un operando in memoria, la destinazione EAX e la presenza del SIB. Il terzo byte descrive l’indirizzo.',
         { chiedi: { d: 'Il byte SIB vale 0x' + c.HX + '. Come si scrive in binario?', o: o0, g: o0.indexOf(bin), no: 'La cifra ' + c.HX[0] + ' vale ' + bin.slice(0, 4) + ' e la cifra ' + c.HX[1] + ' vale ' + bin.slice(5) + '.' } });
-      P({ fase: 1 }, 1, 'Otto bit, tre campi', 'In binario il byte 0x' + c.HX + ' si scrive ' + bin + '. I campi hanno larghezze fisse: due bit per la scala, tre per l’indice, tre per la base. Con tale raggruppamento i bit diventano ' + c.campi.join(' ') + '. I confini dei campi cadono all’interno delle cifre esadecimali.',
+      P({ fase: 1 }, 1, 'Otto bit, tre campi', 'In binario il byte 0x' + c.HX + ' si scrive ' + bin + '. I campi hanno larghezze fisse: due bit per la scala, tre per l’indice, tre per la base. Raggruppando gli stessi bit si ottiene ' + c.campi.join(' ') + '. I confini dei campi cadono all’interno delle cifre esadecimali.',
         { calc: '0x' + c.HX + ' = ' + c.campi.join(' '), chiedi: { d: 'I due bit più alti valgono ' + c.campi[0] + ' e sono l’esponente della scala. Quanto vale la scala?', o: ['1', '2', '4', '8'], g: c.esp, no: 'I bit ' + c.campi[0] + ' valgono ' + c.esp + ' in decimale. La scala è 2 elevato a ' + c.esp + ', cioè ' + p.s + '.' } });
       st.sc = p.s;
-      P({ fase: 2 }, 2, 'La scala', 'I bit 7 e 6 valgono ' + c.campi[0] + ', cioè ' + c.esp + ' in decimale. Essi sono un esponente: la scala è 2 elevato a ' + c.esp + ', quindi ' + p.s + '. Due bit sono sufficienti per quattro esponenti, da 0 a 3, e le scale possibili sono 1, 2, 4 e 8.',
+      P({ fase: 2 }, 2, 'La scala', 'I bit 7 e 6 valgono ' + c.campi[0] + ', cioè ' + c.esp + ' in decimale. La scala è 2 elevato a ' + c.esp + ', quindi ' + p.s + '. I tre bit successivi individuano il registro indice.',
         { calc: c.campi[0] + ' → 2 alla ' + c.esp + ' = ' + p.s, chiedi: { d: 'I tre bit centrali valgono ' + c.campi[1] + '. Quale registro ha la funzione di indice?', o: ['RCX', 'RDX', 'RSI'], g: ['rcx', 'rdx', 'rsi'].indexOf(p.i), no: 'Nella tabella dei codici, ' + c.campi[1] + ' è il numero di ' + I + '.' } });
       st.ix = p.i;
       P({ fase: 3 }, 3, 'Il registro indice', 'I bit 5, 4 e 3 valgono ' + c.campi[1] + '. Nella tabella dei codici tale numero indica ' + I + ': è il registro che sarà moltiplicato per la scala.',
         { calc: c.campi[1] + ' → ' + I, chiedi: { d: 'I tre bit più bassi valgono ' + c.campi[2] + '. Quale registro ha la funzione di base?', o: ['RAX', 'RBX', 'RDI'], g: ['rax', 'rbx', 'rdi'].indexOf(p.b), no: 'Nella tabella dei codici, ' + c.campi[2] + ' è il numero di ' + B + '.' } });
       st.bs = p.b;
       P({ fase: 4 }, 3, 'Il registro base', 'I bit 2, 1 e 0 valgono ' + c.campi[2] + ', il numero di ' + B + '. Con i tre campi decodificati l’operando di memoria è completo.', { calc: c.campi[2] + ' → ' + B });
-      P({ fase: 5 }, 4, 'L’istruzione e l’indirizzo', 'I tre byte rappresentano `' + U.ist(p.b, p.i, p.s) + '`. Con ' + B + ' = 0x6000 e ' + I + ' = 3, l’indirizzo efficace è 0x6000 + 3 × ' + p.s + ' = ' + A + ', e da tale indirizzo l’istruzione legge quattro byte. Il processore compie questo percorso a ogni istruzione: legge i byte, separa i campi, calcola l’indirizzo.',
+      P({ fase: 5 }, 4, 'L’istruzione e l’indirizzo', 'I tre byte rappresentano `' + U.ist(p.b, p.i, p.s) + '`. Con ' + B + ' = 0x6000 e ' + I + ' = 3, il primo dei quattro byte da leggere si trova a ' + A + '. Per conoscere il nuovo valore di EAX servirebbe il contenuto della memoria.' + (p.b === 'rax' ? ' L’indirizzo usa il valore iniziale di RAX. La successiva scrittura in EAX azzera la metà alta di RAX.' : ''),
         { calc: '0x6000 + 3 × ' + p.s + ' = ' + A, esito: [U.ist(p.b, p.i, p.s), 'si'] });
       return { passi, esito: U.ist(p.b, p.i, p.s) };
     }
   },
   bilancio: {
     regola: [
-      'Un’istruzione è una sequenza di byte: codice operativo, ModR/M e, quando occorrono, SIB e spiazzamento. Il byte SIB contiene tre campi: scala in due bit, indice in tre, base in tre.',
-      'La scala è scritta come esponente di 2 e i registri come numeri di tre bit. La decodifica consiste nella scrittura del byte in binario e nella separazione dei campi.'
+      'Nel formato esaminato la MOV comincia con 8B. Il byte ModR/M 04 seleziona EAX come destinazione e indica che il byte successivo è il SIB.',
+      'Nel SIB i bit 7 e 6 codificano l’esponente della scala, i bit da 5 a 3 l’indice e i bit da 2 a 0 la base. Il significato di alcune combinazioni dipende dai prefissi e dal campo di modalità di ModR/M.'
     ],
     errori: [
       ['Leggere i due bit della scala come la scala stessa.', 'I bit 10 valgono 2 come esponente. La scala è 2 elevato a 2, cioè 4.'],
       ['Scambiare l’indice con la base.', 'Il campo centrale è l’indice, quello più a destra è la base.'],
-      ['Separare i campi sulle cifre esadecimali.', 'I campi sono larghi 2, 3 e 3 bit, e i loro confini cadono all’interno delle cifre. Occorre il passaggio dal binario.']
+      ['Separare i campi sulle cifre esadecimali.', 'I campi sono larghi 2, 3 e 3 bit, e i loro confini cadono all’interno delle cifre. Scrivere il byte in binario rende visibili i confini dei campi.']
     ],
     saFare: ['Scrivere in binario un byte SIB e separarne i tre campi.', 'Ricostruire base, indice e scala dell’operando di memoria.', 'Comporre il byte SIB di un operando assegnato.'],
     esercizi: [
       { d: 'Quale byte SIB codifica l’operando `[rdi + rsi*8]`? I codici sono 110 per RSI e 111 per RDI. Si risponda in esadecimale.', segnaposto: 'Per esempio 0x8B', giuste: ['0xf7', 'f7', 'f7h'],
         ok: 'La scala 8 è 2 alla terza, e i bit della scala sono quindi 11. L’indice RSI è 110 e la base RDI è 111. In sequenza: 11 110 111, cioè 1111 0111.',
         diagnosi: [
-          { se: ['0xfe', 'fe'], msg: 'Indice e base sono scambiati. Il campo centrale spetta all’indice, RSI, e quello a destra alla base, RDI.' },
+          { se: ['0xfe', 'fe'], msg: '0xFE indica RDI come indice e RSI come base. Il campo centrale spetta all’indice, RSI, e quello a destra alla base, RDI.' },
           { se: ['0xb7', 'b7'], msg: 'I campi dei registri sono corretti. La scala 8 è 2 alla terza: i suoi due bit sono 11.' },
-          { se: ['0x37', '37'], msg: 'I campi dei registri sono corretti. Mancano i due bit della scala: 8 è 2 alla terza, e quindi 11.' },
+          { se: ['0x37', '37'], msg: 'I campi dei registri sono corretti. I bit 00 indicano scala 1. Per la scala 8 servono i bit 11.' },
           { se: ['11110111', '11 110 111', '1111 0111'], msg: 'I bit sono corretti. Vanno raggruppati a quattro e scritti come due cifre esadecimali.' }
         ],
-        altro: 'Il byte è diverso. Si scrivano in sequenza i due bit della scala, i tre dell’indice e i tre della base.',
+        altro: 'La scala occupa i primi due bit. Seguono i tre bit di RSI e infine i tre di RDI.',
         indizi: ['La scala 8 è 2 alla terza: i due bit valgono 11.', 'Indice RSI: 110. Base RDI: 111.', 'In sequenza 11 110 111. A gruppi di quattro: 1111 0111.'],
         svolgimento: ['Scala 8 = 2 alla 3: bit 11.', 'Indice RSI: 110. Base RDI: 111.', 'Il byte è 11 110 111 = 1111 0111.', '1111 è F, 0111 è 7: il byte vale 0xF7.'] },
       { d: 'Da che cosa dipende il fatto che l’indirizzo efficace ammetta soltanto le scale 1, 2, 4 e 8?', guida: 'Si scelga la risposta.', o: [
         { t: 'Dal byte SIB, che riserva alla scala due bit impiegati come esponente di 2.', ok: true, fb: 'Due bit rappresentano gli esponenti da 0 a 3, cioè le scale 1, 2, 4 e 8. Per altre scale manca una codifica.' },
-        { t: 'Dalla larghezza dei registri, che raggiungono al massimo 8 byte.', fb: 'La coincidenza con le ampiezze degli accessi è voluta. Il limite deriva tuttavia dalla codifica: il campo della scala ha due bit.' },
-        { t: 'Dall’istruzione LEA, che dispone soltanto di queste quattro moltiplicazioni.', fb: 'Il limite riguarda ogni operando di memoria, con qualunque istruzione. Esso deriva dal campo della scala nel byte SIB.' }] }
+        { t: 'Dalla larghezza dei registri, che raggiungono al massimo 8 byte.', fb: 'La larghezza dei registri generali non determina la scala. Il campo del SIB codifica quattro esponenti.' },
+        { t: 'Dall’istruzione LEA, che dispone soltanto di queste quattro moltiplicazioni.', fb: 'LEA e MOV usano lo stesso campo della scala nel byte SIB.' }] }
     ]
   }
 });

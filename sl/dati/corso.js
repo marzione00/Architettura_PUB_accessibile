@@ -127,14 +127,14 @@
         ],
         sfide: [['cslez2_2_01_random_assembly_01', 'Copia e aritmetica nei registri'], ['cslez2_2_02_random_assembly_02', 'Incrementi, somme e combinazioni lineari'], ['cslez2_2_03_random_assembly_03', 'Differenze e operazioni logiche'], ['cslez2_2_04_random_assembly_04', 'Complemento, scorrimenti e uguaglianza'], ['cslez2_2_05_random_assembly_05', 'Confronti e selezione condizionale']] },
       { id: '2.3', breve: 'Indirizzi e array', titolo: 'Indirizzi, array e disposizione dei dati', sim: 'puntatore', prova: true,
-        guida: 'Il capitolo tratta la collocazione dei dati in memoria e il modo in cui un’istruzione li raggiunge: ampiezza degli accessi, indirizzi calcolati, array, strutture e puntatori.',
+        guida: 'Il capitolo segue un accesso alla memoria dal calcolo dell’indirizzo ai byte trasferiti. Gli esempi mostrano come trovare un elemento di un array, una riga di una matrice o un membro di una struttura e come controllare i limiti di un array.',
         unita: [
-          { id: '2.3.1', titolo: 'Indirizzi, valori e ampiezza degli accessi', sim: 'memory', scopo: 'Dal medesimo indirizzo, numeri diversi secondo il numero di byte letti.' },
-          { id: '2.3.2', titolo: 'Formare un indirizzo efficace', sim: 'puntatore', scopo: 'Dall’indice di un elemento al suo indirizzo, su una linea graduata in byte.' },
-          { id: '2.3.3', oltre: true, titolo: 'Array e matrici contigue', sim: 'tabella', scopo: 'Una tabella di righe e colonne disposta in un’unica fila di celle.' },
-          { id: '2.3.4', oltre: true, titolo: 'Strutture, allineamento e riempimento', sim: 'byte', scopo: 'Tre membri, sei ordini possibili, e i byte vuoti che ne derivano.' },
-          { id: '2.3.5', oltre: true, titolo: 'Validità degli oggetti e aliasing', sim: 'scudo', scopo: 'Due puntatori, una scrittura e il suo effetto su una lettura successiva.' },
-          { id: '2.3.6', oltre: true, titolo: 'Codificare e riconoscere i calcoli di indirizzo', sim: 'lente', scopo: 'Tre byte di codice macchina scomposti nei campi di scala, indice e base.' }
+          { id: '2.3.1', titolo: 'Indirizzi, valori e ampiezza degli accessi', sim: 'memory', scopo: 'Letture di uno, due o quattro byte ed estensione in EAX.' },
+          { id: '2.3.2', titolo: 'Formare un indirizzo efficace', sim: 'puntatore', scopo: 'Calcolo dello stesso indirizzo con LEA e con MOV e confronto dei risultati.' },
+          { id: '2.3.3', oltre: true, titolo: 'Array e matrici contigue', sim: 'tabella', scopo: 'Posizione e valore di un elemento a partire dagli indici di riga e colonna.' },
+          { id: '2.3.4', oltre: true, titolo: 'Strutture, allineamento e riempimento', sim: 'byte', scopo: 'Effetto dell’ordine dei membri sul riempimento e sulla dimensione della struttura.' },
+          { id: '2.3.5', oltre: true, titolo: 'Validità degli oggetti e aliasing', sim: 'scudo', scopo: 'Effetto di una scrittura su una lettura successiva e controllo del limite superiore.' },
+          { id: '2.3.6', oltre: true, titolo: 'Codificare e riconoscere i calcoli di indirizzo', sim: 'lente', scopo: 'Ricostruzione di base, indice e scala dai campi del byte SIB.' }
         ],
         sfide: [['cslez2_3_01_random_assembly_01', 'Caricamenti di diversa larghezza'], ['cslez2_3_02_random_assembly_02', 'Scritture e calcolo di indirizzi con LEA'], ['cslez2_3_03_random_assembly_03', 'Indici, spiazzamenti e doppia indirezione'], ['cslez2_3_04_random_assembly_04', 'Scambi e aggiornamenti di elementi'], ['cslez2_3_05_random_assembly_05', 'Estremi di array, larghezze e indici']] },
       { id: '2.4', breve: 'Maschere e scorrimenti', titolo: 'Operazioni bit a bit, scorrimenti e maschere', sim: 'operation', prova: true,

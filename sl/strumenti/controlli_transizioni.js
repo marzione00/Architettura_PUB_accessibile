@@ -526,12 +526,67 @@ function verificaCapitolo22() {
   }
 }
 
+
+function verificaCapitolo23() {
+  const lab = (n, p) => SL.unita['2.3.' + n].lab.costruisci(p);
+  const finale = (t) => t.passi[t.passi.length - 1].els;
+  const campo = (t, id) => finale(t).find((e) => e.id === id);
+  assert.equal(lab(1, { d: 1, w: 1, e: 's' }).esito, '0xFFFFFFF0');
+  assert.equal(lab(1, { d: 1, w: 1, e: 'z' }).esito, '0x000000F0');
+  assert.equal(lab(1, { d: 4, w: 4, e: 's' }).esito, '0x12345678');
+  // Stessa memoria per letture coincidenti, disallineate e a cavallo dei limiti.
+  for (const [i, s, d, indirizzo, valore] of [
+    [0, 4, 0, '0x1000', 10], [4, 4, 0, '0x1010', 50], [5, 4, 0, '0x1014', 0],
+    [1, 1, 0, '0x1001', 0x14000000], [5, 1, -8, '0x0FFD', 0xA000000],
+    [2, 8, 0, '0x1010', 50], [5, 8, 16, '0x1038', 0]
+  ]) {
+    const t = lab(2, { i, s, d });
+    assert.equal(t.esito, indirizzo);
+    assert.equal(campo(t, 'mov').txt, 'EAX = ' + valore);
+  }
+  for (const [r, c, a, v] of [[0, 0, '0x3000', 0], [3, 4, '0x304C', 34]]) {
+    const t = lab(3, { r, c });
+    assert.equal(t.esito, a);
+    assert.equal(campo(t, 'v2').txt, 'EAX = ' + v);
+    if (SL.descrivi) assert.ok(SL.descrivi(finale(t)).includes('mov eax, [rdi + rax*4] → EAX = ' + v));
+  }
+  for (const [o, dimensione, interno, coda, n] of [
+    ['cns', 12, 3, 2, 4], ['csn', 8, 1, 0, 4], ['ncs', 8, 1, 0, 0],
+    ['nsc', 8, 0, 1, 0], ['scn', 8, 1, 0, 4], ['snc', 12, 2, 3, 4]
+  ]) {
+    const t = lab(4, { o, k: 3 }), d = SL.unita234.disponi(o);
+    assert.equal(t.esito, dimensione);
+    assert.equal(d.interno, interno);
+    assert.equal(d.coda, coda);
+    assert.equal(Number(campo(t, 'en').txt), 0x4000 + 3 * dimensione + n);
+    if (SL.descrivi) assert.ok(SL.descrivi(finale(t)).includes('riempimento'));
+  }
+  for (const q of [2, 3, 4]) {
+    const t = lab(5, { p: 2, q });
+    assert.equal(t.esito, q === 2 ? 99 : 30);
+    assert.equal(campo(t, 'cf').txt, q === 4 ? '0' : '1');
+    assert.equal(campo(t, 'li2').st, q === 4 ? 'off' : 'on');
+    assert.equal(campo(t, 'a3').txt, q === 3 ? '99' : '40');
+    const errata = t.esito === 30 ? 99 : 30;
+    const commento = SL.unita['2.3.5'].lab.confronto(errata, t.esito, { p: 2, q });
+    assert.ok(commento.includes('restituisce ' + t.esito + '.'));
+    assert.equal(commento.includes('Il salto evita'), q === 4);
+  }
+  const sib = lab(6, { b: 'rdi', i: 'rsi', s: 8 });
+  assert.equal(campo(sib, 'b2').txt, 'F7');
+  assert.equal(campo(sib, 'r4').txt, '0x6018');
+  const opzioni = SL.unita['2.3.6'].lab.previsione.opzioni({ b: 'rax', i: 'rcx', s: 1 });
+  assert.equal(opzioni.filter((s) => s.includes('*1]')).length, 1);
+}
+
 (async () => {
   verificaCapitolo11();
   verificaCapitolo12();
   verificaCapitolo13();
   verificaCapitolo14();
   verificaCapitolo15();
+  verificaCapitolo23();
+  console.log('Caricamenti, indirizzi, allineamento e limiti verificati in 2.3');
   verificaCapitolo22();
   console.log('Estensioni, calcoli, eccezioni di DIV e flag dopo CMP e NEG verificati in 2.2');
   verificaCapitolo21();
