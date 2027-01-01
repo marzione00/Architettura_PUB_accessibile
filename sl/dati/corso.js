@@ -241,13 +241,13 @@
         ],
         sfide: [['cslez3_5_01_random_assembly', 'Riempimento, svuotamento e cicli di pipeline'], ['cslez3_5_02_random_assembly', 'Latenza, produttività e accelerazione'], ['cslez3_5_03_random_assembly', 'Dipendenze di lettura dopo scrittura'], ['cslez3_5_04_random_assembly', 'Conteggio e sovrapposizione degli stalli'], ['cslez3_5_05_random_assembly', 'Distanza tra istruzioni dipendenti']] },
       { id: '3.6', breve: 'Pipeline a cinque stadi', titolo: 'Il processore in pipeline a cinque stadi', sim: 'pipeline', prova: true,
-        guida: 'Il capitolo tratta la CPU con pipeline: i registri fra gli stadi, il calcolo del PC prima del prelievo, le dipendenze dei dati risolte con istruzioni nop, fino alla misura delle prestazioni.',
+        guida: 'Il capitolo segue i dati fra gli stadi della pipeline, ricostruisce la scelta del PC e misura quanti cicli si risparmiano spostando istruzioni indipendenti al posto delle nop.',
         unita: [
-          { id: '3.6.1', titolo: 'Dalla sovrapposizione alla pipeline controllata', sim: 'register', scopo: 'Un fronte del clock in dettaglio: cinque registri che catturano contemporaneamente.' },
-          { id: '3.6.2', titolo: 'Il calcolo del PC nella pipeline', sim: 'puntatore', scopo: 'Quattro valori dell’istruzione precedente e una regola: l’indirizzo del prossimo prelievo, noto all’inizio del ciclo.' },
-          { id: '3.6.3', titolo: 'Dipendenze dei dati e istruzioni nop', sim: 'bus', scopo: 'Un registro letto troppo presto: le nop necessarie affinché il valore sia già scritto.' },
-          { id: '3.6.4', titolo: 'Traccia e conteggio dei cicli', sim: 'tabella', scopo: 'Una lettura dalla memoria, il suo uso e un’istruzione indipendente: due ordini, due conteggi di nop.' },
-          { id: '3.6.5', titolo: 'Misurare e spiegare le prestazioni', sim: 'bilancio', scopo: 'Il medesimo programma prima e dopo il riordino: cicli, tempo, CPI e accelerazione.' }
+          { id: '3.6.1', titolo: 'Dalla sovrapposizione alla pipeline controllata', sim: 'register', scopo: 'Quali dati cambiano al fronte del clock e a quale istruzione appartengono.' },
+          { id: '3.6.2', titolo: 'Il calcolo del PC nella pipeline', sim: 'puntatore', scopo: 'Quando è disponibile la condizione di salto e come F sceglie l’indirizzo del prelievo.' },
+          { id: '3.6.3', titolo: 'Dipendenze dei dati e istruzioni nop', sim: 'bus', scopo: 'Il primo ciclo in cui add può leggere entrambi gli operandi aggiornati.' },
+          { id: '3.6.4', titolo: 'Traccia e conteggio dei cicli', sim: 'tabella', scopo: 'Due ordini per le stesse istruzioni e un controllo delle dipendenze fra gruppi.' },
+          { id: '3.6.5', titolo: 'Misurare e spiegare le prestazioni', sim: 'bilancio', scopo: 'Tempo, cicli per istruzione utile e accelerazione prima e dopo il riordino.' }
         ],
         sfide: [['cslez3_6_01_random_assembly', 'Istruzioni presenti nei cinque stadi'], ['cslez3_6_02_random_assembly', 'Abilitazione e controllo dei registri di pipeline'], ['cslez3_6_03_random_assembly', 'Priorità nella selezione del PC'], ['cslez3_6_04_random_assembly', 'Cronologia degli stadi e completamento'], ['cslez3_6_05_random_assembly', 'Trasferimenti tra stadi e bolle']] }
     ] },

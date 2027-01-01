@@ -1335,6 +1335,88 @@ function verificaCapitolo35() {
   }
 }
 
+function verificaCapitolo36() {
+  const lab = (i, p) => SL.unita['3.6.' + i].lab.costruisci(p);
+  const valore = (passo, id) => passo.els.find(e => e.id === id).txt;
+  for (const n of [3, 6]) for (let c = 4; c <= 7; c++) {
+    const { passi, esito } = lab(1, { n, c });
+    const finale = passi.at(-1);
+    for (let j = 0; j < 5; j++) {
+      const i = c + 1 - j;
+      assert.equal(valore(finale, 'b' + j), i > n ? 'vuoto' : 'I' + i);
+      if (j) assert.equal(valore(finale, 'b' + j), valore(finale, 'a' + (j - 1)));
+    }
+    assert.equal(esito, c - 3 > n ? 0 : c - 3);
+    assert.ok(SL.unita['3.6.1'].lab.previsione.opzioni({ n, c }).length >= 2);
+  }
+  for (const [k, attesi] of Object.entries({ op: [0x42, 0x1f2], mr: [0x4a, 0x1fa], je1: [0x100, 0x100], je0: [0x49, 0x1f9] })) {
+    for (const [g, atteso] of attesi.entries()) {
+      const { passi, esito } = lab(2, { k, g });
+      assert.equal(esito, atteso);
+      assert.equal(valore(passi[2], 'pc'), SL.isa.esa(atteso));
+      assert.equal(valore(passi[3], 'mi'), 'legge da ' + SL.isa.esa(atteso));
+      assert.match(passi[3].testo, k.startsWith('je') ? /prelievo avviene al ciclo 5/ : /entra.*ciclo 3/);
+    }
+  }
+  for (const [k, somma] of [0, 0, 10, 13].entries()) {
+    const { passi, esito } = lab(3, { k });
+    const f = passi.at(-1);
+    assert.equal(esito, somma);
+    assert.equal(valore(f, 'b3'), String(somma));
+    assert.equal(valore(f, 'd' + (2 + k) + '_' + (4 + k)), 'D');
+    assert.equal(valore(f, 'd' + (2 + k) + '_' + (7 + k)), 'W');
+    assert.equal(valore(f, 'd' + (3 + k) + '_' + (8 + k)), 'W');
+    assert.ok(passi[0].testo.includes(SL.isa.esa(20 + k)));
+  }
+  // Ogni lettura in D deve seguire l’ultima scrittura in W, anche fra gruppi.
+  for (const [ordine, gruppo] of [['vicino', 'L---UI'], ['separa', 'LI--U']]) {
+    for (let g = 1; g <= 10; g++) {
+      const t = SL.unita364.traccia(ordine, g);
+      const attesa = gruppo.repeat(g);
+      assert.equal(t.seq.map(n => n === 'nop' ? '-' : n[0]).join(''), attesa);
+      assert.equal(t.cicli, attesa.length + 4);
+      assert.equal(t.nop, attesa.length - 3 * g);
+      let rax = 0, rcx = 0;
+      t.righe.forEach(r => {
+        if (r.n.startsWith('L')) rax = r.da + 4;
+        if (r.n.startsWith('U')) {
+          assert.ok(r.da + 1 > Math.max(rax, rcx));
+          rcx = r.da + 4;
+        }
+      });
+      if (g <= 2) assert.equal(lab(4, { ordine, g }).esito, t.cicli);
+    }
+  }
+  for (const g of [2, 4, 8]) for (const t of [50, 65, 80]) {
+    const { passi, esito } = lab(5, { g, t });
+    const fine = passi.at(-1);
+    assert.equal(esito, g * t);
+    for (const [r, gruppo] of ['L---UI', 'LI--U'].entries()) {
+      const attesi = Array.from('....' + gruppo.repeat(g), c => c === '.' ? 'att' : c === '-' ? 'err' : 'on');
+      const celle = fine.els.filter(e => e.t === 'cella' && e.id.startsWith('s' + r + '_'));
+      assert.deepEqual(Array.from(celle, e => e.st), attesi);
+      assert.equal(valore(fine, 'b' + (4 + r)).includes('≈'), (1000 * attesi.length) % (3 * g) !== 0);
+    }
+    if (SL.descrivi) assert.match(SL.descrivi(fine.els), /L, nop, nop, nop, U, I.*L, I, nop, nop, U/);
+  }
+  const arrotondamento = SL.unita['3.6.5'].bilancio.esercizi[1];
+  assert.deepEqual(Array.from(arrotondamento.giuste), ['1.176']);
+  carica('prove/3.6');
+  for (let v = 1; v <= 999; v++) {
+    const prova = SL.componiProva('3.6', v);
+    const misura = prova.find(q => q.u === '3.6.5');
+    const [g, t] = misura.d.match(/\d+/g).map(Number);
+    const a = 6 * g + 4, b = 5 * g + 4;
+    if (misura.d.includes('millesimo')) {
+      const [num, den] = misura.d.includes('accelerazione') ? [a, b] : [misura.d.includes('versione originale') ? a : b, 3 * g];
+      const valoreAtteso = Math.round(num * 1000 / den) / 1000;
+      assert.ok(misura.giuste.length > 0 && misura.giuste.every(s => +s === valoreAtteso));
+    } else {
+      assert.equal(+misura.giuste[0], (misura.d.includes('risparmia') ? a - b : a) * t);
+    }
+  }
+}
+
 (async () => {
   verificaCapitolo11();
   verificaCapitolo12();
@@ -1349,6 +1431,8 @@ function verificaCapitolo35() {
   verificaCapitolo33();
   verificaCapitolo34();
   verificaCapitolo35();
+  verificaCapitolo36();
+  console.log('Fronte, PC, nop, riordino e arrotondamenti verificati in 3.6');
   console.log('Latenza, stadi vuoti, dipendenze e attese condivise verificati in 3.5');
   console.log('Percorsi, fronti, segnali, periodo e cicli per istruzione verificati in 3.4');
   console.log('Codifiche, aritmetica a 64 bit, tracce, stati e assemblaggio verificati in 3.3');
