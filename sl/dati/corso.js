@@ -66,13 +66,13 @@
         ],
         sfide: [['lez04_01_encode_negative_twos', 'Codificare interi negativi'], ['lez04_02_decode_twos', 'Decodificare il complemento a due'], ['lez04_03_signed_range', 'Intervallo degli interi con segno'], ['lez04_04_fixed_width_add_sub', 'Somma e sottrazione a larghezza fissa'], ['lez04_05_overflow_detector', 'Rilevare il traboccamento']] },
       { id: '1.5', breve: 'Circuiti booleani', titolo: 'Circuiti booleani e calcolo a livello di bit', sim: 'porta', prova: true,
-        guida: 'Il capitolo procede da tre porte elementari fino a un circuito che somma due numeri, e tratta maschere, ritardi e byte di stato.',
+        guida: 'Le stesse funzioni booleane permettono di costruire un sommatore e di interrogare i bit di un byte in C. Il capitolo esamina anche il tempo che i segnali impiegano ad attraversare un circuito.',
         unita: [
           { id: '1.5.1', titolo: 'Funzioni booleane e porte elementari', sim: 'porta', scopo: 'Funzioni calcolate da AND, OR, NOT e XOR, singolarmente e in cascata.' },
           { id: '1.5.2', titolo: 'Dalla tabella di verità al circuito', sim: 'tabella', scopo: 'Procedimento generale per ricavare un circuito da qualunque tabella.' },
-          { id: '1.5.3', titolo: 'Vettori di bit, maschere e operatori del C', sim: 'byte', scopo: 'Lettura, accensione, spegnimento e inversione dei bit di un byte.' },
+          { id: '1.5.3', titolo: 'Vettori di bit, maschere e operatori del C', sim: 'byte', scopo: 'Maschere e spostamenti per leggere e modificare gruppi di bit in C.' },
           { id: '1.5.4', oltre: true, titolo: 'Tempi, propagazione e impulsi transitori', sim: 'clock', scopo: 'Origine degli errori temporanei all’uscita di un circuito.' },
-          { id: '1.5.5', titolo: 'Dalle porte all’aritmetica', sim: 'alu', scopo: 'Addizione di una colonna con cinque porte, e di un numero con una serie di tali circuiti.' },
+          { id: '1.5.5', titolo: 'Dalle porte all’aritmetica', sim: 'alu', scopo: 'Costruzione di un sommatore completo con cinque porte e collegamento fra colonne adiacenti.' },
           { id: '1.5.6', oltre: true, titolo: 'Ragionamento booleano nel codice di sistema', sim: 'flag', scopo: 'Interrogazione di un byte di stato e distinzione fra «tutti» e «almeno uno».' }
         ],
         sfide: [['lez05_01_single_gate', 'Calcolare l’uscita delle porte'], ['lez05_02_bitwise_on_bytes', 'Operazioni bit a bit su un byte'], ['lez05_03_identify_gate', 'Riconoscere una porta dalla sua tabella'], ['lez05_04_c_bitwise_expression', 'Espressioni e maschere in C'], ['lez05_05_truth_table_rows', 'Costruire una tabella di verità']] },

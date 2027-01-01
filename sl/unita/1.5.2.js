@@ -1,7 +1,7 @@
 'use strict';
 SL.registra('1.5.2', {
   titolo: 'Dalla tabella di verità al circuito',
-  obiettivo: 'Obiettivo: costruire, per qualunque tabella di verità, un circuito di porte AND, OR e NOT che la realizzi, mediante un procedimento di validità generale.',
+  obiettivo: 'Obiettivo: ricavare da una tabella di verità un circuito di AND, OR e NOT e verificarne l’uscita per ogni combinazione degli ingressi.',
   concetti: [['tabella', 'Tabella'], ['porta', 'Una AND per riga'], ['mux', 'La OR finale']],
   filigrana: ['tabella', 'porta', 'mux'],
   richiami: {
@@ -20,46 +20,48 @@ SL.registra('1.5.2', {
     titolo: 'Una porta AND per ogni riga vera',
     termini: ['sintesi di un circuito'],
     testo: [
-      'L’unità 1.5.1 ha ricavato la tabella a partire da una porta. Il progetto di un circuito pone il problema inverso: è nota la funzione da ottenere, cioè la tabella, e occorre determinare le porte. Esiste un procedimento che fornisce sempre una soluzione, per qualunque tabella.',
-      'Si considera dapprima una riga in cui l’uscita deve valere 1, per esempio quella con A = 1 e B = 0. Si costruisce un circuito elementare che riconosce tale riga e nessun’altra. È sufficiente una AND, alla quale A giunge direttamente e B attraverso una NOT. La AND dà 1 quando A vale 1 e B vale 0, e dà 0 in tutte le altre righe. Una AND di questo tipo riconosce una sola riga della tabella.',
-      'La regola di costruzione è meccanica. Gli ingressi che nella riga valgono 1 entrano nella AND senza modifiche; quelli che valgono 0 attraversano prima una NOT.',
-      'Si ripete l’operazione per ogni riga in cui l’uscita deve valere 1, e si collegano tutti i riconoscitori a una OR finale. L’uscita vale 1 quando si attiva almeno un riconoscitore, cioè esattamente nelle righe richieste. Il procedimento, che parte dalla tabella e giunge al circuito senza richiedere alcuna invenzione, prende il nome di [[sintesi di un circuito|sintesi]].',
+      'Nel progetto di un circuito si parte spesso dalla tabella di verità. Per esempio, una spia deve accendersi quando due tasti sono in posizioni diverse. Le righe da riconoscere sono 01 e 10, quelle in cui la XOR vale 1.',
+      'Per riconoscere 10 si collega A direttamente a una AND e si fa passare B attraverso una NOT. Solo nella riga 10 la AND riceve due 1. Per riconoscere 01 si scambiano i ruoli di A e B.',
+      'Lo stesso criterio vale per una riga di qualsiasi lunghezza. Ogni ingresso che deve valere 0 attraversa una NOT. Gli altri arrivano direttamente alla AND. Con tre o più ingressi la AND richiede che tutti valgano 1. Si può anche collegare in cascata una serie di AND a due ingressi.',
+      'La [[sintesi di un circuito|sintesi]] ricava un circuito dalla funzione richiesta. Nel metodo qui descritto si costruisce un riconoscitore per ogni riga con uscita 1. Se i riconoscitori sono più di uno, una OR ne combina le uscite. Basta che uno si attivi per ottenere 1.',
       { fig: 'scena', w: 700, h: 150, titolo: 'La XOR ottenuta per sintesi', nota: 'Il primo riconoscitore si attiva nella riga 01, il secondo nella riga 10. La OR li unisce.', els: [
         SL.el.box('m1', 10, 8, 330, 58, 'riconosce A = 0, B = 1', 'NOT A AND B', 'on', { cls: 'stretta' }),
         SL.el.box('m2', 10, 84, 330, 58, 'riconosce A = 1, B = 0', 'A AND NOT B', 'on', { cls: 'stretta' }),
         SL.el.linea('l1', 340, 37, 460, 75, 'on'), SL.el.linea('l2', 340, 113, 460, 75, 'on'),
         SL.el.box('or', 460, 44, 230, 62, 'porta OR', 'Y', 'att', { sim: 'porta', riga: true })] },
-      'Il procedimento ha una portata generale. Esso dimostra che con AND, OR e NOT è possibile costruire qualunque funzione booleana, con qualsiasi numero di ingressi: per questa ragione le tre porte formano un insieme funzionalmente completo. Ogni calcolo eseguito da un processore si riduce, in ultima analisi, a queste tre funzioni.',
-      'Il circuito ottenuto è corretto, e solo di rado è il minimo possibile. La riduzione del numero di porte è un problema distinto, trattato nel Modulo III.'
+      'Con una sola riga vera basta il suo riconoscitore. Se la tabella contiene solo zeri nella colonna di uscita, si può collegare Y a un livello fisso 0 o calcolare `A AND NOT A`. Per ottenere sempre 1 basta un livello fisso 1 oppure `A OR NOT A`. Con un solo ingresso ciascuna riga si riconosce direttamente con A o con NOT A.',
+      'AND, OR e NOT formano quindi un insieme funzionalmente completo. Il numero di porte dipende dal progetto. Nella sintesi della NAND, per esempio, le righe 00, 01 e 10 richiedono in totale quattro inversioni. Se si distribuiscono i segnali NOT A e NOT B a più porte, bastano due NOT. Con una AND seguita da una NOT il circuito si riduce a due porte in tutto. Il Modulo III studia queste semplificazioni.'
     ]
   },
   esperimento: {
     faremo: [
       'L’esperimento considera una funzione di due ingressi descritta a parole. Si esaminano le quattro righe della relativa tabella e, per ogni riga che deve dare 1, si costruisce il riconoscitore.',
-      'Al termine i riconoscitori sono uniti da una OR e il circuito è verificato su tutte le quattro combinazioni.'
+      'Si confronta poi l’uscita del circuito con il valore previsto dalla tabella per ciascuna delle quattro combinazioni.'
     ],
     vedrai: [
       ['tabella', 'La tabella richiesta', 'A sinistra: per ogni combinazione di A e B, l’uscita che il circuito deve fornire.'],
       ['porta', 'I riconoscitori', 'Al centro: una AND per ogni riga vera, con le NOT necessarie.'],
-      ['mux', 'La OR finale', 'A destra: raccoglie i riconoscitori e produce l’uscita Y.']
+      ['mux', 'L’uscita Y', 'A destra compare la OR, il collegamento diretto o il valore costante.']
     ]
   },
   lab: {
     titolo: 'Costruzione di un circuito da una tabella',
-    scena: { w: 860, h: 300 },
-    atti: ['La tabella richiesta', 'I riconoscitori', 'La OR finale', 'La prova'],
-    nota: 'Il numero di passi dipende dalla funzione: ogni riga vera richiede due passi, ogni riga falsa uno.',
-    controlli: [{ id: 'f', tipo: 'scelta', eti: 'L’uscita vale 1 quando', opzioni: [['diversi', 'A e B sono diversi'], ['almeno', 'almeno uno vale 1'], ['uguali', 'A e B sono uguali'], ['soloA', 'vale 1 soltanto A'], ['mai', 'non valgono 1 entrambi']], valore: 'diversi' }],
+    scena: { w: 860, h: 356 },
+    atti: ['La tabella richiesta', 'I riconoscitori', 'L’uscita', 'La prova'],
+    nota: 'Ogni riconoscitore ha le proprie NOT. Due inversioni dello stesso ingresso contano come due porte.',
+    controlli: [{ id: 'f', tipo: 'scelta', eti: 'Condizione per Y = 1', opzioni: [['diversi', 'A e B diversi'], ['almeno', 'Almeno un 1'], ['uguali', 'A e B uguali'], ['soloA', 'Solo A a 1'], ['mai', 'Almeno uno 0'], ['zero', 'Mai'], ['uno', 'Sempre']], valore: 'diversi' }],
     previsione: {
-      domanda: (p) => 'Si costruisce il circuito per la funzione che vale 1 quando ' + ({ diversi: 'A e B sono diversi', almeno: 'almeno uno dei due vale 1', uguali: 'A e B sono uguali', soloA: 'vale 1 soltanto A', mai: 'A e B non valgono 1 entrambi' })[p.f] + '. Quante porte NOT occorreranno complessivamente?',
+      domanda: (p) => 'Con Y = ' + ({ diversi: 'A XOR B', almeno: 'A OR B', uguali: 'NOT (A XOR B)', soloA: 'A AND NOT B', mai: 'A NAND B', zero: '0', uno: '1' })[p.f] + ', quante NOT usa la costruzione con una AND per riga vera e senza condividere le inversioni?',
       opzioni: () => [0, 1, 2, 3, 4]
     },
-    confronto: (pred, esito) => 'La previsione indicava ' + pred + ' porte NOT. Ne occorrono ' + esito + '. ' + (pred === esito ? 'La previsione coincide con l’esito.' : 'Vanno contati gli zeri che compaiono fra gli ingressi delle righe vere: ogni zero richiede una NOT nel relativo riconoscitore.'),
+    confronto: (pred, esito) => 'Porte NOT previste: ' + pred + '. Porte costruite: ' + esito + '. ' + (pred === esito ? 'Il conteggio conferma la previsione.' : 'Si contino gli zeri negli ingressi delle sole righe vere. Ciascuno richiede una NOT nel suo riconoscitore.'),
     costruisci(p) {
       const el = SL.el, passi = [];
-      const Y = { diversi: [0, 1, 1, 0], almeno: [0, 1, 1, 1], uguali: [1, 0, 0, 1], soloA: [0, 0, 1, 0], mai: [1, 1, 1, 0] }[p.f];
-      const termine = (r) => ((r >> 1) & 1 ? 'A' : 'NOT A') + ' AND ' + (r & 1 ? 'B' : 'NOT B');
-      const nNot = (r) => 2 - ((r >> 1) & 1) - (r & 1);
+      const Y = { diversi: [0, 1, 1, 0], almeno: [0, 1, 1, 1], uguali: [1, 0, 0, 1], soloA: [0, 0, 1, 0], mai: [1, 1, 1, 0], zero: [0, 0, 0, 0], uno: [1, 1, 1, 1] }[p.f];
+      const porte = Y.map((_, r) => ({ negaA: !(r & 2), negaB: !(r & 1) }));
+      const termine = (r) => (porte[r].negaA ? 'NOT A' : 'A') + ' AND ' + (porte[r].negaB ? 'NOT B' : 'B');
+      const riconosce = (r, a, b) => (porte[r].negaA ? 1 - a : a) & (porte[r].negaB ? 1 - b : b);
+      const nNot = (r) => Number(porte[r].negaA) + Number(porte[r].negaB);
       const vere = [0, 1, 2, 3].filter((r) => Y[r]);
       const fatti = [];           // righe per cui il riconoscitore è già costruito
       let conNot = 0, orPronta = false;
@@ -71,33 +73,41 @@ SL.registra('1.5.2', {
           v.forEach((x, c) => els.push(el.cella('t' + r + c, 40 + c * 56, 50 + r * 50, 48, 40, String(x), o.riga === r ? 'att' : c === 2 && x ? 'on' : 'zero', { piccola: true, so: r === 0 ? ['A', 'B', 'Y'][c] : null })));
         }
         fatti.forEach((r, k) => {
-          const scatta = o.prova != null && o.prova === r;
+          const scatta = o.prova != null && o.prova.includes(r);
           els.push(el.box('m' + r, 270, 30 + k * 82, 300, 66, 'riconosce A = ' + ((r >> 1) & 1) + ', B = ' + (r & 1), o.bozza === r ? '· AND ·' : termine(r), o.nuovo === r ? 'att' : scatta ? 'on' : o.prova != null ? 'off' : '', { cls: 'stretta' }));
           if (orPronta) els.push(el.linea('l' + r, 570, 63 + k * 82, 650, vere.length > 1 ? 145 : 63, scatta ? 'on' : ''));
         });
-        if (orPronta) els.push(el.box('or', 650, vere.length > 1 ? 112 : 30, 180, 66, vere.length > 1 ? 'porta OR' : 'uscita diretta', o.prova != null ? 'Y = ' + (o.y) : 'Y', o.or ? 'att' : o.prova != null ? (o.y ? 'on' : 'zero') : '', { sim: 'porta', riga: true }));
+        if (orPronta) els.push(el.box('or', 650, vere.length > 1 ? 112 : 30, 180, 66, vere.length > 1 ? 'porta OR' : vere.length ? 'uscita diretta' : 'livello fisso', o.prova != null ? 'Y = ' + (o.y) : 'Y', o.or ? 'att' : o.prova != null ? (o.y ? 'on' : 'zero') : '', { sim: 'porta', riga: true }));
         return els;
       };
       const hud = () => [['Righe vere', vere.length, 'a'], ['Porte AND', fatti.length], ['Porte NOT', conNot, 'c']];
       const P = (o, atto, titolo, testo, extra) => passi.push(Object.assign({ atto, titolo, testo, hud: hud(), els: quadro(o) }, extra));
       const domanda = (r) => ({ d: 'La riga A = ' + ((r >> 1) & 1) + ', B = ' + (r & 1) + ' deve dare 1. Quale ingresso deve attraversare una NOT affinché la AND riconosca esattamente questa riga?', o: ['A', 'B', 'Nessuno', 'Entrambi'], g: [3, 0, 1, 2][r], no: 'Attraversano la NOT gli ingressi che nella riga valgono 0. In tal modo tutti gli ingressi della AND valgono 1 in questa riga, e in nessun’altra.' });
 
-      P({}, 0, 'La funzione da realizzare', 'La colonna Y della tabella specifica il comportamento richiesto al circuito. Le righe in cui Y vale 1 sono ' + vere.length + (vere.length === 1 ? ': occorrerà un solo riconoscitore.' : ': occorrerà un riconoscitore per ciascuna.'));
+      P({}, 0, 'La funzione da realizzare', 'Righe con Y = 1: ' + vere.length + '. ' +
+        (vere.length ? 'A ciascuna corrisponde un riconoscitore.' : 'L’uscita resta a 0 per tutti gli ingressi.'),
+        vere.length ? {} : { chiedi: { d: 'Quanti riconoscitori servono per la tabella con Y sempre a 0?', o: ['0', '1', '4'], g: 0, no: 'Si costruiscono riconoscitori solo per le righe con Y = 1.' } });
       for (let r = 0; r < 4; r++) {
         const a = (r >> 1) & 1, b = r & 1;
-        if (!Y[r]) { P({ riga: r }, 1, 'Riga ' + a + b + ': uscita 0', 'In questa riga il circuito deve dare 0. Nessun riconoscitore è necessario: è sufficiente che nessuno degli altri si attivi.', { calc: 'riga ' + a + b + ' → nessuna porta' }); continue; }
+        if (!Y[r]) { P({ riga: r }, 1, 'Riga ' + a + b + ': uscita 0', 'La riga ' + a + b + ' richiede Y = 0. Si passa oltre senza aggiungere una AND.', { calc: 'riga ' + a + b + ' → nessuna AND' }); continue; }
         fatti.push(r);
         P({ riga: r, nuovo: r, bozza: r }, 1, 'Riga ' + a + b + ': occorre un riconoscitore', 'In questa riga il circuito deve dare 1. Si predispone una porta AND a due ingressi, che dovrà attivarsi soltanto con A = ' + a + ' e B = ' + b + '.', { chiedi: domanda(r) });
         conNot += nNot(r);
         P({ riga: r, nuovo: r }, 1, 'Il riconoscitore ' + termine(r), (nNot(r) === 0 ? 'Entrambi gli ingressi valgono 1 in questa riga, ed entrano quindi nella AND senza modifiche.' : nNot(r) === 2 ? 'Entrambi gli ingressi valgono 0 in questa riga, e attraversano quindi entrambi una NOT.' : 'L’ingresso ' + (a ? 'B' : 'A') + ' vale 0 in questa riga e attraversa una NOT. L’ingresso ' + (a ? 'A' : 'B') + ' vale 1 ed entra direttamente.') + ' La porta si attiva in questa riga e in nessun’altra.', { calc: termine(r) + ' · NOT impiegate finora: ' + conNot });
       }
       orPronta = true;
-      P({ or: true }, 2, vere.length > 1 ? 'La OR unisce i riconoscitori' : 'Un solo riconoscitore', vere.length > 1
-        ? 'Le uscite dei ' + vere.length + ' riconoscitori entrano in una porta OR. L’uscita Y vale 1 quando se ne attiva almeno uno. Il circuito è completo: ' + vere.map(termine).map((t) => '(' + t + ')').join(' OR ') + '.'
+      if (!vere.length) P({ or: true }, 2, 'Uscita costante', 'Un collegamento al livello 0 realizza la funzione richiesta.', { calc: 'Y = 0' });
+      else P({ or: true }, 2, vere.length > 1 ? 'La OR unisce i riconoscitori' : 'Un solo riconoscitore', vere.length > 1
+        ? 'La OR riceve le uscite dei ' + vere.length + ' riconoscitori. Y vale 1 quando se ne attiva almeno uno.' + (vere.length === 4 ? ' Qui ogni combinazione attiva un riconoscitore. Un collegamento al livello 1 darebbe lo stesso risultato.' : '')
         : 'La tabella ha una sola riga vera, e il riconoscitore costituisce quindi l’intero circuito: la sua uscita è Y, senza necessità di una OR.', { calc: 'Y = ' + vere.map(termine).map((t) => (vere.length > 1 ? '(' + t + ')' : t)).join(' OR ') });
       for (let r = 0; r < 4; r++) {
         const a = (r >> 1) & 1, b = r & 1;
-        P({ riga: r, prova: Y[r] ? r : -1, y: Y[r] }, 3, 'Collaudo con A = ' + a + ', B = ' + b, Y[r] ? 'Si attiva il riconoscitore ' + termine(r) + ', e Y vale 1. La tabella richiedeva 1.' : 'Nessun riconoscitore si attiva, e Y vale 0. La tabella richiedeva 0.', { calc: 'A = ' + a + ', B = ' + b + ' → Y = ' + Y[r], esito: ['come la tabella', 'si'] });
+        const attivi = fatti.filter((k) => riconosce(k, a, b));
+        const y = Number(attivi.length > 0), corretto = y === Y[r];
+        P({ riga: r, prova: attivi, y }, 3, 'Collaudo con A = ' + a + ', B = ' + b,
+          (attivi.length ? 'Si attiva ' + attivi.map(termine).join(', ') + '.' : fatti.length ? 'Nessun riconoscitore si attiva.' : 'Il collegamento mantiene Y a 0.') +
+          ' Il circuito fornisce ' + y + (corretto ? ', come richiesto dalla tabella.' : ', mentre la tabella richiede ' + Y[r] + '.'),
+          { calc: 'A = ' + a + ', B = ' + b + ' → Y = ' + y, esito: corretto ? ['come la tabella', 'si'] : ['uscita diversa', 'no'] });
       }
       return { passi, esito: conNot };
     }
@@ -105,7 +115,7 @@ SL.registra('1.5.2', {
   bilancio: {
     regola: [
       'Per ogni riga in cui l’uscita deve valere 1 si costruisce una AND che riconosce soltanto quella riga: gli ingressi che vi valgono 0 la raggiungono attraverso una NOT.',
-      'Le AND così ottenute si uniscono con una OR. Il procedimento è la sintesi. Il circuito realizza la tabella esattamente, e il procedimento vale per qualunque numero di ingressi.'
+      'Più riconoscitori si collegano a una OR. Un solo riconoscitore fornisce direttamente Y. Se nessuna riga è vera, basta un’uscita fissa a 0.'
     ],
     errori: [
       ['Costruire riconoscitori per le righe false.', 'Le righe con uscita 0 non richiedono porte. È sufficiente che in tali righe nessun riconoscitore si attivi.'],
@@ -118,7 +128,7 @@ SL.registra('1.5.2', {
         { t: 'A AND NOT B AND NOT C', fb: 'Le NOT sono collocate in modo errato. Vanno poste sugli ingressi che nella riga valgono 0, e in questo caso l’unico è A.' },
         { t: 'NOT A AND B AND C', ok: true, fb: 'A vale 0 e attraversa la NOT. B e C valgono 1 ed entrano direttamente.' },
         { t: 'NOT A OR B OR C', fb: 'Una OR si attiverebbe in molte righe. Un riconoscitore deve attivarsi in una sola, e impiega per questo la AND.' }] },
-      { d: 'La tabella di una funzione di tre ingressi ha uscita 1 in cinque righe. Quante porte AND contiene il circuito ottenuto per sintesi?', segnaposto: 'Un numero', giuste: ['5', 'cinque'],
+      { d: 'La tabella di una funzione di tre ingressi ha uscita 1 in cinque righe. Quante AND a tre ingressi si usano con una porta per ogni riga vera?', segnaposto: 'Un numero', giuste: ['5', 'cinque'],
         ok: 'Una AND per ogni riga vera.',
         diagnosi: [
           { se: ['8', 'otto'], msg: 'Otto sono tutte le righe della tabella. I riconoscitori occorrono soltanto per le righe con uscita 1.' },

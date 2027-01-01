@@ -9,19 +9,22 @@
   SL.registraProva('1.5', { domande: [
     // 1.5.1 · le righe a 1 di una piccola cascata
     (r) => {
-      let p1, p2, righe, uno;
-      do {
-        p1 = r.scegli(['AND', 'OR', 'XOR']); p2 = r.scegli(['AND', 'OR', 'XOR']);
-        righe = []; for (let k = 0; k < 8; k++) { const a = k >> 2, b = (k >> 1) & 1, c = k & 1, m = PORTA[p1](a, b); righe.push([a, b, c, m, PORTA[p2](m, c)]); }
-        uno = righe.filter((x) => x[4] === 1).length;
-      } while (p1 === p2 && p1 === 'XOR');
+      const p1 = r.scegli(['AND', 'OR', 'XOR']), p2 = r.scegli(['AND', 'OR', 'XOR']);
+      const righe = [];
+        for (let k = 0; k < 8; k++) {
+        const a = k >> 2, b = (k >> 1) & 1, c = k & 1, m = PORTA[p1](a, b);
+        righe.push([a, b, c, m, PORTA[p2](m, c)]);
+      }
+
+      const uno = righe.filter((x) => x[4] === 1).length;
+
       return { u: '1.5.1', d: 'Un circuito calcola `(A ' + p1 + ' B) ' + p2 + ' C`. Quante delle otto righe della sua tabella di verità hanno uscita 1?', segnaposto: 'Un numero da 0 a 8', giuste: I(uno),
-        ok: 'Le righe con uscita 1 sono ' + uno + ': ' + righe.filter((x) => x[4] === 1).map((x) => '' + x[0] + x[1] + x[2]).join(', ') + '.',
+        ok: 'L’uscita vale 1 in ' + uno + (uno === 1 ? ' riga' : ' righe') + '. Combinazioni di A, B e C: ' + righe.filter((x) => x[4] === 1).map((x) => '' + x[0] + x[1] + x[2]).join(', ') + '.',
         diagnosi: [
-          { se: I(8 - uno), msg: 'Sono state contate le righe con uscita 0. Sono richieste quelle con uscita 1.' },
+          { se: I(8 - uno), msg: 'Questo valore coincide con il numero di righe con uscita 0. Si contino le righe con uscita 1.' },
           { se: I(righe.filter((x) => x[3] === 1).length), msg: 'Questo è il conteggio per la sola porta ' + p1 + '. La sua uscita entra poi nella porta ' + p2 + ', insieme a C.' }
         ],
-        altro: 'Il numero è diverso. Si scrivano le otto righe, si calcoli dapprima A ' + p1 + ' B e si combini poi il risultato con C.',
+        altro: 'Per ciascuna delle otto combinazioni si calcoli prima A ' + p1 + ' B e si combini poi il risultato con C.',
         indizi: ['Con tre ingressi le righe sono otto, da 000 a 111.', 'In ogni riga si risolve prima la porta ' + p1 + ', poi la porta ' + p2 + '.', 'La colonna A ' + p1 + ' B vale 1 in ' + righe.filter((x) => x[3] === 1).length + ' righe su otto.'],
         svolgimento: righe.map((x) => 'A B C = ' + x[0] + ' ' + x[1] + ' ' + x[2] + ': A ' + p1 + ' B = ' + x[3] + ', uscita ' + x[4] + '.').concat(['Righe con uscita 1: ' + uno + '.']) };
     },
@@ -41,9 +44,9 @@
       const x = r.int(0x11, 0xEE), m = r.scegli([0x0F, 0xF0, 0x3C, 0x81, 0xC3, 0x55]), op = r.scegli(['&', '|', '^']);
       const ris = { '&': x & m, '|': x | m, '^': x ^ m }, NOME = { '&': 'AND', '|': 'OR', '^': 'XOR' }, altri = ['&', '|', '^'].filter((o) => o !== op);
       const FA = { '&': 'conserva i bit dove la maschera vale 1 e azzera gli altri', '|': 'accende i bit dove la maschera vale 1 e lascia invariati gli altri', '^': 'inverte i bit dove la maschera vale 1 e lascia invariati gli altri' };
-      return { u: '1.5.3', d: 'Quanto vale `' + H(x) + ' ' + op + ' ' + H(m) + '`? Si scriva il risultato in esadecimale.', segnaposto: 'Due cifre esadecimali', giuste: X(ris[op], 2),
+      return { u: '1.5.3', d: 'Quanto vale `' + H(x) + ' ' + op + ' ' + H(m) + '`? Si usino due cifre esadecimali.', segnaposto: 'Due cifre esadecimali', giuste: X(ris[op], 2).slice(0, 3),
         ok: 'La ' + NOME[op] + ' ' + FA[op] + '. Colonna per colonna: ' + BIN(x) + ' ' + op + ' ' + BIN(m) + ' = ' + BIN(ris[op]) + '.',
-        diagnosi: altri.map((o) => ({ se: X(ris[o], 2), msg: 'Questo è il risultato dell’operatore ' + o + ', cioè della ' + NOME[o] + '. L’operatore ' + op + ' è la ' + NOME[op] + ', che ' + FA[op] + '.' }))
+        diagnosi: (ris[op] < 16 ? [{ se: X(ris[op], 2).slice(3), msg: 'Il valore è corretto. Per indicare il byte si aggiunga uno zero a sinistra.' }] : []).concat(altri.map((o) => ({ se: X(ris[o], 2), msg: 'Questo è il risultato dell’operatore ' + o + ', cioè della ' + NOME[o] + '. L’operatore ' + op + ' è la ' + NOME[op] + ', che ' + FA[op] + '.' })))
           .concat([{ se: [ris[op].toString(2).padStart(8, '0')], msg: 'I bit sono corretti. Il risultato è richiesto in esadecimale.' }]),
         altro: 'Il risultato è diverso. Si scrivano i due byte in binario, uno sotto l’altro, e si applichi la ' + NOME[op] + ' a ogni colonna.',
         indizi: ['In binario i due byte sono ' + BIN(x) + ' e ' + BIN(m) + '.', 'L’operatore ' + op + ' è la ' + NOME[op] + ', applicata colonna per colonna e senza riporti.', 'La ' + NOME[op] + ' ' + FA[op] + '.'],
@@ -52,16 +55,18 @@
     // 1.5.4 · la durata di un impulso transitorio
     (r) => {
       const d = r.int(1, 6), inv = r.int(0, 3) === 0 ? r.int(1, d) : d + r.int(1, 6), giusto = Math.max(0, inv - d);
-      return { u: '1.5.4', d: 'Nel circuito A OR NOT A il ramo diretto ha un ritardo di ' + d + ' ns e il ramo invertito di ' + inv + ' ns. Quando A scende a 0, per quanti nanosecondi l’uscita resta a 0?', segnaposto: 'Un numero di nanosecondi', giuste: I(giusto).concat([giusto + 'ns']),
-        ok: giusto ? 'Lo 0 arriva dal ramo diretto dopo ' + d + ' ns, e l’1 dal ramo invertito dopo ' + inv + ' ns. Nel frattempo i due ingressi della OR valgono 0: ' + inv + ' − ' + d + ' = ' + giusto + ' ns.' : 'Il ramo invertito porta il proprio 1 dopo ' + inv + ' ns, quando il ramo diretto porta ancora l’1 precedente' + (inv === d ? ' oppure lo sta sostituendo nel medesimo istante' : '') + '. La OR ha sempre almeno un ingresso a 1, e l’uscita resta a 1.',
+      const stabile = (inv === d ? 'I due ingressi cambiano nello stesso istante.' : 'Il ramo invertito sale a 1 prima che quello diretto scenda a 0.') +
+        ' Almeno un ingresso della OR vale sempre 1 e la durata dell’impulso è zero.';
+      return { u: '1.5.4', d: 'Nel circuito A OR NOT A con OR istantanea, il ramo diretto ha un ritardo di ' + d + ' ns e il ramo invertito di ' + inv + ' ns. Quando A scende a 0, per quanti nanosecondi l’uscita resta a 0?', segnaposto: 'Un numero di nanosecondi', giuste: I(giusto).concat([giusto + 'ns']),
+        ok: giusto ? 'Il ramo diretto scende a 0 dopo ' + d + ' ns e quello invertito sale a 1 dopo ' + inv + ' ns. La OR riceve due zeri per ' + inv + ' − ' + d + ' = ' + giusto + ' ns.' : stabile,
         diagnosi: [
           { se: I(d + inv), msg: 'I due rami operano contemporaneamente. È rilevante la differenza fra i ritardi.' },
-          { se: I(inv), msg: 'Per i primi ' + d + ' ns il ramo diretto porta ancora l’1 precedente, e l’uscita è corretta.' },
-          { se: giusto ? ['0'] : I(Math.abs(inv - d)), msg: giusto ? 'Il ramo invertito è il più lento. Fra l’arrivo dello 0 e l’arrivo dell’1 la OR riceve due ingressi a 0.' : 'In questo caso il ramo invertito è veloce almeno quanto quello diretto. Il nuovo 1 giunge prima che il precedente venga meno, e l’uscita resta a 1.' }
+          { se: I(inv), msg: 'Il ritardo del ramo invertito indica quando arriva il nuovo 1 alla OR. Si consideri anche l’istante di arrivo dello 0.' },
+          { se: giusto ? ['0'] : I(Math.abs(inv - d)), msg: giusto ? 'Il ramo invertito è il più lento. Fra l’arrivo dello 0 e l’arrivo dell’1 la OR riceve due zeri.' : stabile }
         ],
         altro: 'Il numero è diverso. Si segnino sull’asse del tempo l’arrivo dello 0 del ramo diretto e l’arrivo dell’1 del ramo invertito.',
         indizi: ['Il ramo diretto porta lo 0 dopo ' + d + ' ns.', 'Il ramo invertito porta l’1 dopo ' + inv + ' ns.', 'L’uscita vale 0 soltanto mentre entrambi gli ingressi della OR valgono 0.'],
-        svolgimento: ['Arrivo dello 0 dal ramo diretto: ' + d + ' ns.', 'Arrivo dell’1 dal ramo invertito: ' + inv + ' ns.', giusto ? 'Fra i due istanti la OR riceve 0 e 0: l’uscita resta a 0 per ' + inv + ' − ' + d + ' = ' + giusto + ' ns.' : 'Il nuovo 1 giunge prima che il precedente venga meno: l’uscita resta a 1, e i nanosecondi a 0 sono 0.'] };
+        svolgimento: ['Arrivo dello 0 dal ramo diretto: ' + d + ' ns.', 'Arrivo dell’1 dal ramo invertito: ' + inv + ' ns.', giusto ? 'Fra i due istanti la OR riceve 0 e 0: l’uscita resta a 0 per ' + inv + ' − ' + d + ' = ' + giusto + ' ns.' : stabile] };
     },
     // 1.5.5 · i riporti in una fila di sommatori
     (r) => {
@@ -69,13 +74,13 @@
       do { x = r.int(1, 15); y = r.int(1, 15); } while (x + y < 6);
       const b = (v) => v.toString(2).padStart(4, '0');
       let c = 0, riporti = 0; const passi = [];
-      for (let k = 0; k < 4; k++) { const a = (x >> k) & 1, d = (y >> k) & 1, s = a + d + c, esce = s >= 2 ? 1 : 0; passi.push('Colonna ' + (k + 1) + ' da destra: ' + a + ' + ' + d + ' + riporto ' + c + ' = ' + s + ', quindi somma ' + (s & 1) + ' e riporto ' + esce + '.'); c = esce; riporti += esce; }
+      for (let k = 0; k < 4; k++) { const a = (x >> k) & 1, d = (y >> k) & 1, s = a + d + c, esce = s >= 2 ? 1 : 0; passi.push('Colonna ' + k + ' da destra: ' + a + ' + ' + d + ' + riporto ' + c + ' = ' + s + ', quindi somma ' + (s & 1) + ' e riporto ' + esce + '.'); c = esce; riporti += esce; }
       const uniComuni = (x & y).toString(2).replace(/0/g, '').length;
-      return { u: '1.5.5', d: 'Quattro sommatori completi in serie calcolano `' + b(x) + ' + ' + b(y) + '`. Quanti di essi producono un riporto in uscita?', segnaposto: 'Un numero da 0 a 4', giuste: I(riporti),
+      return { u: '1.5.5', d: 'Quattro sommatori completi in serie calcolano `' + b(x) + ' + ' + b(y) + '`. Con riporto iniziale 0, quanti sommatori hanno riporto uscente 1?', segnaposto: 'Un numero da 0 a 4', giuste: I(riporti),
         ok: 'Un sommatore produce un riporto quando almeno due dei suoi tre ingressi valgono 1. In questo caso ciò avviene in ' + riporti + (riporti === 1 ? ' colonna.' : ' colonne.'),
         diagnosi: [
-          { se: I(uniComuni), msg: 'Sono state contate le colonne in cui entrambi i bit valgono 1. Un riporto in arrivo può produrne un altro anche dove uno solo dei due bit vale 1.' },
-          { se: I(4 - riporti), msg: 'Sono stati contati i sommatori privi di riporto. Sono richiesti quelli che lo producono.' }
+          { se: I(uniComuni), msg: 'Questo numero conta le colonne in cui entrambi i bit degli addendi valgono 1. Un riporto in arrivo può produrne un altro anche dove uno solo dei due bit vale 1.' },
+          { se: I(4 - riporti), msg: 'Questo è il numero di sommatori con riporto uscente 0. Si contino quelli con riporto uscente 1.' }
         ],
         altro: 'Il numero è diverso. Si proceda da destra, una colonna alla volta, trasferendo ogni riporto al sommatore successivo.',
         indizi: ['Si comincia dalla colonna più a destra, con riporto in arrivo 0.', 'Un sommatore produce un riporto quando almeno due dei suoi tre ingressi valgono 1.', 'Il riporto di una colonna è uno degli ingressi della colonna successiva.'],

@@ -1,7 +1,7 @@
 'use strict';
 SL.registra('1.5.3', {
   titolo: 'Vettori di bit, maschere e operatori del C',
-  obiettivo: 'Obiettivo: applicare AND, OR e XOR a un intero byte, e impiegare una maschera per leggere, accendere, spegnere o invertire soltanto i bit di interesse.',
+  obiettivo: 'Obiettivo: usare maschere e spostamenti per leggere o modificare alcuni bit di un byte in C.',
   concetti: [['byte', 'Byte'], ['scudo', 'Maschera'], ['porta', 'Bit a bit']],
   filigrana: ['byte', 'porta', 'scudo'],
   richiami: {
@@ -20,14 +20,15 @@ SL.registra('1.5.3', {
     titolo: 'Otto porte affiancate',
     termini: ['operatore bit a bit', 'maschera'],
     testo: [
-      'Finora una porta ha operato su due bit. Un processore ne affianca otto, una per colonna, e applica la medesima funzione a due byte interi. La prima porta riceve i due bit di sinistra, la seconda i due successivi, e così di seguito. Ogni colonna è indipendente dalle altre: nessun riporto passa da una colonna all’altra, e in ciò consiste la differenza sostanziale rispetto alla somma.',
-      'Nel linguaggio C queste operazioni si scrivono con un simbolo ciascuna: `&` per la AND, `|` per la OR, `^` per la XOR e `~` per la NOT. Prendono il nome di [[operatore bit a bit|operatori bit a bit]], poiché trattano il byte come otto bit indipendenti.',
-      'Il loro impiego più comune richiede un secondo byte scelto opportunamente, la [[maschera]]. I bit a 1 della maschera indicano le posizioni sulle quali agire, i bit a 0 quelle da lasciare invariate. L’effetto dipende dall’operatore.',
-      'Con la AND si conservano soltanto i bit selezionati dalla maschera: dove la maschera vale 1 il bit resta invariato, dove vale 0 il risultato è 0. L’operazione serve a leggere una parte di un byte. Con la OR i bit indicati dalla maschera si accendono e gli altri restano invariati. Con la XOR i bit indicati si invertono. Per spegnere alcuni bit si impiega la AND con la maschera invertita, che in C si scrive `x & ~m`.',
+      'Per calcolare la AND fra due byte si possono affiancare otto porte. Ciascuna riceve i due bit della stessa colonna e produce un bit del risultato. Le colonne sono indipendenti. Anche quando i due bit valgono 1, la AND dà 1 e non genera alcun riporto.',
+      'In C gli [[operatore bit a bit|operatori bit a bit]] `&`, `|` e `^` calcolano rispettivamente AND, OR e XOR fra due operandi. La NOT si scrive `~` e inverte tutti i bit di un solo valore. Negli esempi x e m sono di tipo `unsigned int` e contengono valori fra 0 e 255. Il suffisso `u` indica costanti senza segno.',
+      'Una [[maschera]] m seleziona le posizioni in cui i suoi bit valgono 1. La stessa maschera `0x0Fu` permette di leggere o modificare i quattro bit di destra. L’effetto sulle altre posizioni dipende dall’operatore.',
+      'Con `x & m` restano solo i bit selezionati e gli altri si azzerano. Invece `x | m` porta a 1 i bit selezionati e `x ^ m` li inverte. In entrambi i casi gli altri bit restano invariati. Per azzerare i bit selezionati si usa `x & ~m`. La NOT agisce sull’intero tipo dopo le promozioni. Per isolare gli otto bit bassi del complemento si calcola `(~0x0Fu) & 0xFFu`, che dà `0xF0`.',
       { fig: 'celle', titolo: 'Lettura della metà bassa di 0xA5', nota: 'La maschera 0x0F conserva i quattro bit di destra e azzera gli altri: il risultato è 0x05.', celle: [
         { so: '1 & 0', v: '0' }, { so: '0 & 0', v: '0' }, { so: '1 & 0', v: '0' }, { so: '0 & 0', v: '0' }, { so: '0 & 1', v: '0', st: 'on' }, { so: '1 & 1', v: '1', st: 'on' }, { so: '0 & 1', v: '0', st: 'on' }, { so: '1 & 1', v: '1', st: 'on' }] },
-      'La combinazione di due operazioni consente di sostituire una parte di un byte lasciando invariato il resto. Dapprima si spengono i bit della parte con una AND, poi si scrive il nuovo valore con una OR. Per porre 3 nella metà bassa di 0xA5 si calcola prima `0xA5 & 0xF0`, che dà 0xA0, e poi `0xA0 | 0x03`, che dà 0xA3.',
-      'I programmi di sistema impiegano costantemente le maschere, poiché molti dati sono compattati: quattro bit per un’informazione e quattro per un’altra, oppure un bit per ciascuna di otto condizioni. L’argomento è ripreso nell’unità 1.5.6.'
+      'Per sostituire i quattro bit bassi si azzerano prima le posizioni da riscrivere. Con `x = 0xA5u` il calcolo `x & ~0x0Fu` dà `0xA0`. La OR con `0x03u` produce `0xA3`. Se il nuovo valore v può superare 15, si usa `v & 0x0Fu` come secondo operando della OR per proteggere i quattro bit alti.',
+      'Si numerano i bit da destra, a partire da 0. Lo spostamento a sinistra `1u << 3` porta l’unico 1 in posizione 3 e costruisce la maschera `0x08`. Con un operando sinistro senza segno gli spostamenti riempiono di zeri le posizioni libere. Il numero di posizioni deve essere maggiore o uguale a zero e minore della larghezza in bit dell’operando sinistro dopo le promozioni.',
+      'Per leggere le posizioni da 4 a 2 di `0xB6u`, cioè di 1011 0110, si spostano i bit di due posti a destra. Si ottiene `0x2D`, cioè 0010 1101. La maschera `0x07u` conserva le ultime tre posizioni. Il risultato di `(0xB6u >> 2) & 0x07u` è 101 in binario, ossia 5.'
     ]
   },
   esperimento: {
@@ -37,7 +38,7 @@ SL.registra('1.5.3', {
     ],
     vedrai: [
       ['byte', 'Il dato', 'La prima riga: gli otto bit del byte x.'],
-      ['scudo', 'La maschera', 'La seconda riga. Le posizioni a 1 sono accese.'],
+      ['scudo', 'La maschera', 'La seconda riga mostra m. Per lo spegnimento si passa agli otto bit bassi di ~m.'],
       ['porta', 'Il risultato', 'Sotto la linea. Ogni bit deriva dalla colonna soprastante, senza riporti.']
     ]
   },
@@ -48,14 +49,14 @@ SL.registra('1.5.3', {
     nota: 'Le colonne sono otto. Lo spegnimento aggiunge un passo, poiché inverte dapprima la maschera.',
     controlli: [
       { id: 'x', tipo: 'scelta', eti: 'Byte x', opzioni: [[0xA5, '0xA5'], [0x3C, '0x3C'], [0xF0, '0xF0'], [0x96, '0x96']], valore: 0xA5 },
-      { id: 'm', tipo: 'scelta', eti: 'Maschera m', opzioni: [[0x0F, '0x0F'], [0xF0, '0xF0'], [0x81, '0x81']], valore: 0x0F },
+      { id: 'm', tipo: 'scelta', eti: 'Maschera m', opzioni: [[0x0F, '0x0F'], [0xF0, '0xF0'], [0x81, '0x81'], [0x00, '0x00'], [0xFF, '0xFF']], valore: 0x0F },
       { id: 'op', tipo: 'scelta', eti: 'Operazione', opzioni: [['and', 'lettura · x & m'], ['or', 'accensione · x | m'], ['xor', 'inversione · x ^ m'], ['clr', 'spegnimento · x & ~m']], valore: 'and' }
     ],
     previsione: {
       domanda: (p) => 'Si calcola ' + ({ and: 'x & m', or: 'x | m', xor: 'x ^ m', clr: 'x & ~m' })[p.op] + ' con x = 0x' + p.x.toString(16).toUpperCase() + ' e m = 0x' + p.m.toString(16).toUpperCase().padStart(2, '0') + '. Quale byte si ottiene?',
       opzioni: (p) => { const H = (v) => '0x' + v.toString(16).toUpperCase().padStart(2, '0'); const v = [p.x & p.m, p.x | p.m, p.x ^ p.m, p.x & ~p.m & 255, p.x]; return Array.from(new Set(v)).sort((a, b) => a - b).map((n) => [H(n), H(n)]); }
     },
-    confronto: (pred, esito, p) => 'La previsione indicava ' + pred + '. Il risultato è ' + esito + '. ' + (pred === esito ? 'La previsione coincide con l’esito.' : 'Va riesaminata la regola dell’operazione scelta: ' + ({ and: 'con la AND si conservano i bit di x dove la maschera vale 1, e gli altri diventano 0.', or: 'con la OR si accendono i bit dove la maschera vale 1, e gli altri restano invariati.', xor: 'con la XOR si invertono i bit dove la maschera vale 1, e gli altri restano invariati.', clr: 'la maschera viene dapprima invertita, e si spengono quindi i bit dove la maschera vale 1.' })[p.op]),
+    confronto: (pred, esito, p) => 'La previsione indicava ' + pred + '. Il risultato è ' + esito + '. ' + (pred === esito ? 'La previsione coincide con l’esito.' : 'Va riesaminata la regola dell’operazione scelta: ' + ({ and: 'con la AND si conservano i bit di x dove la maschera vale 1, e gli altri diventano 0.', or: 'con la OR si accendono i bit dove la maschera vale 1, e gli altri restano invariati.', xor: 'con la XOR si invertono i bit dove la maschera vale 1, e gli altri restano invariati.', clr: 'la AND con ~m azzera i bit che in m erano selezionati da un 1.' })[p.op]),
     costruisci(p) {
       const el = SL.el, passi = [];
       const H = (v) => '0x' + v.toString(16).toUpperCase().padStart(2, '0');
@@ -68,7 +69,7 @@ SL.registra('1.5.3', {
       const col = (j) => 190 + j * 68;
       const quadro = (o) => {
         o = o || {};
-        const els = [el.nota('n1', 40, 54, 'x = ' + H(p.x), 'mono'), el.nota('n2', 40, 122, rovesciata ? '~m = ' + H(~p.m & 255) : 'm = ' + H(p.m), 'mono', o.masc ? 'att' : ''), el.nota('n3', 40, 206, SCRITTA, 'mono', 'att'), el.linea('li', 190, 176, 726, 176, 'att')];
+        const els = [el.nota('n1', 40, 54, 'x = ' + H(p.x), 'mono'), el.nota('n2', 18, 122, rovesciata ? '~m (8 bit) ' + H(~p.m & 255) : 'm = ' + H(p.m), 'mono', o.masc ? 'att' : ''), el.nota('n3', 40, 206, SCRITTA, 'mono', 'att'), el.linea('li', 190, 176, 726, 176, 'att')];
         for (let j = 0; j < 8; j++) {
           els.push(el.cella('x' + j, col(j), 36, 58, 52, String(X[j]), o.col === j ? 'att' : X[j] ? 'on' : 'zero', { piccola: true, so: 'bit ' + (7 - j) }));
           els.push(el.cella('m' + j, col(j), 104, 58, 52, String(M[j]), o.col === j || o.masc ? 'att' : M[j] ? 'on' : 'zero', { piccola: true }));
@@ -80,15 +81,18 @@ SL.registra('1.5.3', {
       const hud = (j) => [['Operazione', SCRITTA, 'a'], ['Colonna', j == null ? '·' : 'bit ' + (7 - j)], ['Risultato parziale', ris.map((v) => (v === null ? '·' : v)).join(''), 'c']];
       const P = (o, atto, titolo, testo, extra) => passi.push(Object.assign({ atto, titolo, testo, hud: hud(o.col), els: quadro(o) }, extra));
       const regola = (j) => { const a = X[j], b = M[j];
-        if (p.op === 'or') return b ? 'La maschera vale 1, quindi il risultato è 1 qualunque sia il bit di x.' : 'La maschera vale 0, e il bit di x resta quindi invariato: ' + a + '.';
-        if (p.op === 'xor') return b ? 'La maschera vale 1, e il bit di x viene quindi invertito: da ' + a + ' a ' + (1 - a) + '.' : 'La maschera vale 0, e il bit di x resta quindi invariato: ' + a + '.';
-        return b ? 'La maschera vale 1, e il bit di x resta quindi invariato: ' + a + '.' : 'La maschera vale 0, quindi il risultato è 0 qualunque sia il bit di x.'; };
-      const domanda = (j) => ({ d: 'Nella colonna del bit ' + (7 - j) + ' il dato vale ' + X[j] + ' e la maschera vale ' + M[j] + '. Quanto vale ' + X[j] + ' ' + SIM + ' ' + M[j] + '?', o: ['0', '1'], g: F(X[j], M[j]), no: regola(j) });
+        if (p.op === 'clr') return b ? 'Qui m vale 0 e ~m vale 1. La AND conserva il bit ' + a + ' di x.' : 'Qui m vale 1 e ~m vale 0. La AND azzera questa posizione.';
+        if (p.op === 'or') return b ? 'Il bit di m vale 1. La OR dà 1 per entrambi i valori di x.' : 'Il bit di m vale 0. La OR conserva il bit ' + a + ' di x.';
+        if (p.op === 'xor') return b ? 'Il bit di m vale 1. La XOR trasforma ' + a + ' in ' + (1 - a) + '.' : 'Il bit di m vale 0. La XOR conserva il bit ' + a + ' di x.';
+        return b ? 'Il bit di m vale 1. La AND conserva il bit ' + a + ' di x.' : 'Il bit di m vale 0. Anche il risultato in questa colonna vale 0.';
+      };
+      const domanda = (j) => ({ d: 'Nella colonna del bit ' + (7 - j) + ' il dato vale ' + X[j] + ' e il bit di ' + (rovesciata ? '~m' : 'm') + ' vale ' + M[j] + '. Quanto vale ' + X[j] + ' ' + SIM + ' ' + M[j] + '?', o: ['0', '1'], g: F(X[j], M[j]), no: regola(j) });
 
       P({}, 0, 'Il dato e la maschera', 'Il byte x vale ' + H(p.x) + ' e la maschera m vale ' + H(p.m) + '. L’operazione è ' + SCRITTA + '. Ogni colonna è calcolata indipendentemente, senza riporti.', p.op === 'clr' ? {} : { chiedi: domanda(0) });
       if (p.op === 'clr') {
         M = Mo.map((b) => 1 - b); rovesciata = true;
-        P({ masc: true }, 0, 'Inversione della maschera', 'Per spegnere alcuni bit occorre una maschera che valga 0 esattamente su di essi. L’operatore ~ inverte tutti i bit di m: da ' + H(p.m) + ' si ottiene ' + H(~p.m & 255) + '. Si procede quindi con una AND.', { calc: '~' + H(p.m) + ' = ' + H(~p.m & 255), chiedi: domanda(0) });
+        P({ masc: true }, 0, 'Inversione della maschera', 'La NOT inverte tutti i bit di m. La seconda riga mostra soltanto gli otto bit bassi del complemento. Nelle posizioni selezionate dalla maschera originale ora compare 0. Con la AND si azzerano proprio quelle posizioni.',
+          { calc: '(~' + H(p.m) + 'u) & 0xFFu = ' + H(~p.m & 255), chiedi: domanda(0) });
       }
       for (let j = 0; j < 8; j++) {
         ris[j] = F(X[j], M[j]);
@@ -96,7 +100,9 @@ SL.registra('1.5.3', {
       }
       const r = parseInt(ris.join(''), 2);
       P({ fine: true }, 2, 'Il risultato in esadecimale', 'Gli otto bit del risultato sono ' + ris.join('') + ', cioè ' + H(r) + '.', { calc: SCRITTA + ' = ' + H(r) });
-      P({ fine: true }, 2, 'Effetto sul byte', ({
+      P({ fine: true }, 2, 'Effetto sul byte', p.m === 0
+        ? (p.op === 'and' ? 'La maschera vuota elimina tutti i bit del dato.' : 'La maschera vuota lascia il byte invariato.')
+        : p.m === 255 ? ({ and: 'La AND conserva tutto il dato.', or: 'La OR porta tutti i bit a 1.', xor: 'La XOR inverte tutti gli otto bit.', clr: 'La AND con ~m azzera il byte.' })[p.op] : ({
         and: 'I bit di x nelle posizioni scelte dalla maschera sono rimasti invariati. Tutti gli altri sono diventati 0. È stata letta una parte del byte.',
         or: 'I bit nelle posizioni scelte dalla maschera valgono ora 1. Tutti gli altri sono rimasti invariati.',
         xor: 'I bit nelle posizioni scelte dalla maschera sono stati invertiti. Tutti gli altri sono rimasti invariati. Ripetendo la stessa operazione si tornerebbe a ' + H(p.x) + '.',
@@ -106,7 +112,7 @@ SL.registra('1.5.3', {
   },
   bilancio: {
     regola: [
-      'Gli operatori bit a bit applicano una porta a ogni colonna di due byte, senza riporti fra le colonne.',
+      'AND, OR e XOR combinano i bit di ciascuna colonna senza riporti. La NOT inverte i bit di un solo operando. Con uno spostamento a destra si può allineare un campo al bit 0.',
       'Con una maschera, la AND legge i bit scelti, la OR li accende, la XOR li inverte, e la AND con la maschera invertita li spegne.'
     ],
     errori: [
@@ -116,9 +122,10 @@ SL.registra('1.5.3', {
     ],
     saFare: ['Calcolare AND, OR e XOR fra due byte, colonna per colonna.', 'Scegliere la maschera e l’operatore per leggere, accendere, spegnere o invertire alcuni bit.', 'Sostituire un campo di un byte in due passaggi.'],
     esercizi: [
-      { d: 'Quanto vale `0xA5 & 0x0F`? Si scriva il risultato in esadecimale.', segnaposto: 'Due cifre esadecimali', giuste: ['05', '0x05', '5', '0x5'],
+      { d: 'Quanto vale `0xA5 & 0x0F`? Si scriva il risultato con due cifre esadecimali.', segnaposto: 'Due cifre esadecimali', giuste: ['05', '0x05', '05h'],
         ok: 'La maschera conserva i quattro bit bassi di 0xA5, che sono 0101.',
         diagnosi: [
+          { se: ['5', '0x5', '5h'], msg: 'Il valore è corretto. Per indicare un byte con due cifre si aggiunga uno zero a sinistra.' },
           { se: ['af', '0xaf'], msg: 'Il valore indicato è il risultato della OR. Con la AND dove la maschera vale 0 il risultato è 0.' },
           { se: ['a0', '0xa0'], msg: 'È stata conservata la metà alta. La maschera 0x0F vale 1 sui quattro bit di destra.' },
           { se: ['aa', '0xaa'], msg: 'Il valore indicato è il risultato della XOR, che inverte i bit scelti. La AND li conserva e azzera gli altri.' }
@@ -126,7 +133,7 @@ SL.registra('1.5.3', {
         altro: 'Il risultato è diverso. Si scrivano i due byte in binario, uno sotto l’altro, e si applichi la AND a ogni colonna.',
         indizi: ['0xA5 è 1010 0101 e 0x0F è 0000 1111.', 'Nelle quattro colonne di sinistra la maschera vale 0.', 'Nelle quattro colonne di destra si conservano i bit 0101.'],
         svolgimento: ['1010 0101 & 0000 1111.', 'Colonne di sinistra: tutte 0. Colonne di destra: 0101.', 'Il risultato è 0000 0101, cioè 0x05.'] },
-      { d: 'Quale espressione accende il bit più a sinistra di x e lascia invariati gli altri sette?', guida: 'Si scelga la risposta.', o: [
+      { d: 'Quale espressione porta a 1 il bit 7 del byte x e lascia invariati gli altri sette?', guida: 'Si scelga la risposta.', o: [
         { t: 'x & 0x80', fb: 'La AND azzera i sette bit di destra, e lascia invariato il primo senza accenderlo.' },
         { t: 'x | 0x80', ok: true, fb: 'La maschera 0x80 vale 1 soltanto sul bit di sinistra, e la OR lo porta a 1.' },
         { t: 'x ^ 0x80', fb: 'La XOR inverte tale bit: lo accende se era spento, e lo spegne se era già acceso.' }] }

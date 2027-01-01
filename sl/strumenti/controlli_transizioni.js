@@ -276,11 +276,63 @@ function verificaCapitolo14() {
   verificaRisposte(domanda, [bin, '0b' + bin], ['0x' + parseInt(bin, 2).toString(16)]);
 }
 
+function verificaCapitolo15() {
+  const lab = (n, p) => SL.unita['1.5.' + n].lab.costruisci(p);
+  const elemento = (passo, id) => passo.els.find((e) => e.id === id);
+  const tabelle = { AND: '0001', OR: '0111', XOR: '0110', NAND: '1110', NOR: '1000', NOT: '10' };
+  for (const [g1, attesa] of Object.entries(tabelle)) {
+    const { passi, esito } = lab(1, { g1, g2: 'no' });
+    const uscite = passi.filter((s) => s.atto === 1 && s.titolo.includes('uscita'));
+    assert.equal(uscite.map((s) => elemento(s, 'y').txt).join(''), attesa);
+    assert.equal(esito, attesa.split('1').length - 1);
+    if (g1 === 'NOT') assert.ok(passi.every((s) => !elemento(s, 'ib')));
+  }
+  const parita = lab(1, { g1: 'XOR', g2: 'XOR' });
+  assert.equal(parita.esito, 4);
+  assert.equal(elemento(parita.passi.at(-2), 'y').txt, '1');
+
+  const funzioni = { diversi: '0110', almeno: '0111', uguali: '1001', soloA: '0010', mai: '1110', zero: '0000', uno: '1111' };
+  for (const [f, attesa] of Object.entries(funzioni)) {
+    const { passi } = lab(2, { f });
+    const collaudo = passi.filter((s) => s.atto === 3);
+    assert.equal(collaudo.map((s) => elemento(s, 'or').txt.slice(-1)).join(''), attesa);
+    assert.ok(collaudo.every((s) => s.esito[1] === 'si'));
+  }
+  assert.equal(lab(2, { f: 'mai' }).esito, 4);
+  assert.equal(lab(3, { x: 165, m: 15, op: 'clr' }).esito, '0xA0');
+  assert.equal(lab(3, { x: 165, m: 255, op: 'xor' }).esito, '0x5A');
+  assert.equal(lab(3, { x: 165, m: 0, op: 'and' }).esito, '0x00');
+  for (let d1 = 1; d1 <= 4; d1++) for (let d2 = 1; d2 <= 6; d2++) {
+    const { passi, esito } = lab(4, { d1, d2 });
+    const zeri = passi.at(-1).els.filter((e) => e.id.startsWith('Y') && e.txt === '0');
+    assert.equal(zeri.length, esito);
+    assert.equal(esito, d2 > d1 ? d2 - d1 : 0);
+  }
+  for (let a = 0; a < 16; a++) for (let b = 0; b < 16; b++) {
+    const { passi, esito } = lab(5, { a, b });
+    const fine = passi.at(-1);
+    const bits = ['u3', 's3', 's2', 's1', 's0'].map((id) => elemento(fine, id).txt).join('');
+    assert.equal(parseInt(bits, 2), a + b);
+    const riporti = [2, 4, 8, 16].filter((m) => a % m + b % m >= m);
+    assert.equal(esito, riporti.length);
+    if (SL.descrivi) assert.match(SL.descrivi(fine.els), /Colonna 3\..*Riporto uscente [01]/);
+  }
+  for (const [s, m, tutti, uno] of [[5, 7, false, true], [5, 0, true, false], [15, 15, true, true], [0, 15, false, false]]) {
+    for (const [q, invio] of Object.entries({ tutti, uno })) {
+      assert.equal(lab(6, { s, m, q }).esito, invio ? 'parte' : 'attende');
+    }
+  }
+  verificaRisposte(SL.unita['1.5.3'].bilancio.esercizi[0], ['05', '0x05', '05h'], ['5', '0x5']);
+  verificaRisposte(SL.unita['1.5.6'].bilancio.esercizi[0], ['02', '0x02', '02h'], ['2', '0x2']);
+}
+
 (async () => {
   verificaCapitolo11();
   verificaCapitolo12();
   verificaCapitolo13();
   verificaCapitolo14();
+  verificaCapitolo15();
+  console.log('Tabelle di verità, maschere, impulsi, sommatori e condizioni verificati in 1.5');
   console.log('Complemento a due, somme, differenze, conversioni e prodotti verificati in 1.4');
   console.log('RGB, UTF-8, PCM, cursore e ordine dei byte verificati in 1.3');
   console.log('Soglie, 256 valori del byte, ordine e testo ASCII verificati in 1.2');
