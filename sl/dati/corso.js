@@ -364,13 +364,13 @@
         ],
         sfide: [['cslez5_3_01_scheduling', 'Tempi di attesa, risposta e completamento'], ['cslez5_3_02_scheduling', 'Ordinamento FCFS e prestazioni'], ['cslez5_3_03_scheduling', 'SJF e SRTF su una traccia di arrivi'], ['cslez5_3_04_scheduling', 'Round-robin con quanto di tempo'], ['cslez5_3_05_scheduling', 'Priorità, attese e invecchiamento']] },
       { id: '5.4', breve: 'Thread', titolo: 'Thread, concorrenza ed esecuzione parallela', sim: 'thread', prova: true,
-        guida: 'Il capitolo tratta i thread, cioè più flussi di istruzioni che condividono la memoria di un processo. Distingue gli elementi comuni da quelli privati e la concorrenza dal parallelismo, individua il componente che li pone in esecuzione, descrive la loro creazione e la loro attesa, ed esamina il rischio della coesistenza nel medesimo processo.',
+        guida: 'Due thread possono usare gli stessi dati e trovarsi in punti diversi del programma. Il capitolo segue le letture e le scritture di ciascuno, confronta le esecuzioni su uno e più core ed esamina che cosa accade quando un thread si blocca. Gli esempi POSIX mostrano come passare gli argomenti e attendere la fine dei thread. L’approfondimento confronta gli effetti di un guasto in un processo e in più processi.',
         unita: [
-          { id: '5.4.1', titolo: 'Memoria condivisa e registri dei thread', sim: 'thread', scopo: 'Una cella comune, e i registri che restano privati.' },
-          { id: '5.4.2', titolo: 'Concorrenza ed esecuzione simultanea', sim: 'cpu', scopo: 'Intervalli di vita sovrapposti, e core che operano insieme.' },
-          { id: '5.4.3', titolo: 'Chi decide quale thread eseguire?', sim: 'strati', scopo: 'Thread del programma e thread del kernel, e la loro associazione.' },
-          { id: '5.4.4', titolo: 'Argomenti e raccolta dei thread POSIX', sim: 'puntatore', scopo: 'Il valore letto da un thread attraverso il puntatore ricevuto.' },
-          { id: '5.4.5', oltre: true, titolo: 'Isolamento dei guasti in processi e thread', sim: 'scudo', scopo: 'I lavoratori che terminano in seguito all’errore di uno.' }
+          { id: '5.4.1', titolo: 'Memoria condivisa e registri dei thread', sim: 'thread', scopo: 'Come una scrittura nella memoria comune influisce sul valore letto da un altro thread.' },
+          { id: '5.4.2', titolo: 'Concorrenza ed esecuzione simultanea', sim: 'cpu', scopo: 'Due ordini di esecuzione a confronto su uno o più core.' },
+          { id: '5.4.3', titolo: 'Chi decide quale thread eseguire?', sim: 'strati', scopo: 'Il numero di thread che possono avanzare durante una lettura bloccante.' },
+          { id: '5.4.4', titolo: 'Argomenti e raccolta dei thread POSIX', sim: 'puntatore', scopo: 'Il valore letto attraverso un puntatore e il numero di chiamate a pthread_join.' },
+          { id: '5.4.5', oltre: true, titolo: 'Isolamento dei guasti in processi e thread', sim: 'scudo', scopo: 'Quali parti del servizio restano attive dopo un accesso vietato alla memoria.' }
         ],
         sfide: [['cslez5_4_01_threads', 'Risorse condivise e stato privato'], ['cslez5_4_02_threads', 'Concorrenza, parallelismo e isolamento'], ['cslez5_4_03_threads', 'Modelli di associazione tra thread'], ['cslez5_4_04_threads', 'Creazione, join e durata degli argomenti'], ['cslez5_4_05_threads', 'Stack, cambi di thread e isolamento dei guasti']] },
       { id: '5.5', breve: 'Sezioni critiche', titolo: 'Stato condiviso, sezioni critiche e semafori', sim: 'lucchetto', prova: true,

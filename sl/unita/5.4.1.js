@@ -2,60 +2,69 @@
 SL.unita541 = (() => {
   const H0 = 5, R0 = 3;
   const letto = (p) => (p.ord === 'dopo' ? p.x : H0);
-  // racconto: elenco di quadri { h, r1, r2, chi, att }
+  // Gli accessi a h sono indivisibili e seguono l’ordine scelto.
   const quadri = (p) => {
-    const Q = [{ h: H0, r1: p.x, r2: R0, chi: '', att: '' }];
-    if (p.ord === 'dopo') { Q.push({ h: p.x, r1: p.x, r2: R0, chi: 'T1', att: 'h' }); Q.push({ h: p.x, r1: p.x, r2: R0, chi: '', att: 'r2' }); Q.push({ h: p.x, r1: p.x, r2: p.x, chi: 'T2', att: 'r2' }); }
-    else { Q.push({ h: H0, r1: p.x, r2: H0, chi: 'T2', att: 'r2' }); Q.push({ h: p.x, r1: p.x, r2: H0, chi: 'T1', att: 'h' }); Q.push({ h: p.x, r1: p.x, r2: H0, chi: '', att: 'r2' }); }
-    return Q;
+    const iniziale = { h: H0, r1: p.x, r2: R0, chi: '', att: '' };
+    const scrivi = (q) => ({ ...q, h: q.r1, chi: 'T1', att: 'h' });
+    const leggi = (q) => ({ ...q, r2: q.h, chi: 'T2', att: 'r2' });
+    const dopo = p.ord === 'dopo';
+    const primo = dopo ? scrivi(iniziale) : leggi(iniziale);
+    const secondo = dopo ? leggi(primo) : scrivi(primo);
+    return [iniziale, primo, secondo, { ...secondo, chi: '', att: 'r2' }];
   };
   const scena = (pre, q, o) => {
     const el = SL.el, w3 = (o.w - 2 * o.gap) / 3;
-    return [el.nota(pre + 't0', o.x, o.y, 'THREAD T1 · privato', 'mono'), el.nota(pre + 't1', o.x + w3 + o.gap, o.y, 'MEMORIA · comune', 'mono'), el.nota(pre + 't2', o.x + 2 * (w3 + o.gap), o.y, 'THREAD T2 · privato', 'mono'),
+    const els = [el.nota(pre + 't0', o.x, o.y, 'THREAD T1', 'mono'), el.nota(pre + 't1', o.x + w3 + o.gap, o.y, 'MEMORIA · comune', 'mono'), el.nota(pre + 't2', o.x + 2 * (w3 + o.gap), o.y, 'THREAD T2', 'mono'),
       el.box(pre + 'a', o.x, o.y + 24, w3, o.h, 'registro r di T1', String(q.r1), q.chi === 'T1' ? 'att' : 'on', { cls: 'stretta' }),
       el.box(pre + 'h', o.x + w3 + o.gap, o.y + 24, w3, o.h, 'cella h', String(q.h), q.att === 'h' ? 'att' : 'on', { cls: 'stretta' }),
       el.box(pre + 'b', o.x + 2 * (w3 + o.gap), o.y + 24, w3, o.h, 'registro r di T2', String(q.r2), q.att === 'r2' ? 'att' : 'on', { cls: 'stretta' }),
-      el.box(pre + 'c', o.x, o.y + 24 + o.h + 12, w3, o.h, 'pila di T1', 'solo sua', 'off', { cls: 'stretta' }),
-      el.box(pre + 'd', o.x + w3 + o.gap, o.y + 24 + o.h + 12, w3, o.h, 'in esecuzione', q.chi || '·', q.chi ? 'att' : '', { cls: 'stretta' }),
-      el.box(pre + 'e', o.x + 2 * (w3 + o.gap), o.y + 24 + o.h + 12, w3, o.h, 'pila di T2', 'solo sua', 'off', { cls: 'stretta' })];
+      el.box(pre + 'c', o.x, o.y + 24 + o.h + 12, w3, o.h, 'pila di T1', 'chiamate di T1', 'on', { cls: 'stretta' }),
+      el.box(pre + 'd', o.x + w3 + o.gap, o.y + 24 + o.h + 12, w3, o.h, 'accesso a h', q.chi === 'T1' ? 'T1 scrive' : q.chi === 'T2' ? 'T2 legge' : 'nessuno', q.chi ? 'att' : '', { cls: 'stretta' }),
+      el.box(pre + 'e', o.x + 2 * (w3 + o.gap), o.y + 24 + o.h + 12, w3, o.h, 'pila di T2', 'chiamate di T2', 'on', { cls: 'stretta' })];
+    if (el.testo) {
+      els.forEach((e) => { e.desc = false; });
+      const accesso = q.chi === 'T1' ? 'T1 scrive in h. ' : q.chi === 'T2' ? 'T2 legge h. ' : '';
+      els.push(el.testo(pre + 'lettura', accesso + 'Registro di T1 uguale a ' + q.r1 + ', cella comune h uguale a ' + q.h + ', registro di T2 uguale a ' + q.r2 + '. Ciascun thread usa la propria pila.'));
+    }
+    return els;
   };
   return { H0, R0, letto, quadri, scena };
 })();
 SL.registra('5.4.1', {
   titolo: 'Memoria condivisa e registri dei thread',
-  obiettivo: 'Obiettivo: distinguere gli elementi comuni ai thread di un processo da quelli privati di ciascuno, e prevedere il valore letto da un thread in una cella scritta da un altro.',
-  concetti: [['thread', 'Più flussi, una sola memoria'], ['register', 'Registri e pila sono privati'], ['memory', 'Una cella comune come tramite']],
+  obiettivo: 'Obiettivo: distinguere la memoria comune dallo stato di ciascun thread e ricavare il valore letto da T2 in due ordini di accesso.',
+  concetti: [['thread', 'Più flussi, una sola memoria'], ['register', 'Registri e pila di ciascun thread'], ['memory', 'Una cella comune come tramite']],
   filigrana: ['thread', 'memory', 'register'],
   richiami: {
     carte: [
       { sim: 'thread', da: 'Dall’unità 5.2.5', t: 'Il thread', d: 'Un flusso di istruzioni interno a un processo, con contatore di programma e pila propri.' },
-      { sim: 'process', da: 'Dall’unità 5.1.1', t: 'L’isolamento fra processi', d: 'Nessun processo accede alla memoria di un altro.' },
-      { sim: 'register', da: 'Dall’unità 5.1.3', t: 'Il contesto', d: 'I registri di un flusso sospeso sono conservati dal kernel e ripristinati alla ripresa.' }
+      { sim: 'process', da: 'Dall’unità 5.1.1', t: 'L’isolamento fra processi', d: 'Due spazi di indirizzamento distinti possono avere pagine private e pagine esplicitamente condivise.' },
+      { sim: 'register', da: 'Dall’unità 5.1.3', t: 'Il contesto', d: 'Quando il kernel sospende un flusso di esecuzione, ne salva i registri per poterlo riprendere dallo stesso punto.' }
     ],
-    domanda: { d: 'Prima di proseguire: due processi distinti scrivono al medesimo indirizzo virtuale. Le due scritture interferiscono?', o: [
-      { t: 'No, ciascuno ha la propria tabella delle pagine', ok: true, fb: 'L’indirizzo è il medesimo, le celle fisiche sono diverse.' },
-      { t: 'Sì, prevale l’ultima scrittura', fb: 'Questo si verifica fra thread del medesimo processo. Fra processi le celle sono distinte.' },
-      { t: 'Sì, se eseguono il medesimo programma', fb: 'Anche con il medesimo programma, ogni processo ha la propria memoria.' }
+    domanda: { d: 'Prima di proseguire: due processi scrivono allo stesso indirizzo virtuale, ciascuno in una propria pagina privata. Le due scritture interferiscono?', o: [
+      { t: 'No, le scritture riguardano dati privati distinti', ok: true, fb: 'Le due pagine sono private. Anche se inizialmente condividono un blocco fisico, la copia su scrittura separa i dati quando occorre.' },
+      { t: 'Sì, prevale l’ultima scrittura', fb: 'Una pagina condivisa potrebbe rendere visibili entrambe le scritture. Qui le pagine sono private.' },
+      { t: 'Sì, se eseguono il medesimo programma', fb: 'Eseguire lo stesso programma lascia separati i dati privati delle due esecuzioni.' }
     ] }
   },
   idea: {
     titolo: 'Elementi comuni ed elementi privati',
     termini: ['memoria condivisa fra thread', 'sincronizzazione fra thread'],
     testo: [
-      'Un programma che elabora una risposta e nel frattempo deve accogliere nuove richieste ha due attività da svolgere insieme. Può affidarle a due processi, che sono però isolati e scambiano dati con difficoltà, oppure a due thread del medesimo processo. I thread condividono lo spazio di indirizzamento: una sola tabella delle pagine, e quindi le medesime celle. Si tratta di una [[memoria condivisa fra thread|memoria condivisa]], e il valore scritto da un thread in una cella può essere letto da un altro.',
-      'Alcuni elementi restano tuttavia privati. Ogni thread ha i propri registri, con il proprio contatore di programma, e la propria pila, che contiene le chiamate di funzione e le variabili locali. Quando il processore passa da un thread all’altro si verifica un cambio di contesto, come fra processi, meno oneroso poiché la tabella delle pagine resta la medesima.',
-      { fig: 'scena', w: 720, h: 152, titolo: 'T1 ha scritto 9 nella cella h, e T2 non ha ancora letto', nota: 'La cella comune è cambiata. Il registro di T2 contiene ancora il valore precedente, 3.', els: SL.unita541.scena('g', SL.unita541.quadri({ x: 9, ord: 'dopo' })[1], { x: 10, y: 0, w: 700, gap: 12, h: 50 }) },
-      'Si consideri un passaggio di dati. T1 e T2 conoscono entrambi l’indirizzo di una cella comune, h, e T1 vi scrive 9. La cella cambia immediatamente, per tutti i thread. Il registro r di T2, che conteneva 3, resta invariato: è privato, e nessun altro thread può modificarlo. Assumerà il valore 9 soltanto quando T2 eseguirà la propria istruzione di lettura, che copia h in r.',
-      'Resta la questione dell’ordine. Se T2 leggesse prima della scrittura di T1, troverebbe il valore precedente. Affinché il passaggio riesca occorre un accordo che collochi la lettura dopo la scrittura. Tale accordo sull’ordine degli accessi è la [[sincronizzazione fra thread|sincronizzazione]], la cui costruzione è l’argomento dei capitoli seguenti. In sua assenza il risultato dipende dal thread che esegue per primo.'
+      'Un programma legge una serie di dati da un file ed elabora ciascun dato prima di scrivere il risultato. Se la lettura del secondo dato è indipendente dal calcolo sul primo, un thread può occuparsi della lettura e un altro del calcolo. Entrambi possono accedere allo stesso oggetto nella [[memoria condivisa fra thread|memoria condivisa]]. Condividono lo spazio di indirizzamento, compresi codice, dati globali e heap, e la tabella dei descrittori dei file aperti.',
+      'Per riprendere ciascun thread nel punto giusto servono il suo contatore di programma e gli altri registri. Ogni thread usa anche una pila distinta per le chiamate di funzione. La pila si trova nello spazio di indirizzamento comune. Un altro thread può accedere a un oggetto della pila attraverso un puntatore valido, purché l’oggetto esista ancora e gli accessi siano coordinati. Anche un oggetto ottenuto con `malloc` è raggiungibile dagli altri thread se ne conoscono l’indirizzo.',
+      { fig: 'scena', w: 720, h: 152, titolo: 'T1 ha scritto 9 in h prima della lettura di T2', nota: 'La cella comune è cambiata. Il registro di T2 contiene ancora il valore precedente, 3.', els: SL.unita541.scena('g', SL.unita541.quadri({ x: 9, ord: 'dopo' })[1], { x: 10, y: 0, w: 700, gap: 12, h: 50 }) },
+      'Nel modello ogni accesso alla cella h è indivisibile e tutti gli accessi seguono l’ordine indicato. All’inizio h contiene 5 e il registro r di T2 contiene 3. T1 scrive 9 in h. Nella figura il registro di T2 vale ancora 3, perché T2 deve ancora copiare h nel registro. Se T2 legge adesso, ottiene 9. Se legge prima della scrittura, ottiene 5 e conserva quel valore anche dopo la scrittura.',
+      'Per garantire che T2 riceva 9 occorre imporre un ordine. Per esempio, T1 può segnalare a T2 che il dato è pronto dopo averlo scritto. T2 legge solo dopo aver ricevuto la segnalazione. È un esempio di [[sincronizzazione fra thread|sincronizzazione]]. In C, una lettura e una scrittura concorrenti sullo stesso intero ordinario senza la sincronizzazione necessaria hanno comportamento indefinito. Il risultato del programma in quel caso non è limitato ai due esiti del modello.'
     ]
   },
   esperimento: {
     faremo: [
-      'T1 deve passare un valore a T2 attraverso la cella comune h, che inizialmente contiene 5, mentre il registro r di T2 contiene 3. I controlli fissano il valore, e la posizione della lettura di T2: dopo oppure prima della scrittura di T1.',
-      'L’esperimento segue tre contenitori: il registro di T1, la cella h, il registro di T2. Per ciascuno va osservato l’istante del cambiamento, e il thread che lo produce.'
+      'T1 scrive nella cella comune h il valore del proprio registro. T2 legge h una sola volta. Si scelgono il valore da scrivere e la posizione della lettura rispetto alla scrittura.',
+      'A parità di valore scritto, invertire l’ordine dei due accessi permette di osservare che cosa cambia nel registro di T2 e che cosa resta uguale in h.'
     ],
     vedrai: [
-      ['register', 'I registri', 'Ai lati: il registro r di ciascun thread, con la sua pila, entrambi privati.'],
+      ['register', 'I registri', 'Ai lati compaiono i registri e le pile dei due thread.'],
       ['memory', 'La cella comune', 'Al centro: la cella h, raggiungibile da entrambi.']
     ]
   },
@@ -64,41 +73,41 @@ SL.registra('5.4.1', {
     scena: { w: 860, h: 156 },
     atti: ['L’inizio', 'Gli accessi', 'L’esito'],
     controlli: [
-      { id: 'x', tipo: 'scelta', eti: 'Valore da passare', opzioni: [[9, '9'], [15, '15'], [40, '40']], valore: 9 },
+      { id: 'x', tipo: 'scelta', eti: 'Valore da passare', opzioni: [[3, '3'], [5, '5'], [9, '9'], [15, '15'], [40, '40']], valore: 9 },
       { id: 'ord', tipo: 'scelta', eti: 'T2 legge', opzioni: [['dopo', 'dopo la scrittura di T1'], ['prima', 'prima della scrittura di T1']], valore: 'dopo' }
     ],
-    nota: 'I passi sono sempre quattro. Inizialmente h contiene 5 e il registro di T2 contiene 3.',
+    nota: 'Ogni traccia fissa un possibile ordine di due accessi indivisibili. Inizialmente h contiene 5 e il registro di T2 contiene 3.',
     previsione: {
       domanda: (p) => 'La cella comune h contiene 5, e il registro r di T2 contiene 3. T1 scrive ' + p.x + ' in h. T2 copia h nel proprio registro ' + (p.ord === 'dopo' ? 'dopo' : 'prima di') + ' questa scrittura. Quanto vale al termine il registro r di T2?',
-      opzioni: (p) => [[3, '3, come all’inizio'], [5, '5'], [p.x, String(p.x)]]
+      opzioni: (p) => Array.from(new Set([3, 5, p.x])).map((n) => [n, String(n)])
     },
-    confronto: (pred, esito, p) => 'La previsione indicava ' + pred + '. Il registro di T2 vale ' + esito + '. ' + (pred === esito ? 'La previsione coincide con l’esito.' : pred === 3 ? 'T2 ha eseguito la propria lettura, e il registro ha assunto il contenuto di h in quel momento.' : p.ord === 'dopo' ? 'La lettura è avvenuta dopo la scrittura, e ha trovato il valore nuovo.' : 'La lettura è avvenuta prima della scrittura, e ha trovato il valore precedente.'),
+    confronto: (pred, esito, p) => 'Per il registro di T2 la previsione era ' + pred + '. ' + (p.ord === 'dopo' ? 'T2 ha letto il valore scritto da T1, cioè ' + p.x + '.' : 'T2 ha letto il valore iniziale di h, cioè 5.') + (p.x === 5 ? ' La scrittura di 5 lascia invariato il contenuto della cella.' : '') + (pred === esito ? ' La previsione è corretta.' : ''),
     costruisci(p) {
       const U = SL.unita541, Q = U.quadri(p), passi = [], dopo = p.ord === 'dopo', v = U.letto(p);
       const P = (k, atto, titolo, testo, extra) => passi.push(Object.assign({ atto, titolo, testo, hud: [['Cella h', String(Q[k].h), 'a'], ['r di T1', String(Q[k].r1)], ['r di T2', String(Q[k].r2), 'c']], els: U.scena('q', Q[k], { x: 20, y: 0, w: 820, gap: 14, h: 52 }) }, extra));
 
-      P(0, 0, 'Due thread, una cella', 'T1 e T2 appartengono al medesimo processo, e conoscono entrambi l’indirizzo della cella h, che contiene 5. T1 ha nel proprio registro il valore da passare, ' + p.x + '. Il registro di T2 contiene 3.', {});
+      P(0, 0, 'Due thread, una cella', 'T1 e T2 appartengono allo stesso processo e conoscono entrambi l’indirizzo della cella h, che contiene 5. T1 ha nel proprio registro il valore da passare, ' + p.x + '. Il registro di T2 contiene 3.', {});
       if (dopo) {
-        P(1, 1, 'T1 scrive', 'T1 copia il proprio registro nella cella h, che ora contiene ' + p.x + '. La cella è comune, e il cambiamento vale per tutti i thread del processo.', { calc: 'h ← ' + p.x, chiedi: { d: 'Il registro r di T2 è cambiato con questa scrittura?', o: ['Sì, ora vale ' + p.x, 'No, vale ancora 3'], g: 1, no: 'I registri sono privati. La scrittura di T1 ha modificato soltanto la cella h.' } });
-        P(3, 1, 'T2 legge', 'La sincronizzazione garantisce che T2 legga dopo la scrittura. T2 esegue la propria istruzione di lettura, e copia h nel registro: ' + p.x + '.', { calc: 'r di T2 ← h = ' + p.x });
-        P(3, 2, 'Il passaggio è riuscito', 'Il valore ' + p.x + ' è passato da T1 a T2 attraverso la cella comune. Sono state necessarie due istruzioni, una per thread, nell’ordine corretto.', { esito: ['r di T2 = ' + v, 'si'] });
+        P(1, 1, 'T1 scrive', 'T1 copia in h il valore del proprio registro, ' + p.x + '. ' + (p.x === 5 ? 'La cella conteneva già 5.' : 'La scrittura sostituisce il 5 iniziale.'), { calc: 'h ← ' + p.x, chiedi: { d: 'Quanto vale il registro di T2 prima della lettura?', o: ['5', '3'], g: 1, no: 'Finora solo T1 ha eseguito un accesso. Il registro di T2 conserva il valore iniziale.' } });
+        P(2, 1, 'T2 legge', 'In questa traccia T2 legge dopo la scrittura di T1. Copia quindi ' + p.x + ' da h nel proprio registro.' + (p.x === 3 ? ' La lettura avviene anche se il valore del registro resta 3.' : ''), { calc: 'r di T2 ← h = ' + p.x });
+        P(3, 2, 'Il risultato', 'T2 ha letto il valore scritto da T1. ' + (p.x === 5 ? 'In questo caso il solo risultato non permette di ricostruire l’ordine degli accessi.' : 'Con l’ordine inverso avrebbe letto 5.'), { esito: ['r di T2 = ' + v, ''] });
       } else {
-        P(1, 1, 'T2 legge in anticipo', 'Nessun accordo regola l’ordine, e in questo caso T2 esegue per primo: copia h nel proprio registro, e trova il valore presente, 5.', { calc: 'r di T2 ← h = 5' });
-        P(2, 1, 'T1 scrive', 'Soltanto ora T1 copia ' + p.x + ' nella cella h. La cella è aggiornata, e tuttavia T2 ha già letto.', { calc: 'h ← ' + p.x, chiedi: { d: 'Il registro r di T2 si aggiorna automaticamente al nuovo valore di h?', o: ['Sì', 'No, resta 5'], g: 1, no: 'Il registro cambia soltanto quando T2 esegue un’altra lettura.' } });
-        P(3, 2, 'Il passaggio è fallito', 'T2 opera con 5, un valore superato, mentre h contiene ' + p.x + '. Ogni istruzione è stata eseguita correttamente. È errato l’ordine, che nessun accordo aveva fissato.', { esito: ['r di T2 = ' + v, 'no'] });
+        P(1, 1, 'T2 legge per primo', 'T2 trova in h il valore iniziale 5 e lo copia nel registro al posto di 3.', { calc: 'r di T2 ← h = 5' });
+        P(2, 1, 'T1 scrive', 'T1 scrive ' + p.x + ' in h. La lettura di T2 è già avvenuta.', { calc: 'h ← ' + p.x, chiedi: { d: 'Quanto vale ora il registro di T2?', o: ['3', '5'], g: 1, no: 'T2 ha già copiato in r il contenuto iniziale di h. La scrittura di T1 riguarda la memoria.' } });
+        P(3, 2, 'Il risultato', 'T2 conserva il valore 5 che ha letto prima della scrittura. ' + (p.x === 5 ? 'Anche invertendo i due accessi leggerebbe 5.' : 'Per leggere il nuovo valore ' + p.x + ' dovrebbe accedere di nuovo a h.'), { esito: ['r di T2 = ' + v, ''] });
       }
       return { passi, esito: v };
     }
   },
   bilancio: {
     regola: [
-      'I thread di un processo condividono la memoria. Registri, contatore di programma e pila sono privati di ciascun thread.',
-      'Un dato passa da un thread all’altro attraverso una cella comune, con una scrittura e una lettura. La sincronizzazione fissa l’ordine fra le due.'
+      'I thread dello stesso processo condividono lo spazio di indirizzamento. Ogni thread conserva i propri registri e usa una pila distinta per le chiamate.',
+      'Una lettura copia nel registro il valore osservato nella cella comune. La sincronizzazione può garantire che una scrittura preceda quella lettura.'
     ],
     errori: [
       ['Ritenere che una scrittura nella cella comune aggiorni i registri degli altri thread.', 'I registri cambiano soltanto con le istruzioni del thread a cui appartengono.'],
-      ['Presupporre l’ordine fra due thread.', 'Senza sincronizzazione, il thread che esegue per primo dipende dallo scheduler.'],
-      ['Trattare i thread come processi.', 'I processi hanno memorie separate. I thread di un processo ne hanno una sola.']
+      ['Presupporre l’ordine fra due thread.', 'Una traccia mostra un ordine possibile. Per garantire l’ordine necessario al programma occorre coordinare gli accessi.'],
+      ['Trattare i thread come processi.', 'I processi hanno spazi di indirizzamento distinti e possono condividere pagine. I thread di un processo usano lo stesso spazio.']
     ],
     saFare: ['Elencare ciò che i thread condividono e ciò che è privato.', 'Seguire un valore da un registro a una cella comune e a un altro registro.', 'Spiegare la funzione della sincronizzazione.'],
     esercizi: [
@@ -111,7 +120,7 @@ SL.registra('5.4.1', {
         altro: 'Il valore è diverso. Si segua la cella: prima la scrittura di T1, poi la lettura di T2.',
         indizi: ['Dopo la scrittura la cella contiene 35.', 'T2 copia la cella nel registro.', 'Il registro vale 35.'],
         svolgimento: ['Cella: 20, poi 35.', 'Registro di T2: 8, poi 35.'] },
-      { d: 'Nella medesima situazione l’ordine si inverte: T2 copia la cella nel proprio registro, e soltanto in seguito T1 vi scrive 35. Quanto vale il registro di T2?', segnaposto: 'Un numero', giuste: ['20', 'venti'],
+      { d: 'La cella comune contiene 20 e il registro di T2 vale 8. T2 copia la cella nel registro. Solo in seguito T1 scrive 35 nella cella. Quanto vale il registro di T2?', segnaposto: 'Un numero', giuste: ['20', 'venti'],
         ok: 'T2 ha letto quando la cella conteneva ancora 20.',
         diagnosi: [
           { se: ['35', 'trentacinque'], msg: 'La scrittura è avvenuta dopo la lettura. Il registro non si aggiorna automaticamente.' },
@@ -120,10 +129,10 @@ SL.registra('5.4.1', {
         altro: 'Il valore è diverso. Si determini il contenuto della cella nel momento della lettura.',
         indizi: ['La lettura avviene per prima.', 'In quel momento la cella contiene 20.', 'Il registro vale 20, e resta tale.'],
         svolgimento: ['Lettura di T2: registro = 20.', 'Scrittura di T1: cella = 35.', 'Registro di T2: ancora 20.'] },
-      { d: 'Quale di questi elementi è privato di ciascun thread?', guida: 'Si scelga la risposta.', o: [
-        { t: 'La pila', ok: true, fb: 'Ogni thread ha la propria pila, con le proprie chiamate e variabili locali.' },
-        { t: 'La tabella delle pagine', fb: 'È una sola per tutto il processo.' },
-        { t: 'I file aperti', fb: 'Appartengono al processo, e tutti i suoi thread li impiegano.' }] }
+      { d: 'Quale struttura usa ciascun thread per la propria sequenza di chiamate?', guida: 'Si scelga la risposta.', o: [
+        { t: 'La pila', ok: true, fb: 'Ogni thread usa la propria pila. Gli oggetti della pila si trovano nello spazio di indirizzamento del processo.' },
+        { t: 'La tabella delle pagine', fb: 'Le traduzioni degli indirizzi riguardano lo spazio comune del processo.' },
+        { t: 'I file aperti', fb: 'La tabella dei descrittori è comune ai thread del processo.' }] }
     ],
     sfida: ['cslez5_4_01_threads', 'Risorse condivise e stato privato']
   }
