@@ -1251,6 +1251,90 @@ function verificaCapitolo34() {
   }
 }
 
+function verificaCapitolo35() {
+  const lab = (i, p) => SL.unita['3.5.' + i].lab.costruisci(p);
+  const valore = (passo, id) => passo.els.find(e => e.id === id).txt;
+  const risposta = p => p.chiedi.o[p.chiedi.g];
+  // Una riga per istruzione, un passo per ciclo, un riepilogo alla fine.
+  for (const k of [3, 5]) for (const n of [1, 3, 4, 7]) for (const t of [40, 60, 120]) {
+    const { passi, esito } = lab(1, { n, k, t });
+    const fine = n + k - 1;
+    assert.equal(esito, fine);
+    assert.equal(passi.length, fine + 1);
+    for (let c = 1; c <= fine; c++) {
+      const passo = passi[c - 1];
+      assert.equal(passo.hud[1][1], String(Math.max(0, c - k + 1)));
+      assert.equal(passo.hud[2][1], c * t + ' ps');
+      for (let i = 0; i < n; i++) for (let j = 1; j <= k; j++) {
+        assert.equal(valore(passo, 'd' + i + '_' + (i + j)), i + j <= c ? String(j) : '·');
+      }
+    }
+    assert.equal(valore(passi[fine], 'b1'), k + ' cicli · ' + k * t + ' ps');
+    assert.equal(valore(passi[fine], 'b4'), fine + ' × ' + t + ' = ' + fine * t + ' ps');
+  }
+  for (const n of [3, 5]) for (let c = 2; c <= 8; c++) {
+    const { passi, esito } = lab(2, { n, c });
+    const posto = (ciclo, j) => ciclo - j > 0 && ciclo - j <= n ? 'I' + (ciclo - j) : 'vuoto';
+    for (const [k, ciclo] of [c - 1, c, c, c + 1, c].entries()) {
+      for (let j = 0; j < 5; j++) assert.equal(valore(passi[k], 's' + j), posto(ciclo, j));
+    }
+    assert.equal(esito ? 'I' + esito : 'vuoto', posto(c, 2));
+    assert.equal(risposta(passi[0]), c > 5 ? 'È già uscita' : 'Stadio ' + 'FDEMW'[c - 1]);
+    assert.equal(risposta(passi[2]), posto(c + 1, 2).replace('vuoto', 'Nessuna'));
+    assert.ok(passi.filter(p => p.chiedi).every(p => p.chiedi.o.length >= 2));
+  }
+  for (const [h, esito] of Object.entries({ dati: 'dati', no: 'nessuna', flag: 'dati', salto: 'controllo' })) {
+    const t = lab(3, { h });
+    assert.equal(t.esito, esito);
+    if (h === 'flag') assert.equal(risposta(t.passi[0]), '1');
+    if (h === 'salto') assert.match(valore(t.passi[3], 'b3'), /cicli 3 e 4.*ciclo 5/);
+    if (h === 'dati') assert.match(valore(t.passi[3], 'b3'), /ciclo 3 al ciclo 6/);
+  }
+  // Dopo W è permessa la lettura dal ciclo seguente. Si simula ogni ingresso
+  // provando un ciclo alla volta e si controllano le uscite effettive.
+  for (const n of [6, 12, 24, 48]) for (const l of [0, 1, 2]) for (const s of [0, 1, 2]) {
+    const t = SL.unita354.traccia({ n, l, s });
+    const { passi, esito } = lab(4, { n, l, s });
+    assert.equal(t.legami.filter(([a, b]) => b - a === 1).length, l);
+    assert.equal(t.legami.filter(([a, b]) => b - a === 2).length, s);
+    const scritture = [];
+    let prossimo = 1;
+    for (let i = 1; i <= n; i++) {
+      const sorgenti = t.legami.filter(([, dest]) => dest === i);
+      while (sorgenti.some(([a]) => scritture[a] >= prossimo + 1)) prossimo++;
+      scritture[i] = prossimo + 4;
+      assert.equal(t.F[i], prossimo++);
+    }
+    assert.equal(esito, scritture[n]);
+    const celle = passi[7].els.filter(e => e.t === 'cella');
+    assert.equal(celle.length, esito);
+    celle.forEach((e, j) => assert.equal(e.st, j < 4 ? 'att' : scritture.includes(j + 1) ? 'on' : 'err'));
+    assert.equal(valore(passi[7], 'r2').includes('≈'), (1000 * esito) % n !== 0);
+    if (SL.descrivi) assert.ok(SL.descrivi(passi[7].els).includes('cicli totali: ' + esito));
+  }
+  assert.equal(lab(4, { n: 12, l: 1, s: 1 }).esito, 21);
+  const insieme = SL.unita354.traccia({ n: 6, l: 2, s: 2 });
+  assert.deepEqual(Array.from(insieme.F).slice(1), [1, 5, 9, 10, 13, 14]);
+  assert.deepEqual(Array.from(insieme.attese), [3, 3, 2, 0]);
+  assert.equal(insieme.C, 18);
+  carica('prove/3.5');
+  for (let v = 1; v <= 999; v++) {
+    const prova = SL.componiProva('3.5', v);
+    const legame = prova.find(q => q.u === '3.5.3');
+    if (legame.d.includes('`je ')) {
+      assert.match(legame.d, /esecuzione della somma/);
+      assert.equal(legame.o.find(o => o.ok).t, 'Una dipendenza del controllo');
+    } else if (legame.giuste) {
+      const [a, b] = legame.d.match(/\d+/g).map(Number);
+      assert.equal(+legame.giuste[0], a + 4 - (b + 1));
+    }
+    const misura = prova.find(q => q.u === '3.5.4');
+    const [n, l, s] = misura.d.match(/\d+/g).map(Number);
+    const cicli = n + 4 + 3 * l + 2 * s;
+    assert.equal(+misura.giuste[0], misura.d.includes('CPI') ? cicli / n : cicli);
+  }
+}
+
 (async () => {
   verificaCapitolo11();
   verificaCapitolo12();
@@ -1264,6 +1348,8 @@ function verificaCapitolo34() {
   verificaCapitolo32();
   verificaCapitolo33();
   verificaCapitolo34();
+  verificaCapitolo35();
+  console.log('Latenza, stadi vuoti, dipendenze e attese condivise verificati in 3.5');
   console.log('Percorsi, fronti, segnali, periodo e cicli per istruzione verificati in 3.4');
   console.log('Codifiche, aritmetica a 64 bit, tracce, stati e assemblaggio verificati in 3.3');
   console.log('Registri, latch, flip-flop, tempi e stati verificati in 3.2');

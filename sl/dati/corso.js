@@ -232,12 +232,12 @@
         ],
         sfide: [['cslez3_4_01_random_assembly', 'Ingressi dell’ALU e aggiornamento dello stack'], ['cslez3_4_02_random_assembly', 'Indirizzi di memoria e limiti degli accessi'], ['cslez3_4_03_random_assembly', 'Segnali di controllo di SEQ'], ['cslez3_4_04_random_assembly', 'Cammino critico e periodo di clock'], ['cslez3_4_05_random_assembly', 'Selezione del PC e stato successivo']] },
       { id: '3.5', breve: 'Pipeline e dipendenze', titolo: 'Pipeline: sovrapposizione, throughput e conflitti', sim: 'conflitto', prova: true,
-        guida: 'Il capitolo tratta il vantaggio ottenuto facendo avanzare più istruzioni contemporaneamente, misurato da latenza e throughput, la lettura del diagramma che lo descrive e le dipendenze fra istruzioni che limitano la sovrapposizione.',
+        guida: 'Una CPU può impiegare cinque cicli per istruzione e completarne una a ogni ciclo. Dal diagramma si ricava quando la lettura di un dato o la scelta del prossimo indirizzo interrompe questo ritmo.',
         unita: [
-          { id: '3.5.1', titolo: 'Sovrapposizione, throughput e latenza', sim: 'pipeline', scopo: 'Un flusso di istruzioni in una pipeline vuota: il tempo di ciascuna e l’intervallo fra un’uscita e la successiva.' },
-          { id: '3.5.2', titolo: 'Leggere i diagrammi temporali della pipeline', sim: 'tabella', scopo: 'Tre istantanee consecutive della pipeline, lette per righe e per colonne.' },
-          { id: '3.5.3', titolo: 'Dipendenze fra le istruzioni', sim: 'conflitto', scopo: 'Un valore impiegato subito dopo la sua produzione, un salto che sceglie l’istruzione successiva: i due legami che limitano la sovrapposizione.' },
-          { id: '3.5.4', titolo: 'Dal throughput ideale al CPI misurato', sim: 'bilancio', scopo: 'Il contatore dei cicli e quello delle istruzioni: riempimento, ritardi dovuti alle dipendenze e la loro incidenza sul CPI.' }
+          { id: '3.5.1', titolo: 'Sovrapposizione, throughput e latenza', sim: 'pipeline', scopo: 'La latenza di un’istruzione, l’intervallo fra due uscite e il tempo dell’intera sequenza.' },
+          { id: '3.5.2', titolo: 'Leggere i diagrammi temporali della pipeline', sim: 'tabella', scopo: 'Come individuare le istruzioni in corso e gli stadi vuoti in tre cicli consecutivi.' },
+          { id: '3.5.3', titolo: 'Dipendenze fra le istruzioni', sim: 'conflitto', scopo: 'Quando si può leggere un risultato e come l’esito di un salto determina il prossimo prelievo.' },
+          { id: '3.5.4', titolo: 'Dal throughput ideale al CPI misurato', sim: 'bilancio', scopo: 'Il costo medio per istruzione e il conteggio dei cicli di attesa condivisi fra più dipendenze.' }
         ],
         sfide: [['cslez3_5_01_random_assembly', 'Riempimento, svuotamento e cicli di pipeline'], ['cslez3_5_02_random_assembly', 'Latenza, produttività e accelerazione'], ['cslez3_5_03_random_assembly', 'Dipendenze di lettura dopo scrittura'], ['cslez3_5_04_random_assembly', 'Conteggio e sovrapposizione degli stalli'], ['cslez3_5_05_random_assembly', 'Distanza tra istruzioni dipendenti']] },
       { id: '3.6', breve: 'Pipeline a cinque stadi', titolo: 'Il processore in pipeline a cinque stadi', sim: 'pipeline', prova: true,

@@ -1,31 +1,58 @@
 'use strict';
 SL.unita354 = (() => {
   const D3 = (x) => x.toFixed(3).replace('.', ',');
-  const frase = (p) => (p.l === 0 ? 'Nessuna istruzione impiega il risultato della precedente' : p.l === 1 ? 'Un’istruzione impiega il risultato della precedente' : p.l + ' istruzioni impiegano il risultato della precedente') + ', e ' + (p.s === 0 ? 'nessuna impiega quello dell’istruzione che la precede di due posizioni.' : p.s === 1 ? 'una impiega quello dell’istruzione che la precede di due posizioni.' : p.s + ' impiegano quello dell’istruzione che le precede di due posizioni.');
-  // una casella per ciclo: 4 di riempimento, N con un'uscita, d di ritardo per le dipendenze adiacenti, b per quelle a distanza due
-  const striscia = (pre, N, d, b, fase, o) => {
-    const C = N + 4 + d + b, passo = o.w / C, els = [];
-    for (let i = 0; i < C; i++) {
-      const tipo = i < 4 ? 1 : i < 4 + N ? 2 : i < 4 + N + d ? 3 : 4;
-      const st = fase >= tipo ? (tipo === 1 ? 'att' : tipo === 2 ? 'on' : 'err') : 'off';
-      els.push(SL.el.cella(pre + i, o.x + i * passo, o.y, Math.max(4, passo - 3), o.h, '', st));
+  const rapporto = (a, n) => a + ' / ' + n + (1000 * a % n ? ' ≈ ' : ' = ') + D3(a / n);
+  // I primi legami sono fra vicini. Per i successivi si lascia un’istruzione in mezzo.
+  // Se lo spazio finisce, l’ultima coppia si sovrappone alla precedente.
+  const traccia = ({ n, l, s }) => {
+    const legami = [];
+    for (let i = 1; i <= l; i++) legami.push([i, i + 1]);
+    for (let i = 1; i <= s; i++) {
+      const fine = Math.min(n, 1 + l + 2 * i);
+      legami.push([fine - 2, fine]);
     }
-    return els;
+    // Per ogni istruzione dipendente, F + 1 (D) deve superare F del produttore + 4 (W).
+    const F = [0], uscite = [1, 1, 1, 1], attese = [];
+    let d = 0, b = 0;
+    for (let i = 1; i <= n; i++) {
+      const vincolo = legami.find(a => a[1] === i);
+      const primo = F[i - 1] + 1;
+      F[i] = vincolo ? Math.max(primo, F[vincolo[0]] + 4) : primo;
+      if (vincolo) {
+        const extra = F[i] - primo, vicino = vincolo[0] === i - 1;
+        if (vicino) d += extra;
+        else b += extra;
+        attese.push(extra);
+        for (let j = 0; j < extra; j++) uscite.push(vicino ? 3 : 4);
+      }
+      uscite.push(2);
+    }
+    return { legami, F, uscite, attese, d, b, C: uscite.length };
   };
-  return { D3, frase, striscia };
+  const frase = ({ legami }) => legami.length
+    ? 'I valori passano ' + legami.map(([a, b]) => 'da I' + a + ' a I' + b).join(', ') + '.'
+    : 'Le istruzioni sono indipendenti.';
+  const striscia = (pre, traccia, fase, o) => {
+    const passo = o.w / traccia.uscite.length;
+    return traccia.uscite.map((tipo, i) => {
+      const st = fase < tipo ? 'off' : tipo === 1 ? 'att' : tipo === 2 ? 'on' : 'err';
+      return SL.el.cella(pre + i, o.x + i * passo, o.y, passo - 3, o.h, '', st);
+    });
+  };
+  return { D3, rapporto, traccia, frase, striscia };
 })();
 SL.registra('3.5.4', {
   titolo: 'Dal throughput ideale al CPI misurato',
-  obiettivo: 'Obiettivo: contare i cicli effettivamente occupati da un tratto di programma in una pipeline di cinque stadi, compresi il riempimento e i ritardi dovuti alle dipendenze, e ricavarne il CPI.',
+  obiettivo: 'Obiettivo: ricostruire i cicli di attesa da un elenco di dipendenze e calcolare il costo medio per istruzione utile in una pipeline di cinque stadi.',
   concetti: [['clock', 'Il conteggio dei cicli effettivi'], ['stallo', 'Le penalità'], ['bilancio', 'Il CPI come media']],
   filigrana: ['bilancio', 'clock', 'stallo'],
   richiami: {
     carte: [
-      { sim: 'bilancio', da: 'Dall’unità 2.1.4', t: 'Il CPI', d: 'Cicli per istruzione: i cicli di clock impiegati, divisi per le istruzioni eseguite.' },
-      { sim: 'pipeline', da: 'Dall’unità 3.5.1', t: 'Il flusso ideale', d: 'In una pipeline di cinque stadi, N istruzioni indipendenti occupano N + 4 cicli.' },
-      { sim: 'conflitto', da: 'Dall’unità 3.5.3', t: 'Le dipendenze', d: 'Un’istruzione che impiega il risultato di una precedente va ritardata finché il valore è disponibile.' }
+      { sim: 'bilancio', da: 'Dall’unità 2.1.4', t: 'Il CPI', d: 'Il CPI medio è il rapporto fra i cicli trascorsi e il numero di istruzioni eseguite nell’intervallo osservato.' },
+      { sim: 'pipeline', da: 'Dall’unità 3.5.1', t: 'Il flusso ideale', d: 'Con una nuova istruzione a ogni ciclo e senza attese, una pipeline vuota di cinque stadi completa N istruzioni in N + 4 cicli.' },
+      { sim: 'conflitto', da: 'Dall’unità 3.5.3', t: 'Le dipendenze', d: 'In questa macchina il banco dei registri rende disponibile in D il valore scritto in W dal ciclo successivo alla scrittura.' }
     ],
-    domanda: { d: 'Prima di proseguire: quanti cicli occupano 10 istruzioni indipendenti in una pipeline vuota di cinque stadi?', o: [
+    domanda: { d: 'Una pipeline vuota di cinque stadi riceve 10 istruzioni, una per ciclo. In quanti cicli completa il lavoro senza attese?', o: [
       { t: '14 cicli', ok: true, fb: 'L’ultima istruzione entra al ciclo 10 e raggiunge l’ultimo stadio quattro cicli dopo.' },
       { t: '10 cicli', fb: 'Al ciclo 10 l’ultima istruzione è appena entrata. Occorrono altri 4 cicli per l’uscita.' },
       { t: '50 cicli', fb: 'Le istruzioni si sovrappongono, e dopo la prima ne esce una per ciclo.' }
@@ -35,24 +62,27 @@ SL.registra('3.5.4', {
     titolo: 'Il conteggio dei cicli effettivi',
     termini: ['penalità', 'quota di riempimento'],
     testo: [
-      'Una pipeline ideale completa un’istruzione per ciclo, e il suo [[cpi|CPI]] vale 1. Una pipeline reale si misura con due contatori. Il contatore dei cicli avanza a ogni periodo del clock, anche durante un’attesa. Il contatore delle istruzioni avanza soltanto quando un’istruzione lascia l’ultimo stadio. Il CPI è il rapporto fra il primo e il secondo.',
-      'I cicli di un tratto di N istruzioni si compongono di tre parti. La prima vale N: un ciclo per ogni istruzione che esce. La seconda è il riempimento: la pipeline parte vuota, e nei primi 4 cicli nessuna istruzione raggiunge l’ultimo stadio. La terza raccoglie le [[penalità]], cioè i cicli perduti per ritardare le istruzioni che dipendono da altre. Nella CPU con pipeline del capitolo 3.6 un’istruzione che impiega il risultato di quella che la precede deve attendere tre cicli, e una che impiega il risultato di quella che la precede di due posizioni ne attende due.',
-      { fig: 'scena', w: 720, h: 150, titolo: 'Dodici istruzioni e due dipendenze', nota: 'Ogni casella è un ciclo: 4 di riempimento, 12 con un’uscita, 5 di penalità, per un totale di 21.', els: SL.unita354.striscia('g', 12, 3, 2, 5, { x: 20, y: 8, w: 680, h: 34 }).concat([
-        SL.el.box('ga', 20, 62, 160, 60, 'riempimento', '4', 'att', { cls: 'stretta' }), SL.el.box('gb', 194, 62, 160, 60, 'uscite', '12', 'on', { cls: 'stretta' }),
-        SL.el.box('gc', 368, 62, 160, 60, 'penalità', '3 + 2', 'err', { cls: 'stretta' }), SL.el.box('gd', 542, 62, 158, 60, 'CPI', '21 / 12', '', { cls: 'stretta' })]) },
-      'Nell’esempio della figura i cicli sono 4 + 12 + 3 + 2 = 21, e il CPI vale 21 / 12 = 1,75. Il valore è una media sull’intero tratto, e per questa ragione può avere una parte decimale benché ogni istruzione occupi un numero intero di cicli.',
-      'Il riempimento aggiunge al CPI 4 / N cicli per istruzione, la [[quota di riempimento]]. Su dodici istruzioni vale 0,333, un terzo di ciclo. Su mille istruzioni vale 0,004, ed è trascurabile. Le penalità hanno un comportamento diverso: le dipendenze ricorrono lungo tutto il programma, e il loro numero cresce insieme alle istruzioni. Il CPI di un programma lungo dipende quindi quasi esclusivamente dalle penalità. Un programma di 100 istruzioni con 15 cicli di ritardo ha CPI (100 + 15) / 100 = 1,15 se si trascura il riempimento, e (100 + 4 + 15) / 100 = 1,19 se lo si include: sono due convenzioni per la medesima pipeline, e un confronto deve impiegare la stessa da entrambe le parti.'
+      'Un programma esegue 12 istruzioni utili. Se la prima entra al ciclo 1 e l’ultima termina al ciclo 21, il [[cpi|CPI]] per istruzione utile vale 21 / 12 = 1,75. Nel totale dei cicli rientrano anche le eventuali `nop`. Al denominatore restano le 12 istruzioni del programma originale.',
+      'La pipeline parte vuota. Nei primi quattro cicli nessuna istruzione raggiunge W. Senza attese il programma finirebbe al ciclo 16. I cinque cicli aggiuntivi costituiscono la [[penalità]] dovuta alle dipendenze.',
+      'I2 usa un registro scritto da I1. Con I1 in F al ciclo 1, la scrittura in W avviene alla fine del ciclo 5. Per leggere il risultato in D al ciclo 6, I2 deve entrare in F al ciclo 5. Il prelievo slitta dal ciclo 2 al 5, con tre cicli di attesa.',
+      'I4 usa a sua volta un registro scritto da I2. Dopo il prelievo di I2 al ciclo 5 entra I3 al ciclo 6. Per I4 il primo prelievo sicuro cade al ciclo 9, due cicli dopo il 7. Dal ciclo 10 in poi il prelievo riprende senza altre attese.',
+      { fig: 'scena', w: 720, h: 150, titolo: 'I cicli visti dall’uscita', nota: 'Le uscite utili avvengono al ciclo 5, ai cicli 9 e 10 e dal 13 al 21. Le cinque caselle di attesa sono ai cicli 6, 7, 8, 11 e 12.', els: SL.unita354.striscia('g', SL.unita354.traccia({ n: 12, l: 1, s: 1 }), 4, { x: 20, y: 8, w: 680, h: 34 }).concat([
+        SL.el.box('ga', 20, 62, 160, 60, 'riempimento', '4', 'att', { cls: 'stretta' }), SL.el.box('gb', 194, 62, 160, 60, 'uscite utili', '12', 'on', { cls: 'stretta' }),
+        SL.el.box('gc', 368, 62, 160, 60, 'penalità', '3 + 2', 'err', { cls: 'stretta' }), SL.el.box('gd', 542, 62, 158, 60, 'CPI', '1,75', '', { cls: 'stretta' })]) },
+      'Due dipendenze possono condividere un’attesa. Se I5 usa il risultato di I3, che entra al ciclo 6, il primo ingresso sicuro per I5 cade al ciclo 10. È già il suo turno, subito dopo I4. Il nuovo vincolo lascia il totale a 21 cicli. Perciò, a parità di numero di dipendenze, conta anche quali istruzioni sono coinvolte.',
+      'Per N istruzioni utili e P cicli aggiuntivi, il costo medio vale 1 + 4 / N + P / N. Il termine 4 / N è la [[quota di riempimento]]. Raddoppiando N la quota si dimezza. Anche P / N si dimezza se P resta fisso. Se invece raddoppiano sia N sia P, il contributo delle attese resta uguale.',
+      'Nell’esempio della dispensa, 100 istruzioni con 15 cicli di attesa richiedono 119 cicli partendo da una pipeline vuota. Includendo il riempimento si ottiene 119 / 100 = 1,19. Escludendolo si ottiene 115 / 100 = 1,15. Un confronto richiede la stessa convenzione per entrambe le misure.'
     ]
   },
   esperimento: {
     faremo: [
-      'L’esperimento misura un tratto di programma come un contatore di cicli. I controlli fissano il numero di istruzioni e il numero di dipendenze, fra istruzioni adiacenti e a distanza due.',
-      'Una striscia di caselle, una per ciclo, si riempie una parte alla volta: dapprima il riempimento, poi le uscite, poi le penalità. Al termine i cicli sono divisi per le istruzioni. Dopo il caso proposto, è istruttivo raddoppiare le istruzioni lasciando invariate le penalità e osservare la variazione del CPI.'
+      'I comandi fissano il numero di istruzioni utili e le dipendenze fra registri. La previsione elenca le coppie nell’ordine di scrittura e lettura. Il calcolo parte dal primo ciclo in cui ciascun valore si può leggere.',
+      'Si provino sei istruzioni con due dipendenze fra vicine e due a distanza due. Per l’ultimo vincolo si confronti il primo prelievo sicuro con il turno già assegnato all’ultima istruzione.'
     ],
     vedrai: [
-      ['clock', 'La striscia dei cicli', 'In alto: una casella per ogni ciclo di clock, raggruppate per tipo.'],
-      ['stallo', 'Le quattro parti', 'Al centro: riempimento, uscite e i ritardi dovuti ai due tipi di dipendenza.'],
-      ['bilancio', 'La misura', 'In basso: i cicli totali, il CPI e la quota di riempimento.']
+      ['clock', 'Le uscite in ordine', 'Le caselle rappresentano i cicli di clock. La prima uscita utile cade al ciclo 5.'],
+      ['stallo', 'Le attese', 'I riquadri separano i cicli iniziali, le uscite utili e i ritardi effettivi per i due gruppi di dipendenze.'],
+      ['bilancio', 'La misura', 'Il totale dei cicli permette di ricavare il CPI per istruzione utile e la quota di riempimento.']
     ]
   },
   lab: {
@@ -60,60 +90,79 @@ SL.registra('3.5.4', {
     scena: { w: 860, h: 292 },
     atti: ['Il tratto', 'Il flusso ideale', 'Le penalità', 'La misura'],
     controlli: [
-      { id: 'n', tipo: 'scelta', eti: 'Istruzioni', opzioni: [[6, '6'], [12, '12'], [24, '24'], [48, '48']], valore: 12 },
+      { id: 'n', tipo: 'scelta', eti: 'Istruzioni utili', opzioni: [[6, '6'], [12, '12'], [24, '24'], [48, '48']], valore: 12 },
       { id: 'l', tipo: 'scelta', eti: 'Dipendenze fra istruzioni adiacenti', opzioni: [[0, 'nessuna'], [1, '1'], [2, '2']], valore: 1 },
       { id: 's', tipo: 'scelta', eti: 'Dipendenze a distanza due', opzioni: [[0, 'nessuna'], [1, '1'], [2, '2']], valore: 1 }
     ],
-    nota: 'I passi sono sempre otto. La pipeline ha cinque stadi e parte vuota. Una dipendenza fra istruzioni adiacenti costa tre cicli, una a distanza due ne costa due. I valori con la virgola sono arrotondati al millesimo.',
+    nota: 'Ogni lettura in D deve seguire la scrittura in W. Tra i due prelievi occorrono almeno quattro cicli. Si rinvia il prelievo solo quanto serve. Le medie sono espresse al millesimo.',
     previsione: {
-      domanda: (p) => 'Un tratto di ' + p.n + ' istruzioni entra in una pipeline vuota di cinque stadi. ' + SL.unita354.frase(p) + ' Quanti cicli di clock trascorrono prima che l’ultima istruzione esca?',
-      opzioni: (p) => Array.from(new Set([p.n + 4 + 3 * p.l + 2 * p.s, p.n + 3 * p.l + 2 * p.s, p.n + 4 + p.l + p.s, 5 * p.n])).sort((a, b) => a - b).map((v) => [v, v + ' cicli'])
+      domanda: p => 'Una pipeline vuota di cinque stadi esegue ' + p.n + ' istruzioni utili. ' + SL.unita354.frase(SL.unita354.traccia(p)) + ' I1 entra al ciclo 1. Ogni istruzione entra appena possibile, almeno un ciclo dopo la precedente e almeno quattro cicli dopo chi produce il dato. In quale ciclo esce l’ultima?',
+      opzioni: p => Array.from(new Set([SL.unita354.traccia(p).C, p.n + 4 + 3 * p.l + 2 * p.s, p.n + 3 * p.l + 2 * p.s, p.n + 4 + p.l + p.s, 5 * p.n])).sort((a, b) => a - b).map(v => [v, 'Ciclo ' + v])
     },
-    confronto: (pred, esito, p) => 'La previsione indicava ' + pred + ' cicli. Il tratto ne occupa ' + esito + '. ' + (pred === esito ? 'La previsione coincide con l’esito.' : pred === p.n + 3 * p.l + 2 * p.s ? 'Mancano i 4 cicli di riempimento, durante i quali nessuna istruzione raggiunge l’ultimo stadio.' : pred === 5 * p.n ? 'Il prodotto vale per una CPU che esegue un’istruzione alla volta. Nella pipeline le istruzioni si sovrappongono.' : 'Una dipendenza fra istruzioni adiacenti costa tre cicli, e una a distanza due ne costa due.'),
+    confronto: (pred, esito, p) => {
+      const t = SL.unita354.traccia(p);
+      return (pred === esito ? 'Previsione corretta. ' : 'La previsione indicava il ciclo ' + pred + '. ') + 'I' + p.n + ' entra al ciclo ' + t.F[p.n] + ' e termina al ciclo ' + esito + '. ' +
+        (t.b < 2 * p.s ? 'L’attesa di I5 copre anche il vincolo fra I4 e I6.' : t.d + t.b ? 'Ai ' + (p.n + 4) + ' cicli ideali si aggiungono ' + (t.d + t.b) + ' cicli di attesa.' : 'La sequenza procede senza attese.');
+    },
     costruisci(p) {
-      const el = SL.el, U = SL.unita354, passi = [], N = p.n, d = 3 * p.l, b = 2 * p.s, C = N + 4 + d + b, D3 = U.D3;
+      const el = SL.el, U = SL.unita354, passi = [], N = p.n, t = U.traccia(p);
+      const { d, b, C } = t, { D3, rapporto } = U;
       const parziale = [null, 4, N + 4, N + 4 + d, C, C, C, C];
       const quadro = (f) => {
-        const els = [el.nota('t0', 20, 0, 'CICLI DI CLOCK', 'mono'), el.nota('t1', 20, 62, 'ciclo 1', 'mono')];
-        if (f >= 4) els.push(el.nota('t2', 840 - ('ciclo ' + C).length * 8.4, 62, 'ciclo ' + C, 'mono'));
-        U.striscia('s', N, d, b, f, { x: 20, y: 22, w: 820, h: 32 }).forEach((e) => els.push(e));
+        const els = [el.nota('t0', 20, 0, 'CICLI E USCITE UTILI', 'mono'), el.nota('t1', 20, 62, 'ciclo 1', 'mono')];
+        if (f >= 4) els.push(el.nota('t2', 826 - ('ciclo ' + C).length * 8.4, 62, 'ciclo ' + C, 'mono'));
+        U.striscia('s', t, f, { x: 20, y: 22, w: 820, h: 32 }).forEach((e) => els.push(e));
         els.push(el.box('p1', 20, 92, 196, 76, 'riempimento', f >= 1 ? '4' : '·', f === 1 ? 'att' : f > 1 ? 'on' : '', { cls: 'stretta' }),
-          el.box('p2', 228, 92, 196, 76, 'uscite', f >= 2 ? String(N) : '·', f === 2 ? 'att' : f > 2 ? 'on' : '', { cls: 'stretta' }),
-          el.box('p3', 436, 92, 196, 76, 'dipendenze adiacenti', f >= 3 ? (p.l ? p.l + ' × 3 = ' + d : '0') : '·', f === 3 ? (d ? 'err' : 'att') : f > 3 ? 'on' : '', { cls: 'stretta' }),
-          el.box('p4', 644, 92, 196, 76, 'dipendenze a distanza due', f >= 4 ? (p.s ? p.s + ' × 2 = ' + b : '0') : '·', f === 4 ? (b ? 'err' : 'att') : f > 4 ? 'on' : '', { cls: 'stretta' }),
+          el.box('p2', 228, 92, 196, 76, 'uscite utili', f >= 2 ? String(N) : '·', f === 2 ? 'att' : f > 2 ? 'on' : '', { cls: 'stretta' }),
+          el.box('p3', 436, 92, 196, 76, 'fra vicine', f >= 3 ? (p.l ? p.l + ' × 3 = ' + d : '0') : '·', f === 3 ? (d ? 'err' : 'att') : f > 3 ? 'on' : '', { cls: 'stretta' }),
+          el.box('p4', 644, 92, 196, 76, 'a distanza due', f >= 4 ? (p.s < 2 ? String(b) : t.attese.slice(p.l).join(' + ') + ' = ' + b) : '·', f === 4 ? (b ? 'err' : 'att') : f > 4 ? 'on' : '', { cls: 'stretta' }),
           el.box('r1', 20, 190, 264, 90, 'cicli totali', f >= 5 ? String(C) : '·', f === 5 ? 'att' : f > 5 ? 'on' : '', { cls: 'stretta' }),
-          el.box('r2', 298, 190, 264, 90, 'CPI', f >= 6 ? C + ' / ' + N + ' = ' + D3(C / N) : '·', f === 6 ? 'att' : f > 6 ? 'on' : '', { cls: 'stretta' }),
-          el.box('r3', 576, 190, 264, 90, 'quota di riempimento', f >= 7 ? '4 / ' + N + ' = ' + D3(4 / N) : '·', f === 7 ? 'att' : '', { cls: 'stretta' }));
+          el.box('r2', 298, 190, 264, 90, 'CPI', f >= 6 ? rapporto(C, N) : '·', f === 6 ? 'att' : f > 6 ? 'on' : '', { cls: 'stretta' }),
+          el.box('r3', 576, 190, 264, 90, 'quota di riempimento', f >= 7 ? rapporto(4, N) : '·', f === 7 ? 'att' : '', { cls: 'stretta' }));
         return els;
       };
-      const hud = (f) => [['Istruzioni', String(N), 'a'], ['Cicli contati', parziale[f] == null ? '·' : String(parziale[f])], ['CPI', f >= 6 ? D3(C / N) : '·', 'c']];
+      const hud = (f) => [['Istruzioni utili', String(N), 'a'], ['Cicli contati', parziale[f] == null ? '·' : String(parziale[f])], ['CPI', f >= 6 ? D3(C / N) : '·', 'c']];
       const P = (f, atto, titolo, testo, extra) => passi.push(Object.assign({ atto, titolo, testo, hud: hud(f), els: quadro(f) }, extra));
 
-      P(0, 0, 'Il tratto', N + ' istruzioni entrano, una per ciclo, in una pipeline di cinque stadi inizialmente vuota. ' + U.frase(p) + ' Ogni casella della striscia è un ciclo di clock. Le caselle sono raggruppate per tipo, per agevolarne il conteggio: nel programma reale i ritardi sono distribuiti lungo il percorso.',
-        { chiedi: { d: 'La prima istruzione entra nello stadio F al ciclo 1. In quale ciclo attraversa l’ultimo stadio, W?', o: ['Ciclo 1', 'Ciclo 4', 'Ciclo 5'], g: 2, no: 'Gli stadi sono cinque, e l’istruzione ne percorre uno per ciclo: F al ciclo 1, W al ciclo 5.' } });
-      P(1, 1, 'Il riempimento', 'Nei primi 4 cicli la prima istruzione percorre gli stadi F, D, E e M, e le altre la seguono. Nessuna ha ancora raggiunto l’ultimo stadio: il contatore dei cicli vale 4, quello delle istruzioni completate vale 0.', { calc: 'cicli: 4 · istruzioni completate: 0' });
-      P(2, 1, 'Un’uscita per ciclo', 'Dal ciclo 5 in poi il flusso ideale completa un’istruzione per ciclo. Per ' + N + ' istruzioni occorrono ' + N + ' cicli, che si sommano ai 4 del riempimento. Senza dipendenze il tratto terminerebbe al ciclo ' + (N + 4) + '.', { calc: '4 + ' + N + ' = ' + (N + 4) });
-      P(3, 2, 'Le dipendenze fra istruzioni adiacenti', p.l ? 'Nel tratto ' + (p.l === 1 ? 'un’istruzione impiega' : p.l + ' istruzioni impiegano') + ' il risultato dell’istruzione immediatamente precedente. Ognuna va ritardata di tre cicli, nei quali l’ultimo stadio resta privo di istruzioni utili: ' + d + ' cicli senza uscite utili.' : 'In questo tratto nessuna istruzione impiega il risultato della precedente. Questi ritardi costano 0 cicli, e il conteggio resta a ' + (N + 4) + '.', { calc: p.l ? p.l + ' × 3 = ' + d + ' cicli' : 'nessun ritardo' });
-      P(4, 2, 'Le dipendenze a distanza due', p.s ? (p.s === 1 ? 'Un’istruzione impiega' : p.s + ' istruzioni impiegano') + ' il risultato di quella che le precede di due posizioni. L’istruzione intermedia copre uno dei cicli necessari, e ne restano due di ritardo per ciascuna. Sono ' + b + ' cicli senza uscite utili.' : 'In questo tratto nessuna istruzione impiega il risultato di quella che la precede di due posizioni. Questi ritardi costano 0 cicli.', { calc: p.s ? p.s + ' × 2 = ' + b + ' cicli' : 'nessun ritardo', chiedi: { d: 'Quale divisione fornisce il CPI del tratto?', o: ['Istruzioni diviso cicli', 'Cicli diviso istruzioni'], g: 1, no: 'CPI significa cicli per istruzione: i cicli sono il dividendo, le istruzioni il divisore.' } });
-      P(5, 3, 'I cicli totali', 'La somma delle quattro parti dà la durata del tratto: 4 cicli di riempimento, ' + N + ' con un’uscita, ' + d + ' per le dipendenze adiacenti e ' + b + ' per quelle a distanza due. L’ultima istruzione esce al ciclo ' + C + '.', { calc: '4 + ' + N + ' + ' + d + ' + ' + b + ' = ' + C, esito: [C + ' cicli', ''] });
-      P(6, 3, 'Il CPI', 'Il CPI è il rapporto fra i cicli trascorsi e le istruzioni completate: ' + C + ' / ' + N + ' = ' + D3(C / N) + '. In media ogni istruzione di questo tratto ha richiesto ' + D3(C / N) + ' cicli, a fronte del valore 1 del flusso ideale a regime.', { calc: 'CPI = ' + C + ' / ' + N + ' = ' + D3(C / N), esito: ['CPI ' + D3(C / N), ''] });
-      P(7, 3, 'L’incidenza del riempimento', 'Il riempimento contribuisce al CPI con 4 / ' + N + ' = ' + D3(4 / N) + ' cicli per istruzione. ' + (d + b === 0 ? 'In questo tratto le penalità sono assenti, e il CPI supera 1 soltanto per il riempimento.' : 'Le penalità contribuiscono con ' + (d + b) + ' / ' + N + ' = ' + D3((d + b) / N) + '. In questo tratto il riempimento incide ' + (4 > d + b ? 'più delle' : 4 === d + b ? 'quanto le' : 'meno delle') + ' penalità.') + ' In un programma reale le dipendenze aumentano insieme alle istruzioni: la quota delle penalità permane, mentre quella del riempimento si riduce fino a divenire trascurabile.', { calc: 'riempimento: 4 / ' + N + ' = ' + D3(4 / N), esito: [C + ' cicli · CPI ' + D3(C / N), ''] });
+      const dettaglio = (inizio, fine) => t.legami.slice(inizio, fine).map(([a, z], j) => {
+        const primo = t.F[z - 1] + 1, limite = t.F[a] + 4, extra = t.attese[inizio + j];
+        return 'I' + a + ' scrive il registro alla fine del ciclo ' + limite + '. ' +
+          (extra ? 'Per leggerlo in D al ciclo ' + (limite + 1) + ', il prelievo di I' + z + ' slitta dal ciclo ' + primo + ' al ' + t.F[z] + '.'
+            : 'Il prelievo di I' + z + ' cade già al ciclo ' + primo + '. La lettura al ciclo ' + (primo + 1) + ' rispetta il vincolo.');
+      }).join(' ');
+      const senzaUscite = t.uscite.flatMap((tipo, j) => tipo > 2 ? [j + 1] : []);
+      P(0, 0, 'Il programma', 'La pipeline parte vuota e completa ' + N + ' istruzioni utili. ' + U.frase(t) + ' Ogni casella rappresenta un ciclo. I passi ricostruiscono il conteggio per gruppi, mantenendo le caselle in ordine cronologico.',
+        { chiedi: { d: 'I1 entra in F al ciclo 1. In quale ciclo attraversa W?', o: ['Ciclo 1', 'Ciclo 4', 'Ciclo 5'], g: 2, no: 'I1 percorre F, D, E e M prima di attraversare W.' } });
+      P(1, 1, 'Il riempimento', 'I1 attraversa F, D, E e M nei primi quattro cicli. Nessuna istruzione ha ancora raggiunto W.', { calc: '4 cicli · 0 uscite' });
+      P(2, 1, 'I cicli con un’uscita utile', 'Ogni istruzione utile occupa W per un ciclo. La prima esce al ciclo 5. Contando i quattro cicli iniziali e le ' + N + ' uscite si ottengono ' + (N + 4) + ' cicli prima di aggiungere le attese.', { calc: '4 + ' + N + ' = ' + (N + 4) });
+      P(3, 2, 'Istruzioni adiacenti', p.l ? dettaglio(0, p.l) : 'Fra istruzioni consecutive non occorre attendere la scrittura di un registro. Il totale parziale resta di ' + (N + 4) + ' cicli.',
+        { calc: p.l + ' × 3 = ' + d + ' cicli' });
+      P(4, 2, 'Istruzioni a distanza due', p.s ? dettaglio(p.l) : 'Nessuna istruzione richiede un valore prodotto due posizioni prima. Questa voce aggiunge zero cicli.',
+        { calc: p.s ? 'cicli aggiunti a distanza due · ' + t.attese.slice(p.l).join(' + ') : 'nessun ciclo aggiunto',
+          chiedi: { d: 'Quale rapporto fornisce il CPI per istruzione utile?', o: ['Istruzioni utili diviso cicli', 'Cicli diviso istruzioni utili'], g: 1, no: 'Si distribuiscono tutti i cicli trascorsi fra le istruzioni utili completate.' } });
+      P(5, 3, 'I cicli totali', (senzaUscite.length ? 'Dopo il riempimento mancano uscite utili nei cicli ' + senzaUscite.join(', ') + '.' : 'Dal ciclo 5 si ha un’uscita utile a ogni ciclo.') +
+        ' I' + N + ' entra al ciclo ' + t.F[N] + ' e termina al ciclo ' + C + '.', { calc: '4 + ' + N + ' + ' + d + ' + ' + b + ' = ' + C, esito: [C + ' cicli', ''] });
+      P(6, 3, 'Il CPI', 'Il programma completa ' + N + ' istruzioni utili in ' + C + ' cicli. Il costo medio è di ' + D3(C / N) + ' cicli per istruzione utile. Ogni istruzione attraversa comunque cinque stadi.',
+        { calc: 'CPI = ' + rapporto(C, N), esito: ['CPI ' + D3(C / N), ''] });
+      P(7, 3, 'L’incidenza del riempimento', 'La quota di riempimento vale ' + D3(4 / N) + ' cicli per istruzione utile. ' +
+        (d + b === 0 ? 'Il resto del tempo è interamente occupato dalle uscite utili.' : 'Le attese incidono per ' + D3((d + b) / N) + ' cicli per istruzione utile. Il riempimento pesa ' + (4 > d + b ? 'più delle' : 4 === d + b ? 'quanto le' : 'meno delle') + ' attese.') +
+        ' Raddoppiando il numero di istruzioni utili si dimezza la quota di riempimento.', { calc: 'quota di riempimento · ' + rapporto(4, N), esito: [C + ' cicli · CPI ' + D3(C / N), ''] });
       return { passi, esito: C };
     }
   },
   bilancio: {
     regola: [
-      'In una pipeline di cinque stadi che parte vuota, un tratto di N istruzioni occupa N + 4 cicli più le penalità, cioè i cicli di ritardo imposti dalle dipendenze: nella CPU con pipeline del capitolo 3.6, tre per una dipendenza fra istruzioni adiacenti e due per una a distanza due.',
-      'Il CPI è il rapporto fra i cicli e le istruzioni completate. La quota di riempimento, 4 / N, è rilevante nei tratti brevi e trascurabile in quelli lunghi. Le penalità crescono con il programma e permangono.'
+      'La pipeline a cinque stadi parte vuota. Per N istruzioni utili e P cicli di attesa effettivi il totale è N + 4 + P. Ogni lettura in D deve avvenire dopo la scrittura in W del registro richiesto.',
+      'Il CPI per istruzione utile vale (N + 4 + P) / N. Il contributo del riempimento è 4 / N. Quello delle attese è P / N e dipende dal programma.'
     ],
     errori: [
       ['Trascurare il riempimento.', 'I primi 4 cicli non completano alcuna istruzione, e fanno parte della durata del tratto.'],
-      ['Contare le dipendenze in luogo dei cicli.', 'Una dipendenza fra istruzioni adiacenti costa tre cicli. Nel conteggio entrano i cicli perduti.'],
-      ['Attendersi un CPI intero.', 'Il CPI è una media sul tratto misurato, e di norma ha una parte decimale.']
+      ['Sommare i ritardi calcolati per ogni coppia isolata.', 'Per ogni nuovo prelievo si sceglie il primo ciclo che rispetta insieme il turno e tutti i vincoli sui dati.'],
+      ['Attendersi un CPI intero.', 'Il CPI è una media sul tratto misurato, e può avere una parte decimale.']
     ],
     saFare: ['Contare i cicli di un tratto con riempimento e penalità.', 'Calcolare il CPI dai due conteggi.', 'Distinguere la quota di riempimento dall’incidenza delle penalità.'],
     esercizi: [
-      { d: 'Un tratto di 20 istruzioni entra in una pipeline vuota di cinque stadi. Un’istruzione impiega il risultato della precedente, con tre cicli di ritardo, e un’altra il risultato di quella che la precede di due posizioni, con due cicli di ritardo. Quanti cicli occupa il tratto?', segnaposto: 'Un numero', giuste: ['29', 'ventinove'],
+      { d: 'Una pipeline di cinque stadi parte vuota ed esegue 20 istruzioni utili. Una dipendenza fra istruzioni vicine aggiunge tre cicli. Una dipendenza a distanza due aggiunge altri due cicli. Quanti cicli occorrono in tutto?', segnaposto: 'Un numero', giuste: ['29', 'ventinove'],
         ok: 'Riempimento 4, uscite 20, ritardi 3 + 2: complessivamente 29 cicli.',
         diagnosi: [
           { se: ['25', 'venticinque'], msg: 'Mancano i 4 cicli di riempimento, durante i quali nessuna istruzione esce.' },
@@ -121,22 +170,22 @@ SL.registra('3.5.4', {
           { se: ['24', 'ventiquattro'], msg: 'Questo è il flusso ideale. Vanno aggiunti i cinque cicli di ritardo.' },
           { se: ['30', 'trenta'], msg: 'Il riempimento dura 4 cicli: al quinto la prima istruzione attraversa già l’ultimo stadio.' }
         ],
-        altro: 'Il numero è diverso. Si sommino quattro parti: riempimento, uscite e i due ritardi.',
+        altro: 'Al tempo ideale di 20 + 4 cicli si aggiungono i due ritardi indicati.',
         indizi: ['Il flusso ideale occupa 20 + 4 cicli.', 'La dipendenza fra istruzioni adiacenti costa 3 cicli.', 'Quella a distanza due ne costa 2: 24 + 3 + 2.'],
         svolgimento: ['Flusso ideale: 20 + 4 = 24 cicli.', 'Dipendenza adiacente: 3 cicli.', 'Dipendenza a distanza due: 2 cicli.', 'Totale: 24 + 3 + 2 = 29 cicli.'] },
-      { d: 'Il medesimo tratto ha impiegato 29 cicli per completare 20 istruzioni. Quanto vale il suo CPI?', segnaposto: 'Un numero con la virgola', giuste: ['1.45', '1.450'],
+      { d: 'Un programma completa 20 istruzioni utili in 29 cicli, comprese le attese. Qual è il CPI per istruzione utile?', segnaposto: 'Un numero con la virgola', giuste: ['1.45', '1.450'],
         ok: '29 / 20 = 1,45 cicli per istruzione.',
         diagnosi: [
           { se: ['0.69', '0.690', '0.6897', '0.7'], msg: 'La divisione è invertita. I cicli vanno divisi per le istruzioni.' },
           { se: ['1.2', '1.20', '1.200'], msg: 'Questo valore tiene conto del solo riempimento. I cicli misurati sono 29.' },
           { se: ['1', '1.0'], msg: 'Il valore 1 è quello del flusso ideale a regime. In questo caso i cicli sono 29 per 20 istruzioni.' }
         ],
-        altro: 'Il valore è diverso. Si dividano i cicli per le istruzioni completate.',
+        altro: 'Il costo medio si ottiene dividendo il tempo in cicli per le 20 istruzioni utili.',
         indizi: ['CPI significa cicli per istruzione.', 'I cicli sono 29, le istruzioni 20.', '29 / 20.'],
         svolgimento: ['Cicli: 29.', 'Istruzioni completate: 20.', 'CPI = 29 / 20 = 1,45.'] },
-      { d: 'Due tratti di programma perdono entrambi 2 cicli per le penalità. Il primo contiene 10 istruzioni, il secondo 100. Quale ha il CPI minore?', guida: 'Si scelga la risposta.', o: [
+      { d: 'Una pipeline vuota di cinque stadi esegue 10 istruzioni utili in una prova e 100 in un’altra. Riparte vuota ogni volta e in ciascuna prova perde 2 cicli in attese. Quale tratto ha il CPI per istruzione utile minore?', guida: 'Si scelga la risposta.', o: [
         { t: 'Il secondo, poiché riempimento e penalità si distribuiscono su più istruzioni', ok: true, fb: 'Il primo impiega 16 cicli per 10 istruzioni, CPI 1,6. Il secondo ne impiega 106 per 100, CPI 1,06.' },
-        { t: 'Il primo, poiché ha meno istruzioni da eseguire', fb: 'Il primo ha durata minore, e tuttavia il CPI è una media: i suoi 6 cicli aggiuntivi si distribuiscono su sole 10 istruzioni.' },
+        { t: 'Il primo, poiché ha meno istruzioni da eseguire', fb: 'Il tratto più breve termina prima. I suoi 6 cicli aggiuntivi si distribuiscono su sole 10 istruzioni.' },
         { t: 'Sono uguali, poiché le penalità sono le medesime', fb: 'I cicli aggiuntivi sono i medesimi, 6. Divisi per 10 incidono per 0,6, divisi per 100 per 0,06.' }] }
     ],
     sfida: ['cslez3_5_04_random_assembly', 'Conteggio e sovrapposizione degli stalli']

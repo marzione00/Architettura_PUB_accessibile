@@ -1,67 +1,69 @@
 'use strict';
 SL.registra('3.5.1', {
   titolo: 'Sovrapposizione, throughput e latenza',
-  obiettivo: 'Obiettivo: distinguere la latenza di un’istruzione dal throughput, cioè dal numero di istruzioni che una pipeline completa nell’unità di tempo, e calcolare in quale ciclo esce l’ultima istruzione di un flusso.',
+  obiettivo: 'Obiettivo: calcolare la latenza, il ritmo delle uscite e il tempo necessario a completare una sequenza di istruzioni.',
   concetti: [['pipeline', 'Più istruzioni in esecuzione contemporanea'], ['clock', 'Latenza e throughput'], ['bilancio', 'Il numero complessivo di cicli']],
   filigrana: ['pipeline', 'clock', 'bilancio'],
   richiami: {
     carte: [
-      { sim: 'clock', da: 'Dall’unità 3.4.5', t: 'Un’istruzione alla volta', d: 'Nella CPU multiciclo, mentre un’istruzione è al terzo passo i circuiti dei primi due restano inattivi.' },
-      { sim: 'register', da: 'Dall’unità 3.2.4', t: 'Registri e logica', d: 'A ogni fronte un registro presenta una parola alla logica che lo segue, e cattura quella preparata dalla logica che lo precede.' },
-      { sim: 'bilancio', da: 'Dall’unità 2.1.4', t: 'Cicli e tempo', d: 'Il tempo di esecuzione è il numero di cicli moltiplicato per il periodo.' }
+      { sim: 'clock', da: 'Dall’unità 3.4.5', t: 'Un’istruzione alla volta', d: 'Nel modello multiciclo studiato, la CPU conclude tutti i passi di un’istruzione prima di iniziare la successiva. Può usare lo stesso circuito in più passi.' },
+      { sim: 'register', da: 'Dall’unità 3.2.4', t: 'Registri e logica', d: 'Al fronte attivo il registro abilitato acquisisce la parola in ingresso. Dopo il ritardo di uscita la nuova parola è disponibile alla logica successiva.' },
+      { sim: 'bilancio', da: 'Dall’unità 2.1.4', t: 'Cicli e tempo', d: 'A periodo costante il tempo di esecuzione è il numero di cicli moltiplicato per il periodo.' }
     ],
-    domanda: { d: 'Prima di proseguire: una macchina multiciclo esegue ogni istruzione in 5 cicli, una alla volta. Quanti cicli occorrono per 7 istruzioni?', o: [
-      { t: '35', ok: true, fb: 'Ogni istruzione attende il completamento della precedente: 7 × 5.' },
-      { t: '11', fb: 'Undici cicli sarebbero sufficienti se le istruzioni potessero sovrapporsi. In questo caso ne è eseguita una alla volta.' },
-      { t: '7', fb: 'Sette cicli sarebbero sufficienti con un ciclo per istruzione. In questo caso ogni istruzione ne impiega 5.' }
+    domanda: { d: 'Una CPU esegue un’istruzione alla volta e impiega 5 cicli per ciascuna. Quanti cicli richiedono 7 istruzioni?', o: [
+      { t: '35', ok: true, fb: 'Le sette istruzioni occupano sette intervalli consecutivi di cinque cicli. Il totale è 7 × 5 = 35.' },
+      { t: '11', fb: 'Per finire in 11 cicli, dopo la prima uscita al ciclo 5 occorrerebbe un’uscita a ogni ciclo. Qui la seconda istruzione inizia solo al ciclo 6.' },
+      { t: '7', fb: 'Sette è il numero di istruzioni. Ciascuna occupa cinque cicli.' }
     ] }
   },
   idea: {
     titolo: 'Istruzioni sovrapposte nel tempo',
     termini: ['pipeline', 'stadio', 'latenza', 'throughput'],
     testo: [
-      'Nella CPU multiciclo la seconda istruzione attende che la prima abbia finito tutti i passi. In una [[pipeline]] può iniziare prima. Nel secondo ciclo, per esempio, la prima istruzione passa alla decodifica mentre la CPU preleva la seconda.',
-      'Ciascun passo è uno [[stadio]]. I registri fra due stadi consecutivi trasmettono i risultati al fronte attivo del clock. Se entra un’istruzione indipendente a ogni ciclo e il flusso prosegue senza arresti, la pipeline si riempie. A quel punto ogni stadio ospita un’istruzione diversa.',
-      { fig: 'scena', w: 720, h: 150, titolo: 'Tre istruzioni in una pipeline di cinque stadi', nota: 'Le colonne sono i cicli. In ogni casella, lo stadio in cui l’istruzione si trova.', els:
-        SL.pipe.diagramma('g', [{ n: 'I1', da: 1, s: ['1', '2', '3', '4', '5'] }, { n: 'I2', da: 2, s: ['1', '2', '3', '4', '5'] }, { n: 'I3', da: 3, s: ['1', '2', '3', '4', '5'] }], { x: 110, y: 6, passo: 84, cicli: 7, py: 38, h: 30 }) },
-      'Nella figura la prima istruzione entra al ciclo 1 ed esce alla fine del ciclo 5. Il tempo che impiega ad attraversare la pipeline è la [[latenza]]. Con k stadi di durata T, in assenza di arresti, vale k × T.',
-      'Il [[throughput]] misura quante istruzioni si completano nell’unità di tempo. Nella figura le tre istruzioni terminano alla fine dei cicli 5, 6 e 7. Ciascuna richiede cinque cicli, ma le uscite distano un solo ciclo. Per un flusso continuo di istruzioni indipendenti, a regime si completa un’istruzione ogni T.',
-      'Quando N istruzioni entrano una per ciclo in una pipeline vuota, la prima esce alla fine del ciclo k, e l’ultima N − 1 cicli più tardi. Occorrono complessivamente k + N − 1 cicli. I primi k − 1, durante i quali nessuna istruzione esce, costituiscono il riempimento.'
+      'Nel primo ciclo la CPU preleva I1. Nel secondo, mentre decodifica I1, può già prelevare I2 se i due circuiti lavorano in parallelo. Questa sovrapposizione è alla base della [[pipeline]].',
+      'Il prelievo e la decodifica occupano ciascuno uno [[stadio]]. Al fronte di clock i registri fra gli stadi acquisiscono i risultati parziali e i segnali di controllo. Così, mentre il primo stadio lavora su I2, il secondo dispone ancora dei dati di I1.',
+      { fig: 'scena', w: 720, h: 150, titolo: 'Tre istruzioni in una pipeline di cinque stadi', nota: 'I numeri in alto indicano i cicli. Al ciclo 3 le istruzioni I1, I2 e I3 occupano rispettivamente gli stadi 3, 2 e 1. Gli stadi 4 e 5 sono vuoti.', els:
+        [SL.el.nota('asse', 10, 6, 'CICLO', 'mono'), ...SL.pipe.diagramma('g', [{ n: 'I1', da: 1, s: ['1', '2', '3', '4', '5'] }, { n: 'I2', da: 2, s: ['1', '2', '3', '4', '5'] }, { n: 'I3', da: 3, s: ['1', '2', '3', '4', '5'] }], { x: 110, y: 6, passo: 84, cicli: 7, py: 38, h: 30 })] },
+      'La [[latenza]] di I1 si misura dall’inizio del ciclo 1 alla fine del ciclo 5. Con un periodo T di 40 ps vale 5 × 40 = 200 ps. Anche I2 impiega 200 ps, dall’inizio del ciclo 2 alla fine del ciclo 6.',
+      'Il [[throughput]] si calcola dividendo le istruzioni completate per il tempo trascorso. Nella figura le tre uscite avvengono a 200, 240 e 280 ps. La media sull’intera sequenza è di 3 istruzioni in 280 ps, circa 10,71 miliardi di istruzioni al secondo (GIPS). Se il flusso continua senza interruzioni, a regime esce un’istruzione ogni 40 ps, ossia 25 GIPS.',
+      'In una pipeline vuota entrano N istruzioni in cicli consecutivi. Ognuna avanza di uno stadio per ciclo. Con k stadi la latenza è k × T. I primi k − 1 cicli trascorrono senza uscite. La prima istruzione termina al ciclo k e le altre N − 1 nei cicli successivi. In tutto occorrono N + k − 1 cicli per N ≥ 1.',
+      'Il periodo minimo dipende dallo stadio più lento. Nell’esempio della dispensa, i registri richiedono complessivamente 20 ps per uscita e setup a ogni passaggio. Con 300 ps di logica combinatoria in un solo stadio occorrono 320 ps per risultato. Dividendo il lavoro in tre stadi da 100 ps ciascuno, il periodo scende a 120 ps. Un’istruzione impiega 360 ps e a regime esce un risultato ogni 120 ps.',
+      'Se gli stessi 300 ps si distribuiscono in 50, 150 e 100 ps, tutti gli stadi devono rispettare il periodo di 150 + 20 = 170 ps. La latenza sale a 510 ps. Con sei stadi da 50 ps il periodo scende a 70 ps e la latenza vale 420 ps. Accorciare gli stadi aumenta il peso relativo dei 20 ps richiesti dai registri.'
     ]
   },
   esperimento: {
     faremo: [
-      'In una pipeline vuota entrano alcune istruzioni indipendenti, una per ciclo. I controlli fissano il numero di stadi, il numero di istruzioni e il periodo.',
-      'Il diagramma è seguito ciclo per ciclo, con una sosta alla prima uscita, alla seconda e all’ultima. Dopo il caso proposto, è istruttivo esaminare una sola istruzione: la latenza resterà invariata.'
+      'I comandi permettono di variare separatamente il periodo, il numero di stadi e la lunghezza della sequenza. Il diagramma mostra il percorso delle istruzioni a partire dalla pipeline vuota.',
+      'Con tre istruzioni e cinque stadi, si confrontino il primo ciclo in cui manca un nuovo ingresso e quello della prima uscita. Si ripeta poi la misura con una sola istruzione, a parità di periodo e di stadi.'
     ],
     vedrai: [
-      ['pipeline', 'Il diagramma', 'Al centro: una riga per istruzione e una colonna per ciclo. In ogni casella, il numero dello stadio occupato.'],
-      ['clock', 'Il ciclo in corso', 'La colonna in evidenza.'],
-      ['bilancio', 'Le misure', 'In basso: la latenza, la prima uscita, l’ultima uscita e il tempo totale.']
+      ['pipeline', 'Il diagramma', 'Ogni riga segue un’istruzione. Il numero in una casella indica lo stadio che occupa in quel ciclo.'],
+      ['clock', 'Le uscite', 'Il contatore registra le istruzioni completate entro la fine del ciclo indicato.'],
+      ['bilancio', 'Le misure', 'I riquadri riportano la latenza, i cicli della prima e dell’ultima uscita e la durata della sequenza.']
     ]
   },
   lab: {
     titolo: 'Un flusso di istruzioni indipendenti',
     scena: { w: 860, h: 330 },
-    atti: ['Il primo ciclo', 'La prima uscita', 'A regime', 'L’ultima uscita', 'Latenza e throughput'],
+    atti: ['Prima delle uscite', 'La prima uscita', 'Le uscite successive', 'Il tempo complessivo'],
     controlli: [
       { id: 'k', tipo: 'scelta', eti: 'Stadi', opzioni: [[5, '5'], [3, '3']], valore: 5 },
-      { id: 'n', tipo: 'scelta', eti: 'Istruzioni', opzioni: [[1, '1'], [4, '4'], [7, '7']], valore: 7 },
-      { id: 't', tipo: 'scelta', eti: 'Periodo', opzioni: [[40, '40 ps'], [60, '60 ps']], valore: 40 }
+      { id: 'n', tipo: 'scelta', eti: 'Istruzioni', opzioni: [[1, '1'], [3, '3'], [4, '4'], [7, '7']], valore: 7 },
+      { id: 't', tipo: 'scelta', eti: 'Periodo', opzioni: [[40, '40 ps'], [60, '60 ps'], [120, '120 ps']], valore: 40 }
     ],
-    nota: 'I passi sono sempre cinque. Le istruzioni sono indipendenti, e nessuna deve attendere le altre.',
+    nota: 'Ogni passo corrisponde a un ciclo, salvo il riepilogo finale. Le caselle attenuate indicano i passaggi ancora da compiere. Le medie in GIPS sono arrotondate a due decimali quando occorre.',
     previsione: {
-      domanda: (p) => 'In una pipeline vuota di ' + p.k + ' stadi entrano ' + (p.n === 1 ? 'una sola istruzione' : p.n + ' istruzioni indipendenti, una per ciclo') + '. Alla fine di quale ciclo esce ' + (p.n === 1 ? 'dall’ultimo stadio?' : 'l’ultima?'),
+      domanda: (p) => 'La pipeline ha ' + p.k + ' stadi e parte vuota. ' + (p.n === 1 ? 'Nel ciclo 1 entra una sola istruzione.' : 'Dal ciclo 1 entrano ' + p.n + ' istruzioni, una per ciclo.') + ' Ogni istruzione avanza di uno stadio per ciclo. In quale ciclo si conclude la sequenza?',
       opzioni: (p) => Array.from(new Set([p.k + p.n - 1, p.k * p.n, p.k + p.n, p.n, p.k - 1])).filter((v) => v > 0).sort((a, b) => a - b).map((v) => [v, 'Ciclo ' + v])
     },
-    confronto: (pred, esito, p) => 'La previsione indicava il ciclo ' + pred + '. L’ultima istruzione esce alla fine del ciclo ' + esito + '. ' + (pred === esito ? 'La previsione coincide con l’esito.' : pred === p.k * p.n ? 'Il prodotto stadi per istruzioni vale per una CPU che ne esegue una alla volta. In questo caso le istruzioni si sovrappongono.' : 'La prima istruzione esce al ciclo ' + p.k + ', e ogni ciclo successivo ne esce un’altra: ' + p.k + ' + ' + p.n + ' − 1 = ' + esito + '.'),
+    confronto: (pred, esito, p) => 'Ciclo previsto ' + pred + '. ' + (pred === esito ? 'Previsione corretta. ' : '') + 'I' + p.n + ' entra al ciclo ' + p.n + ' e attraversa poi altri ' + (p.k - 1) + ' stadi. Esce alla fine del ciclo ' + esito + '.',
     costruisci(p) {
       const el = SL.el, passi = [], k = p.k, n = p.n, T = p.t, tot = k + n - 1;
       const righe = Array.from({ length: n }, (_, i) => ({ n: 'I' + (i + 1), da: i + 1, s: Array.from({ length: k }, (_, j) => String(j + 1)) }));
       const usciteA = (c) => Math.max(0, Math.min(n, c - k + 1));
       const quadro = (o) => {
         const c = o.c, els = [el.nota('t0', 20, 0, 'CICLO', 'mono')];
-        SL.pipe.diagramma('d', righe, { x: 150, y: 0, passo: 60, cicli: 11, py: 30, h: 24, fino: c, evid: c }).forEach((e) => els.push(e));
+        SL.pipe.diagramma('d', righe, { x: 150, y: 0, passo: 60, cicli: tot, py: 30, h: 24, fino: c, evid: c }).forEach((e) => els.push(e));
         els.push(el.box('b1', 20, 252, 196, 66, 'latenza', o.lat ? k + ' cicli · ' + k * T + ' ps' : '·', o.lat === 2 ? 'att' : o.lat ? 'on' : '', { cls: 'stretta' }),
           el.box('b2', 226, 252, 196, 66, 'prima uscita', c >= k ? 'ciclo ' + k : '·', o.prima ? 'att' : c >= k ? 'on' : '', { cls: 'stretta' }),
           el.box('b3', 432, 252, 196, 66, 'ultima uscita', c >= tot ? 'ciclo ' + tot : '·', o.ultima ? 'att' : c >= tot ? 'on' : '', { cls: 'stretta' }),
@@ -70,54 +72,67 @@ SL.registra('3.5.1', {
       };
       const hud = (c) => [['Ciclo', String(c), 'a'], ['Istruzioni uscite', String(usciteA(c))], ['Tempo trascorso', c * T + ' ps', 'c']];
       const P = (o, atto, titolo, testo, extra) => passi.push(Object.assign({ atto, titolo, testo, hud: hud(o.c), els: quadro(o) }, extra));
-
-      P({ c: 1 }, 0, 'Il primo ciclo', 'La pipeline è vuota. Nel ciclo 1 la prima istruzione, I1, entra nello stadio 1.' + (n > 1 ? ' Le altre attendono il proprio turno: ne entrerà una per ciclo.' : ' È l’unica istruzione di questo flusso.') + ' Gli stadi sono ' + k + ', e ciascuno dura un ciclo di ' + T + ' ps.',
-        { chiedi: { d: 'I1 avanza di uno stadio per ciclo. In quale ciclo si troverà nell’ultimo stadio, il numero ' + k + '?', o: [k - 1, k, k + 1].map((v) => 'Ciclo ' + v), g: 1, no: 'Nel ciclo 1 occupa lo stadio 1, nel ciclo 2 lo stadio 2, e così via: nel ciclo ' + k + ' occupa lo stadio ' + k + '.' } });
-      P({ c: k, lat: 2, prima: true }, 1, 'La prima uscita', 'Nel ciclo ' + k + ' I1 occupa l’ultimo stadio, e alla fine del ciclo è completata. Ha impiegato ' + k + ' cicli, cioè ' + k + ' × ' + T + ' = ' + k * T + ' ps: è la latenza. Durante i primi ' + (k - 1) + ' cicli nessuna istruzione è uscita.' + (n > 1 ? ' Nel frattempo sono entrate nella pipeline altre ' + (Math.min(n, k) - 1) + ' istruzioni.' : ''),
-        { calc: 'latenza = ' + k + ' × ' + T + ' = ' + k * T + ' ps', chiedi: n > 1 ? { d: 'I2 è entrata un ciclo dopo I1. Quanti cicli dopo I1 uscirà?', o: ['1', String(k)], g: 0, no: 'I2 percorre gli stessi stadi con un ciclo di ritardo, quindi esce un ciclo dopo.' } : null });
-      if (!passi[passi.length - 1].chiedi) delete passi[passi.length - 1].chiedi;
-      const c3 = Math.min(k + 1, tot);
-      P({ c: c3, lat: 1 }, 2, n > 1 ? 'Un’uscita per ciclo' : 'Una sola istruzione', n > 1 ? 'Nel ciclo ' + c3 + ' esce I2, un solo ciclo dopo I1. Da questo punto in avanti, finché entrano istruzioni, ne esce una per ciclo: una ogni ' + T + ' ps. La latenza di ciascuna resta di ' + k * T + ' ps, e le uscite distano fra loro soltanto ' + T + ' ps.' : 'Con una sola istruzione il vantaggio della pipeline scompare: I1 ha impiegato ' + k + ' cicli, come in una CPU multiciclo. Il vantaggio deriva soltanto dalla sovrapposizione delle istruzioni.',
-        { calc: n > 1 ? 'throughput: 1 istruzione ogni ' + T + ' ps' : 'nessuna sovrapposizione', chiedi: n > 1 ? { d: 'Le istruzioni sono ' + n + '. Dopo I1 ne restano ' + (n - 1) + ', una per ciclo. In quale ciclo esce l’ultima?', o: Array.from(new Set([tot - 1, tot, tot + 1])).map((v) => 'Ciclo ' + v), g: 1, no: 'La prima esce al ciclo ' + k + ', e le altre ' + (n - 1) + ' nei cicli successivi: ' + k + ' + ' + (n - 1) + ' = ' + tot + '.' } : null });
-      if (!passi[passi.length - 1].chiedi) delete passi[passi.length - 1].chiedi;
-      P({ c: tot, lat: 1, ultima: true }, 3, 'L’ultima uscita', n > 1 ? 'Nel ciclo ' + tot + ' esce I' + n + ', l’ultima. Era entrata nel ciclo ' + n + ' e ha attraversato i ' + k + ' stadi come le altre. Sono stati necessari complessivamente ' + k + ' + ' + n + ' − 1 = ' + tot + ' cicli.' : 'L’unica istruzione è uscita al ciclo ' + k + ', e il flusso è terminato. La formula dà il medesimo numero: ' + k + ' + 1 − 1 = ' + tot + ' cicli.', { calc: k + ' + ' + n + ' − 1 = ' + tot + ' cicli' });
-      P({ c: tot, lat: 1, fine: true }, 4, 'Il calcolo finale', 'Il flusso è durato ' + tot + ' cicli, cioè ' + tot * T + ' ps. Una CPU che eseguisse le medesime istruzioni una alla volta, con i medesimi ' + k + ' passi da ' + T + ' ps, avrebbe impiegato ' + n + ' × ' + k + ' = ' + n * k + ' cicli, cioè ' + n * k * T + ' ps.' + (n > 1 ? ' Quanto più il flusso è lungo, tanto più il rapporto fra i due tempi si avvicina a ' + k + ', il numero degli stadi.' : ''),
-        { calc: tot + ' × ' + T + ' = ' + tot * T + ' ps', esito: ['ultima uscita al ciclo ' + tot, 'si'] });
+const gips = (num, ps) => String(Number((1000 * num / ps).toFixed(2))).replace('.', ',');
+      const prima = { d: 'In quale ciclo I1 occuperà l’ultimo stadio?', o: [k - 1, k, k + 1].map(v => 'Ciclo ' + v), g: 1,
+        no: 'I1 occupa lo stadio 1 al ciclo 1. Dopo altri ' + (k - 1) + ' passaggi raggiunge lo stadio ' + k + '.' };
+      const intervallo = { d: 'Quanti cicli separano le uscite di I1 e I2?', o: ['1', String(k)], g: 0,
+        no: 'I2 è entrata un ciclo dopo I1. Entrambe avanzano alla stessa velocità.' };
+      for (let c = 1; c <= tot; c++) {
+        const occupati = Math.min(c, n) - usciteA(c - 1), vuoti = k - occupati;
+        const ingresso = c <= n ? 'Entra I' + c + '.' : c === n + 1 ? 'I' + n + ' ha lasciato il primo stadio, che ora resta vuoto.' : 'Il primo stadio resta vuoto.';
+        const stato = ' Nel ciclo ' + c + (occupati === 1 ? ' è occupato un solo stadio su ' : ' sono occupati ' + occupati + ' stadi su ') + k + '.';
+        const uscita = c < k ? ' I1 attraversa lo stadio ' + c + '. Alla fine del ciclo il conteggio delle uscite è ancora zero.'
+          : c === k ? ' I1 termina dopo ' + k + ' cicli da ' + T + ' ps. La sua latenza è di ' + k * T + ' ps.' + (n === 1 ? ' Con questa uscita la pipeline torna vuota.' : '')
+            : ' Alla fine del ciclo esce I' + usciteA(c) + ', a ' + T + ' ps di distanza da I' + (usciteA(c) - 1) + '.' + (c === tot ? ' La pipeline torna vuota.' : '');
+        const extra = { calc: 'stadi vuoti nel ciclo ' + c + ' = ' + k + ' − ' + occupati + ' = ' + vuoti };
+        if (c === 1) extra.chiedi = prima;
+        if (c === k && n > 1) extra.chiedi = intervallo;
+        if (c === k + 1 && n > 2) extra.chiedi = {
+          d: 'In quale ciclo uscirà I' + n + '?', o: [tot - 1, tot, tot + 1].map(v => 'Ciclo ' + v), g: 1,
+          no: 'I2 è uscita al ciclo ' + c + '. Le istruzioni che restano sono ' + (n - 2) + '. A ogni ciclo ne esce una.' };
+        P({ c, lat: c === k ? 2 : c > k ? 1 : 0, prima: c === k, ultima: c === tot }, c < k ? 0 : c === k ? 1 : 2,
+          c === tot ? (n === 1 ? 'L’unica uscita' : 'L’ultima uscita') : c === k ? 'La prima uscita' : 'Ciclo ' + c, ingresso + stato + uscita, extra);
+      }
+      const media = gips(n, tot * T), regime = gips(1, T);
+      P({ c: tot, lat: 1, fine: true }, 3, 'Il tempo complessivo',
+        n === 1 ? 'Il tempo totale coincide con la latenza di I1. Durante ciascuno dei ' + k + ' cicli un solo stadio ha lavorato su I1. Per misurare la distanza fra due uscite occorrono almeno due istruzioni.'
+          : 'La sequenza dura ' + tot * T + ' ps. Il throughput medio è di ' + media + ' GIPS. A regime, con un’uscita ogni ' + T + ' ps, si raggiungono ' + regime + ' GIPS. Se le ' + n + ' istruzioni occupassero una alla volta gli stessi ' + k + ' stadi da ' + T + ' ps, occorrerebbero ' + n * k * T + ' ps.',
+        { calc: '(' + n + ' + ' + k + ' − 1) × ' + T + ' = ' + tot * T + ' ps', esito: ['ultima uscita al ciclo ' + tot, 'si'] });
       return { passi, esito: tot };
     }
   },
   bilancio: {
     regola: [
-      'La latenza è il tempo di attraversamento di una singola istruzione, k × T. Il throughput a regime è di un’istruzione per ciclo, cioè una ogni T.',
-      'N istruzioni indipendenti che entrano in una pipeline vuota di k stadi terminano in k + N − 1 cicli.'
+      'Se ogni istruzione attraversa k stadi in k cicli di periodo T, la latenza vale k × T. Con un’uscita a ogni ciclo il throughput a regime vale 1/T.',
+      'Partendo da una pipeline vuota, N istruzioni consecutive senza attese richiedono N + k − 1 cicli. Il throughput medio si ottiene dividendo N per la durata totale.'
     ],
     errori: [
-      ['Ritenere che la pipeline acceleri la singola istruzione.', 'La latenza resta di k cicli. Diminuisce il tempo fra un’uscita e la successiva.'],
-      ['Moltiplicare stadi per istruzioni.', 'Il prodotto k × N è il calcolo valido per la macchina che esegue un’istruzione alla volta.'],
-      ['Trascurare il riempimento.', 'Nei primi k − 1 cicli nessuna istruzione esce. Su un flusso breve tale tempo ha un’incidenza elevata.']
+      ['Dedurre la latenza dal solo periodo.', 'Con tre stadi da 120 ps la latenza è 360 ps. Con sei da 70 ps sale a 420 ps.'],
+      ['Moltiplicare stadi per istruzioni.', 'Il prodotto k × N conta le singole occupazioni degli stadi. Più occupazioni possono cadere nello stesso ciclo.'],
+      ['Usare il ritmo a regime per tutto il flusso.', 'I primi k − 1 cicli trascorrono senza uscite. Con una sola istruzione il tempo totale è k × T.']
     ],
     saFare: ['Distinguere latenza e throughput.', 'Calcolare il ciclo in cui esce l’ultima istruzione di un flusso.', 'Confrontare il tempo di una pipeline con quello di una macchina che procede con un’istruzione alla volta.'],
     esercizi: [
-      { d: 'Una pipeline ha 5 stadi e un periodo di 50 ps. Qual è la latenza di un’istruzione, in picosecondi?', segnaposto: 'Un numero di picosecondi', giuste: ['250', '250ps'],
+      { d: 'Un’istruzione attraversa 5 stadi senza attese, un ciclo da 50 ps per stadio. Qual è la latenza di un’istruzione, in picosecondi?', segnaposto: 'Un numero di picosecondi', giuste: ['250', '250ps'],
         ok: 'L’istruzione attraversa 5 stadi, uno per ciclo: 5 × 50 = 250 ps.',
         diagnosi: [
-          { se: ['50', '50ps'], msg: 'Cinquanta picosecondi separano due uscite consecutive: è l’intervallo che corrisponde al throughput. La latenza è il tempo di attraversamento di tutti gli stadi.' },
+          { se: ['50', '50ps'], msg: 'A regime due uscite consecutive distano 50 ps. La latenza è il tempo di attraversamento di tutti gli stadi.' },
           { se: ['10', '10ps'], msg: 'Il periodo va moltiplicato per il numero degli stadi.' },
           { se: ['5'], msg: 'Cinque è il numero dei cicli. La domanda riguarda il tempo, in picosecondi.' }
         ],
-        altro: 'Il numero è diverso. Si moltiplichi il numero degli stadi per il periodo.',
-        indizi: ['L’istruzione occupa uno stadio per ciclo.', 'Gli stadi sono 5.', '5 × 50.'],
-        svolgimento: ['Stadi: 5.', 'Periodo: 50 ps.', 'Latenza: 5 × 50 = 250 ps.'] },
-      { d: 'In una pipeline vuota di 5 stadi entrano 20 istruzioni indipendenti, una per ciclo. Alla fine di quale ciclo esce l’ultima?', segnaposto: 'Un numero', giuste: ['24', 'ventiquattro'],
+        altro: 'Fra il primo ingresso e la prima uscita trascorre un periodo da 50 ps per ciascuno stadio.',
+        indizi: ['La latenza riguarda una sola istruzione.', 'Ogni stadio occupa un periodo.', 'Il tempo è quello di 5 periodi da 50 ps.'],
+        svolgimento: ['L’istruzione avanza di uno stadio a ogni ciclo.', 'Per i cinque stadi occorrono 5 × 50 = 250 ps.'] },
+      { d: 'In una pipeline vuota di 5 stadi entrano 20 istruzioni indipendenti, una per ciclo e senza attese. Alla fine di quale ciclo esce l’ultima?', segnaposto: 'Un numero', giuste: ['24', 'ventiquattro'],
         ok: 'La prima esce al ciclo 5, e le altre 19 nei cicli successivi: 5 + 20 − 1 = 24.',
         diagnosi: [
-          { se: ['100', 'cento'], msg: 'Cento cicli occorrerebbero a una CPU che esegue un’istruzione alla volta. Nella pipeline le istruzioni si sovrappongono.' },
+          { se: ['100', 'cento'], msg: 'Cento cicli occorrerebbero eseguendo un’istruzione alla volta in cinque cicli. Nella pipeline le istruzioni si sovrappongono.' },
           { se: ['25', 'venticinque'], msg: 'Sommando 5 e 20 la prima istruzione, che esce al ciclo 5, è contata due volte. Va sottratto 1.' },
           { se: ['20', 'venti'], msg: 'Al ciclo 20 l’ultima istruzione entra nel primo stadio. Deve ancora attraversare gli altri quattro.' }
         ],
-        altro: 'Il numero è diverso. La prima istruzione esce al ciclo 5, e ogni ciclo successivo ne esce un’altra.',
+        altro: 'Dopo la prima uscita resta da contare un ciclo per ciascuna delle altre 19 istruzioni.',
         indizi: ['La prima esce al ciclo 5.', 'Dopo la prima restano 19 istruzioni, una per ciclo.', '5 + 19.'],
-        svolgimento: ['Prima uscita: ciclo 5.', 'Uscite restanti: 19, una per ciclo.', 'Ultima uscita: 5 + 20 − 1 = 24.'] }
+        svolgimento: ['I1 esce alla fine del ciclo 5. Seguono altre 19 uscite.', 'I20 termina al ciclo 5 + 19 = 24. Anche il calcolo dal suo ingresso dà 20 + 4 = 24.'] }
     ],
     sfida: ['cslez3_5_02_random_assembly', 'Latenza, produttività e accelerazione']
   }
