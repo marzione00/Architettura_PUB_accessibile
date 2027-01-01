@@ -114,7 +114,7 @@ SL.registra('5.5.7', {
           if (s.atteso != null) {
             const tentativo = s.chi + ' tenta di sostituire ' + s.atteso + ' con ' + (s.atteso - 1) + '. ';
             if (s.atteso !== v) return tentativo + 'Il confronto trova ' + v + ' e lascia la cella invariata. ' + (v ? 'Resta un posto. B può riprovare con valore atteso ' + v + '.' : 'I posti sono esauriti.');
-            return tentativo + 'Il valore coincide. Il sistema aggiorna la cella e invia una conferma a ' + s.chi + '.';
+            return tentativo + 'Il valore coincide. Il sistema aggiorna la cella e invia una conferma al cliente ' + s.chi + '.';
           }
           if (/rinuncia/.test(s.op)) return s.chi + ' ha trovato zero posti e rinuncia.' + (/unlock/.test(s.op) ? ' Rilascia il lock.' : '');
           if (/legge|controlla/.test(s.op)) return s.chi + (/lock/.test(s.op) ? ' acquisisce il lock e trova ' : ' legge ') + U.disponibilita(v) + '.';
