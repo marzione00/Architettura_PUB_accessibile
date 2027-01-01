@@ -222,13 +222,13 @@
         ],
         sfide: [['cslez3_3_01_random_assembly', 'Decodificare icode e ifun'], ['cslez3_3_02_random_assembly', 'Lunghezza e campi di un’istruzione'], ['cslez3_3_03_random_assembly', 'Registri sorgente e destinazione'], ['cslez3_3_04_random_assembly', 'Operazioni Y86-64 e codici di condizione'], ['cslez3_3_05_random_assembly', 'Memoria, scrittura dei risultati e aggiornamento del PC']] },
       { id: '3.4', breve: 'Processore sequenziale', titolo: 'Il processore sequenziale', sim: 'cpu', prova: true,
-        guida: 'Il capitolo tratta la prima CPU completa, la CPU a ciclo singolo: un’istruzione per ciclo, con i blocchi dei capitoli precedenti collegati fra loro e comandati da poche equazioni, e i limiti che ne derivano.',
+        guida: 'Il capitolo segue i dati dai registri fino al fronte di clock che conclude un’istruzione. Il tempo necessario al percorso più lento determina il periodo minimo. Il confronto con una CPU multiciclo mostra come il tempo di esecuzione dipenda anche dal programma.',
         unita: [
-          { id: '3.4.1', titolo: 'Dalle fasi dell’ISA a una macchina sincrona', sim: 'cpu', scopo: 'Una sottrazione seguita entro un solo ciclo, fino al fronte che la rende definitiva.' },
-          { id: '3.4.2', titolo: 'Il percorso dati a ciclo singolo', sim: 'alu', scopo: 'Quattro istruzioni sul percorso dati: due multiplexer, un’ALU e le destinazioni del risultato.' },
-          { id: '3.4.3', titolo: 'Temporizzazione e aggiornamento dello stato', sim: 'clock', scopo: 'Due percorsi sul medesimo asse dei tempi, e il periodo che il più lento determina per tutte le istruzioni.' },
-          { id: '3.4.4', titolo: 'Equazioni di controllo, traccia e verifica', sim: 'mux', scopo: 'Una lettura e una scrittura della memoria dal medesimo stato: i segnali che le distinguono.' },
-          { id: '3.4.5', titolo: 'Oltre la CPU a ciclo singolo', sim: 'bilancio', scopo: 'Il medesimo programma su due CPU: pochi cicli lunghi a confronto con molti cicli brevi.' }
+          { id: '3.4.1', titolo: 'Dalle fasi dell’ISA a una macchina sincrona', sim: 'cpu', scopo: 'Il contenuto di RBX prima e dopo il fronte che conclude una sottrazione.' },
+          { id: '3.4.2', titolo: 'Il percorso dati a ciclo singolo', sim: 'alu', scopo: 'Come la stessa ALU calcola una somma, copia un valore o ricava un indirizzo.' },
+          { id: '3.4.3', titolo: 'Temporizzazione e aggiornamento dello stato', sim: 'clock', scopo: 'La somma dei ritardi lungo un percorso e il confronto fra i percorsi per stabilire il periodo minimo.' },
+          { id: '3.4.4', titolo: 'Equazioni di controllo, traccia e verifica', sim: 'mux', scopo: 'I segnali che distinguono una lettura da una scrittura e i loro effetti su registri, dati e PC.' },
+          { id: '3.4.5', titolo: 'Oltre la CPU a ciclo singolo', sim: 'bilancio', scopo: 'Il numero di cicli, il periodo e il tempo necessario alle due CPU per eseguire le stesse istruzioni.' }
         ],
         sfide: [['cslez3_4_01_random_assembly', 'Ingressi dell’ALU e aggiornamento dello stack'], ['cslez3_4_02_random_assembly', 'Indirizzi di memoria e limiti degli accessi'], ['cslez3_4_03_random_assembly', 'Segnali di controllo di SEQ'], ['cslez3_4_04_random_assembly', 'Cammino critico e periodo di clock'], ['cslez3_4_05_random_assembly', 'Selezione del PC e stato successivo']] },
       { id: '3.5', breve: 'Pipeline e dipendenze', titolo: 'Pipeline: sovrapposizione, throughput e conflitti', sim: 'conflitto', prova: true,

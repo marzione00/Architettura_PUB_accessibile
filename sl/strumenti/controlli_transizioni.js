@@ -1155,6 +1155,102 @@ function verificaCapitolo33() {
   }
 }
 
+function verificaCapitolo34() {
+  const Y = SL.isa, lab = (n, p) => SL.unita['3.4.' + n].lab.costruisci(p);
+  const valore = (passo, id) => passo.els.find(e => e.id === id).txt;
+  const risposta = p => p.chiedi.o[p.chiedi.g];
+  // Dispensa, pp. 290–291 e 298. I valori pronti non sovrascrivono lo stato di partenza.
+  const partenza = () => ({ R: {}, M: {}, pc: 0, zf: 1 });
+  let cpu = Y.esegui({ n: 'ir', b: 'rbx', c: 0x100 }, partenza());
+  cpu = Y.esegui({ n: 'ir', b: 'rdx', c: 0x200 }, cpu);
+  const sub = { n: 'sub', a: 'rdx', b: 'rbx' }, f = Y.fasi(sub, cpu);
+  assert.deepEqual([cpu.pc, cpu.R.rdx, cpu.zf], [0x14, 0x200, 1]);
+  assert.deepEqual([f.pcNuovo, f.valE, f.zf], [0x16, 0x100, 0]);
+  cpu = Y.esegui(sub, cpu);
+  assert.deepEqual([cpu.pc, cpu.R.rdx, cpu.zf], [0x16, 0x100, 0]);
+  cpu = Y.esegui({ n: 'je', c: 100 }, cpu);
+  assert.deepEqual([cpu.pc, cpu.R.rdx, cpu.zf], [0x1f, 0x100, 0]);
+  const dopo = Y.esegui({ n: 'rm', a: 'rbx', b: 'rdx', c: 0 }, cpu);
+  assert.equal(cpu.M[0x100], undefined);
+  assert.deepEqual([dopo.pc, dopo.M[0x100], dopo.R.rdx, dopo.zf], [0x29, 0x100, 0x100, 0]);
+  // Laboratorio 15. Tutti gli indirizzi della consegna sono decimali.
+  for (const x of [5, 3]) {
+    const codice = [{ n: 'ir', b: 'rax', c: x }, { n: 'ir', b: 'rbx', c: 3 },
+      { n: 'sub', a: 'rax', b: 'rbx' }, { n: 'je', c: 100 }];
+    let s = partenza();
+    for (const [k, i] of codice.entries()) {
+      s = Y.esegui(i, s);
+      assert.equal(s.f.valP, [10, 20, 22, 31][k]);
+      assert.equal(s.f.mem, null);
+      if (k === 2) assert.deepEqual([s.f.valA, s.f.valB, s.f.valE], [x, 3, x - 3]);
+    }
+    assert.deepEqual([s.pc, s.R.rax, s.zf], x === 5 ? [31, 2, 0] : [100, 0, 1]);
+  }
+  for (const a of [9, 4, -2]) for (const b of [4, 9]) {
+    const { passi, esito } = lab(1, { a, b });
+    assert.equal(esito, b);
+    assert.equal(valore(passi[4], 'svalE'), Y.num(b - a));
+    for (const [k, passo] of passi.entries()) {
+      assert.equal(valore(passo, 'rb'), Y.num(k < 5 ? b : b - a));
+      assert.equal(valore(passo, 'cc'), k < 5 || b === a ? '1' : '0');
+      assert.equal(valore(passo, 'pc'), k < 5 ? '0x40' : '0x42');
+    }
+  }
+  for (const op of ['rr', 'ir', 'mr', 'rm', 'add']) for (const b of [112, 512]) for (const v of [43, 7]) {
+    const { passi, esito } = lab(2, { op, b, v });
+    const mem = op === 'mr' || op === 'rm';
+    assert.equal(esito, mem ? b + 8 : op === 'rr' ? b : op === 'ir' ? 291 : b + v);
+    assert.equal(risposta(passi[0]), op === 'rr' ? '0' : op === 'add' ? 'valA' : 'valC');
+    assert.equal(valore(passi[4], 'rw'), op === 'rm' ? 'nessuna scrittura' : 'RAX ← ' + Y.esa(op === 'mr' ? 85 : esito));
+    assert.equal(valore(passi[4], 'mi'), mem ? Y.esa(b + 8) : 'inattiva');
+  }
+  const carico = Y.esegui({ n: 'mr', a: 'rax', b: 'rax', c: 8 }, { ...partenza(), R: { rax: 32 }, M: { 40: 85 } });
+  assert.equal(carico.f.valB, 32);
+  assert.equal(carico.R.rax, 85);
+  for (const f of [85, 110]) for (const m of [20, 60, 95]) for (const s of [25, 60, 80]) {
+    const { passi, esito } = lab(3, { f, m, s });
+    assert.equal(esito, f + 30 + 45 + Math.max(m, s) + 15);
+    assert.equal(risposta(passi[2]), s === m ? 'Entrambe' : s > m ? 'Solo l’operazione aritmetica' : 'Solo il carico');
+    assert.equal(valore(passi[3], 'b4'), '·');
+    assert.equal(risposta(passi[3]), esito + ' ps');
+    assert.equal(valore(passi[4], 'b4'), esito + ' ps');
+  }
+  for (const op of ['mr', 'rm']) for (const b of [96, 512]) for (const v of [43, 7]) for (const m of [81, 9, 43]) {
+    const { passi, esito } = lab(4, { op, b, v, m }), lettura = op === 'mr';
+    assert.equal(esito, (lettura ? 'R' : 'W') + Y.esa(b + 8));
+    assert.equal(valore(passi[4], 'srw'), lettura ? '1 · 0' : '0 · 1');
+    assert.equal(valore(passi[4], 'sdstE'), 'F');
+    assert.equal(valore(passi[4], 'sdstM'), lettura ? 'rA = RAX' : 'F');
+    for (const [k, passo] of passi.entries()) {
+      assert.equal(valore(passo, 'ra'), Y.esa(k < 5 || !lettura ? v : m));
+      assert.equal(valore(passo, 'mm'), Y.esa(k < 5 || lettura ? m : v));
+      assert.equal(valore(passo, 'pc'), k < 5 ? '0x40' : '0x4A');
+      assert.equal(valore(passo, 'zf'), '1');
+    }
+  }
+  for (const a of [2, 4, 6, 8]) for (const l of [0, 3, 6]) for (const t of [55, 60, 70, 80]) {
+    const { passi, esito } = lab(5, { a, l, t });
+    const singolo = 240 * (a + l), multi = a * (3 * t) + l * (5 * t);
+    assert.equal(esito, multi === singolo ? 'pari' : multi < singolo ? 'multi' : 'seq');
+    assert.equal(valore(passi[4], 'b2'), singolo + ' ps');
+    assert.equal(valore(passi[4], 'b4'), multi + ' ps');
+    assert.equal(valore(passi[4], 'b6').includes('≈'), singolo * 100 % (3 * a + 5 * l) !== 0);
+    assert.equal(passi[2].els.some(e => e.id === 'bm'), false);
+  }
+  carica('prove/3.4');
+  for (let v = 1; v <= 999; v++) {
+    const prova = SL.componiProva('3.4', v), cerca = n => prova.find(q => q.u === '3.4.' + n);
+    const periodo = cerca(3), [f, g, alu, s, m, r] = periodo.d.match(/\d+/g).map(Number);
+    assert.equal(periodo.giuste[0], String(f + g + alu + Math.max(s, m) + r));
+    const tempo = cerca(5), [a, l, ts, ca, cl, tm] = tempo.d.match(/\d+/g).map(Number);
+    const singolo = (a + l) * ts, multi = (ca * a + cl * l) * tm;
+    if (tempo.o) {
+      const prima = tempo.o.find(o => o.ok).t;
+      assert.equal(prima, singolo === multi ? 'Terminano insieme' : singolo < multi ? 'La CPU a ciclo singolo' : 'La CPU multiciclo');
+    } else assert.equal(tempo.giuste[0], String(tempo.d.includes('sulla CPU multiciclo') ? multi : singolo));
+  }
+}
+
 (async () => {
   verificaCapitolo11();
   verificaCapitolo12();
@@ -1167,6 +1263,8 @@ function verificaCapitolo33() {
   verificaCapitolo31();
   verificaCapitolo32();
   verificaCapitolo33();
+  verificaCapitolo34();
+  console.log('Percorsi, fronti, segnali, periodo e cicli per istruzione verificati in 3.4');
   console.log('Codifiche, aritmetica a 64 bit, tracce, stati e assemblaggio verificati in 3.3');
   console.log('Registri, latch, flip-flop, tempi e stati verificati in 3.2');
   console.log('Maggioranza, selezione, ALU, tempi e anticipazione del riporto verificati in 3.1');

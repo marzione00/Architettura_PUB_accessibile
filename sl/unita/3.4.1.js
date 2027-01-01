@@ -1,17 +1,17 @@
 'use strict';
 SL.registra('3.4.1', {
   titolo: 'Dalle fasi dell’ISA a una macchina sincrona',
-  obiettivo: 'Obiettivo: descrivere la CPU a ciclo singolo, che esegue un’intera istruzione in un ciclo di clock, e distinguere i valori che si propagano durante il ciclo dalle parti dello stato che cambiano al fronte.',
+  obiettivo: 'Obiettivo: distinguere i valori calcolati durante un ciclo da quelli conservati nei registri prima e dopo il fronte di salita.',
   concetti: [['cpu', 'Sei fasi, un solo ciclo'], ['bus', 'Segnali che si propagano'], ['clock', 'Lo stato cambia al fronte']],
   filigrana: ['cpu', 'clock', 'strati'],
   richiami: {
     carte: [
-      { sim: 'strati', da: 'Dall’unità 3.3.3', t: 'Le sei fasi', d: 'Prelievo, decodifica, esecuzione, memoria, scrittura, aggiornamento del PC, con i valori trasmessi dall’una all’altra.' },
-      { sim: 'clock', da: 'Dall’unità 3.2.2', t: 'Il fronte del clock', d: 'Un flip-flop cattura il dato presente all’ingresso soltanto al fronte di salita, e lo conserva fino al fronte successivo.' },
-      { sim: 'register', da: 'Dall’unità 3.2.3', t: 'Il banco di registri', d: 'Le porte di lettura forniscono i contenuti senza attendere il clock. La porta di scrittura aggiorna un registro al fronte.' }
+      { sim: 'strati', da: 'Dall’unità 3.3.3', t: 'Le sei fasi', d: 'La tabella di un’istruzione distingue prelievo, decodifica, esecuzione, memoria, scrittura e aggiornamento del PC.' },
+      { sim: 'clock', da: 'Dall’unità 3.2.2', t: 'Il fronte del clock', d: 'Un flip-flop campiona il dato al fronte di salita. L’uscita si assesta dopo il ritardo del dispositivo.' },
+      { sim: 'register', da: 'Dall’unità 3.2.3', t: 'Il banco di registri', d: 'Le porte di lettura forniscono i dati senza attendere il clock. Al fronte scrivono solo le porte abilitate.' }
     ],
     domanda: { d: 'Prima di proseguire: in `sub rbx, rax`, con RAX = 9 e RBX = 4, che cosa calcola l’ALU?', o: [
-      { t: '4 − 9 = −5', ok: true, fb: '`sub` sottrae il secondo operando dal primo: RBX − RAX.' },
+      { t: '4 − 9 = −5', ok: true, fb: '`sub` sottrae il secondo operando dal primo. Qui calcola RBX − RAX.' },
       { t: '9 − 4 = 5', fb: 'Il secondo operando, RAX, è sottratto dal primo, RBX.' },
       { t: '4 + 9 = 13', fb: '`sub` calcola una differenza.' }
     ] }
@@ -20,31 +20,36 @@ SL.registra('3.4.1', {
     titolo: 'L’intera istruzione fra due fronti',
     termini: ['cpu a ciclo singolo'],
     testo: [
-      'La tabella delle fasi stabilisce che cosa compie un’istruzione; resta da stabilire in quali tempi. La soluzione più semplice consiste nell’eseguire tutte le fasi, dal prelievo all’aggiornamento del PC, entro un solo ciclo di clock. La CPU che ne risulta prende il nome di [[cpu a ciclo singolo|CPU a ciclo singolo]]: le istruzioni sono eseguite rigorosamente l’una dopo l’altra, una per ciclo.',
-      'La CPU impiega due tipi di componenti. La logica combinatoria, cioè la lettura dei registri, l’ALU e i multiplexer, opera senza sincronizzazione, e a ogni variazione degli ingressi calcola nuove uscite. Per semplicità anche la memoria delle istruzioni è trattata come un circuito combinatorio, che dato un indirizzo fornisce i byte dell’istruzione. I dispositivi sequenziali richiedono invece il clock: il PC, ZF, il banco dei registri e la memoria dei dati.',
-      { fig: 'scena', w: 720, h: 150, titolo: 'La struttura della CPU a ciclo singolo', nota: 'I blocchi in evidenza ricevono il clock. Gli altri sono combinatori.', els: [
-        SL.el.box('pc', 0, 40, 80, 60, 'PC', 'stato', 'att', { cls: 'stretta' }), SL.el.linea('l1', 80, 70, 110, 70, 'on'),
-        SL.el.box('mi', 110, 40, 130, 60, 'istruzioni', 'lettura', '', { cls: 'stretta' }), SL.el.linea('l2', 240, 70, 270, 70, 'on'),
-        SL.el.box('rg', 270, 40, 120, 60, 'registri', 'stato', 'att', { cls: 'stretta' }), SL.el.linea('l3', 390, 70, 420, 70, 'on'),
-        SL.el.box('al', 420, 40, 110, 60, 'ALU', 'e ZF', '', { cls: 'stretta' }), SL.el.linea('l4', 530, 70, 560, 70, 'on'),
-        SL.el.box('md', 560, 40, 150, 60, 'memoria dati', 'stato', 'att', { cls: 'stretta' }),
-        SL.el.linea('r1', 635, 100, 635, 132, ''), SL.el.linea('r2', 635, 132, 40, 132, ''), SL.el.linea('r3', 40, 132, 40, 100, ''), SL.el.linea('r4', 330, 132, 330, 100, ''),
-        SL.el.nota('nr', 360, 112, 'nuovi valori per registri e PC', 'mono minuta'), SL.el.nota('nc', 0, 6, 'clock', 'mono minuta', 'att'), SL.el.linea('c1', 40, 24, 40, 40, 'att')
+      'Con RBX = 4 e RAX = 9, la sottrazione `sub rbx, rax` produce −5. Per un tratto del ciclo l’uscita dell’ALU vale già −5 mentre RBX contiene ancora 4. La differenza fra questi due valori permette di seguire il passaggio da uno stato della CPU al successivo.',
+      'In una [[cpu a ciclo singolo|CPU a ciclo singolo]] le sei fasi di un’istruzione si svolgono fra due fronti di salita consecutivi. La memoria delle istruzioni fornisce i byte a partire dal PC. Nel modello del corso la lettura delle istruzioni, dei registri e dei dati è combinatoria. Come l’ALU e i multiplexer, i circuiti di lettura rispondono alle variazioni degli ingressi dopo un ritardo di propagazione.',
+      { fig: 'scena', w: 720, h: 198, titolo: 'Dai segnali allo stato della CPU', nota: 'Ogni riga collega un valore alla sua destinazione. Il clock è comune. L’istruzione determina quali scritture sono abilitate.', els: [
+        SL.el.nota('h1', 10, 0, 'DURANTE IL CICLO', 'mono'), SL.el.nota('h2', 410, 0, 'AL FRONTE DI SALITA', 'mono'),
+        ...[
+          ['Indirizzo successivo', 'PC'],
+          ['Risultato valE o dato letto valM', 'Registro di destinazione'],
+          ['Confronto del risultato con zero', 'Flag ZF'],
+          ['Indirizzo valE e dato valA', 'Memoria dati in scrittura']
+        ].flatMap(([dato, stato], k) => {
+          const y = 28 + k * 42;
+          return [SL.el.box('d' + k, 0, y, 350, 36, null, dato, 'on', { cls: 'stretta' }),
+            { ...SL.el.linea('l' + k, 350, y + 18, 400, y + 18, 'on'), desc: false },
+            SL.el.box('s' + k, 400, y, 318, 36, null, stato, 'att', { cls: 'stretta' })];
+        })
       ] },
-      'All’inizio del ciclo il PC contiene un indirizzo. A partire da esso i segnali si propagano attraverso i blocchi nell’ordine delle fasi: dapprima i byte dell’istruzione, poi valA e valB, poi valE, poi l’eventuale valM. Si tratta di valori presenti sui fili e non ancora memorizzati. Quando tutti si sono assestati, i valori nuovi sono presenti agli ingressi degli elementi di stato, e il fronte di salita li cattura contemporaneamente.',
-      'Le sei fasi sono quindi sei tratti del medesimo percorso combinatorio, che i segnali attraversano in successione entro un unico ciclo. Il PC riceve un valore nuovo a ogni ciclo, ZF soltanto dopo un’istruzione aritmetica o logica, la memoria soltanto dopo un `mov` che la scrive. Anche il banco dei registri è aggiornato a ogni ciclo: quando l’istruzione non richiede scritture, la porta di scrittura riceve il numero di registro F, che non individua alcun registro.',
-      'Una regola rende possibile tale organizzazione: per calcolare, un’istruzione legge soltanto lo stato lasciato dalle istruzioni precedenti. `sub rbx, rax` legge il contenuto precedente di RBX, e il valore nuovo compare nel registro soltanto dopo il fronte.'
+      'Le fasi descrivono dipendenze fra operazioni. Alcuni calcoli possono procedere in parallelo. Per esempio, appena è nota la lunghezza di `sub`, un sommatore può calcolare valP = PC + 2 mentre il banco fornisce gli operandi all’ALU. La sottrazione produce valE e il circuito che controlla se il risultato è nullo prepara il nuovo valore di ZF.',
+      'Al fronte successivo gli elementi abilitati acquisiscono insieme i valori preparati. Le operazioni aritmetiche e logiche aggiornano ZF. Solo `mov D(rB), rA` scrive nella memoria dati. Una porta del banco con destinazione F non scrive alcun registro. In caso di errore intervengono i controlli dell’unità 3.3.4.',
+      'Nel programma della dispensa, all’inizio del terzo ciclo il PC vale 0x14, RDX vale 0x200, RBX vale 0x100 e ZF vale 1. Durante il ciclo `sub rdx, rbx` prepara 0x100, ZF = 0 e il prossimo PC = 0x16. Al fronte la CPU acquisisce questi valori. Nel quarto ciclo `je` legge quindi ZF = 0 e prepara il PC = 0x1F, che sarà acquisito al fronte seguente.'
     ]
   },
   esperimento: {
     faremo: [
-      'La CPU esegue `sub rbx, rax`, che si trova all’indirizzo 0x40. I controlli fissano i contenuti di RAX e di RBX.',
-      'I segnali sono seguiti durante la propagazione, insieme al contenuto di RBX nel frattempo; segue il fronte. Dopo il caso proposto, è istruttivo selezionare due valori uguali e osservare ZF.'
+      'Il laboratorio usa `sub rbx, rax` all’indirizzo 0x40. Le due righe dei segnali e dello stato permettono di confrontare valE e RBX nello stesso istante.',
+      'Con RAX = 9 e RBX = 4 si ottiene un risultato negativo. Con entrambi i registri a 4 la differenza è zero e ZF riceve di nuovo il valore 1. Una scrittura abilitata può quindi lasciare invariato il contenuto del registro.'
     ],
     vedrai: [
-      ['strati', 'Le fasi attraversate', 'In alto: il tratto di percorso raggiunto dai segnali.'],
-      ['bus', 'I segnali', 'Al centro: i valori presenti sui fili e non ancora memorizzati.'],
-      ['register', 'Lo stato', 'In basso: PC, registri e ZF, con i valori in attesa del fronte.']
+      ['strati', 'Le fasi attraversate', 'La prima riga indica l’operazione in esame.'],
+      ['bus', 'I segnali', 'La seconda riga mostra i valori calcolati durante il ciclo.'],
+      ['register', 'Lo stato', 'In basso compaiono PC, registri, ZF e i valori pronti per il fronte.']
     ]
   },
   lab: {
@@ -55,15 +60,17 @@ SL.registra('3.4.1', {
       { id: 'a', tipo: 'scelta', eti: 'RAX', opzioni: [[9, '9'], [4, '4'], [-2, '−2']], valore: 9 },
       { id: 'b', tipo: 'scelta', eti: 'RBX', opzioni: [[4, '4'], [9, '9']], valore: 4 }
     ],
-    nota: 'I passi sono sempre sette. All’inizio ZF vale 1 e il PC vale 0x40.',
+    nota: 'I sette passi descrivono un ciclo e l’inizio del successivo. All’inizio ZF vale 1 e il PC vale 0x40. Dopo ogni fronte si mostrano le uscite assestate.',
     previsione: {
       domanda: (p) => 'La CPU a ciclo singolo sta eseguendo `sub rbx, rax` con RAX = ' + SL.isa.num(p.a) + ' e RBX = ' + p.b + '. L’ALU ha appena prodotto valE, e il fronte del clock deve ancora giungere. Che cosa contiene RBX in questo istante?',
       opzioni: (p) => Array.from(new Set([p.b, p.b - p.a, p.a])).sort((x, y) => x - y).map((v) => [v, SL.isa.num(v)])
     },
     confronto: (pred, esito, p) => 'La previsione indicava ' + SL.isa.num(pred) + '. Prima del fronte RBX contiene ' + SL.isa.num(esito) + '. ' + (pred === esito ? 'La previsione coincide con l’esito.' : 'Il risultato ' + SL.isa.num(p.b - p.a) + ' è valE, un valore sui fili. Il registro lo cattura soltanto al fronte, e fino ad allora conserva il contenuto precedente.'),
     costruisci(p) {
-      const el = SL.el, N = SL.isa.num, passi = [], FASI = ['prelievo', 'decodifica', 'esecuzione', 'memoria', 'scrittura', 'PC'], r = p.b - p.a, zf = r === 0 ? 1 : 0;
-      const st = { f: -1, s: {}, rbx: p.b, zf: 1, pc: 0x40, att: false, ck: 'basso' };
+      const el = SL.el, N = SL.isa.num, passi = [], FASI = ['prelievo', 'decodifica', 'esecuzione', 'memoria', 'scrittura', 'PC'], I = SL.isa;
+      const ist = { n: 'sub', a: 'rbx', b: 'rax' }, s0 = { R: { rax: p.a, rbx: p.b }, zf: 1, pc: 0x40, M: {} };
+      const s1 = I.esegui(ist, s0), { valE: r, zf, valP } = s1.f;
+      const st = { f: -1, s: {}, rbx: p.b, zf: 1, pc: 0x40, att: false, ck: 'dopo il fronte' };
       const quadro = (o) => {
         const els = [];
         FASI.forEach((n, k) => els.push(el.box('f' + k, 20 + k * 138, 0, 130, 40, null, n, k === st.f ? 'att' : k < st.f ? 'on' : '', { cls: 'stretta' })));
@@ -74,56 +81,60 @@ SL.registra('3.4.1', {
           el.box('ra', 340, 160, 150, 66, 'RAX', N(p.a), 'on', { cls: 'stretta' }),
           el.box('cc', 500, 160, 190, 66, 'ZF', String(st.zf), o.fronte ? 'att' : 'on', { cls: 'stretta' }),
           el.box('ck', 700, 160, 146, 66, 'clock', st.ck, o.fronte ? 'att' : '', { cls: 'stretta' }),
-          el.nota('p1', 28, 238, st.att ? 'in arrivo: 0x42' : '', 'mono minuta', 'att'), el.nota('p2', 188, 238, st.att ? 'in arrivo: ' + N(r) : '', 'mono minuta', 'att'), el.nota('p3', 508, 238, st.att ? 'in arrivo: ' + zf : '', 'mono minuta', 'att'));
+          el.nota('p1', 28, 238, st.att ? 'nuovo PC 0x42' : '', 'mono minuta', 'att'), el.nota('p2', 188, 238, st.att ? 'nuovo RBX ' + N(r) : '', 'mono minuta', 'att'), el.nota('p3', 508, 238, st.att ? 'nuovo ZF ' + zf : '', 'mono minuta', 'att'));
+        if (el.testo) {
+          els.filter(e => /^f\d$/.test(e.id) || e.t === 'box' && e.txt === '·').forEach(e => { e.desc = false; });
+          if (st.f >= 0) els.push(el.testo('fase', 'Fase in esame, ' + FASI[st.f] + '.'));
+        }
         return els;
       };
       const hud = () => [['Fase', st.f < 0 ? 'inizio' : FASI[st.f], 'a'], ['valE', st.s.valE == null ? '·' : st.s.valE], ['RBX', N(st.rbx), 'c']];
       const P = (o, atto, titolo, testo, extra) => passi.push(Object.assign({ atto, titolo, testo, hud: hud(), els: quadro(o) }, extra));
       const PA = p.a < 0 ? '(' + N(p.a) + ')' : String(p.a);
 
-      P({}, 0, 'Un fronte è appena trascorso', 'Il ciclo ha inizio. Lo stato è quello lasciato dall’istruzione precedente: PC = 0x40, RAX = ' + N(p.a) + ', RBX = ' + p.b + ', ZF = 1. Da questo istante e fino al prossimo fronte lo stato resterà invariato, mentre i segnali attraversano la logica.',
+      P({}, 0, 'Un fronte è appena trascorso', 'All’inizio del ciclo le uscite dei registri si sono assestate. Si leggono PC = 0x40, RAX = ' + N(p.a) + ', RBX = ' + p.b + ', ZF = 1. Da questo istante e fino al prossimo fronte lo stato resterà invariato, mentre i segnali attraversano la logica.',
         { chiedi: { d: 'Durante il ciclo, quale elemento fornisce l’indirizzo dal quale leggere l’istruzione?', o: ['Il PC', 'Il registro RAX', 'L’ALU'], g: 0, no: 'Il PC contiene l’indirizzo dell’istruzione da prelevare, e resta invariato per tutto il ciclo.' } });
-      st.f = 0; st.s.byte = '61 30'; st.s.valP = '0x42';
-      P({ nuovi: ['byte', 'valP'] }, 1, 'Prelievo', 'All’indirizzo 0x40 si leggono i byte 61 e 30. Il primo ha icode 6 e ifun 1: `sub`. Il secondo indica rA = RBX, il registro numero 3, e rB = RAX, il registro numero 0. Un sommatore dedicato calcola valP = 0x40 + 2 = 0x42.', { calc: 'icode 6 · ifun 1 · valP = 0x42' });
+      st.f = 0; st.ck = 'nel ciclo'; st.s.byte = I.byteIst(ist).map(I.esa2).join(' '); st.s.valP = I.esa(valP);
+      P({ nuovi: ['byte', 'valP'] }, 1, 'Prelievo', 'All’indirizzo 0x40 si leggono i byte 61 e 30. Il primo identifica `sub` con icode 6 e ifun 1. Il secondo indica rA = RBX, il registro numero 3, e rB = RAX, il registro numero 0. Un sommatore dedicato calcola valP = 0x40 + 2 = 0x42.', { calc: 'icode 6 · ifun 1 · valP = 0x42' });
       st.f = 1; st.s.valA = String(p.b); st.s.valB = N(p.a);
-      P({ nuovi: ['valA', 'valB'] }, 1, 'Decodifica', 'I numeri dei due registri giungono alle porte di lettura A e B del banco, che fornisce i contenuti: valA = R[rbx] = ' + p.b + ' e valB = R[rax] = ' + N(p.a) + '. La lettura è combinatoria e avviene senza attendere alcun fronte.', { calc: 'valA = ' + p.b + ' · valB = ' + N(p.a) });
+      P({ nuovi: ['valA', 'valB'] }, 1, 'Decodifica', 'I numeri dei due registri giungono alle porte di lettura A e B del banco. Si ottengono valA = R[rbx] = ' + p.b + ' e valB = R[rax] = ' + N(p.a) + '. La lettura è combinatoria e avviene senza attendere alcun fronte.', { calc: 'valA = ' + p.b + ' · valB = ' + N(p.a) });
       st.f = 2; st.s.valE = N(r); st.s.cc = String(zf);
-      P({ nuovi: ['valE', 'cc'] }, 1, 'Esecuzione', 'L’ALU riceve i due valori e il comando «differenza»: valE = valA − valB = ' + p.b + ' − ' + PA + ' = ' + N(r) + '. Accanto al risultato essa prepara il nuovo valore di ZF, che è ' + zf + '. Sono tutti valori sui fili.',
-        { calc: 'valE = ' + p.b + ' − ' + PA + ' = ' + N(r), chiedi: { d: 'L’ALU ha prodotto valE = ' + N(r) + '. In questo istante il registro RBX contiene già il valore nuovo?', o: ['Sì', 'No'], g: 1, no: 'Il registro cambia soltanto al fronte. Per il momento contiene ancora ' + p.b + '.' } });
-      st.f = 4; st.att = true;
-      P({ nuovi: ['valE', 'cc', 'valP'] }, 2, 'Memoria e scrittura: i valori sono disponibili', '`sub` non impiega la memoria dei dati, e i segnali la oltrepassano. valE giunge alla porta di scrittura E del banco, con dstE uguale al numero di RBX. Il nuovo ZF è presente all’ingresso del suo elemento di stato, e valP all’ingresso del PC. Tre valori attendono il medesimo fronte, e lo stato è ancora quello di inizio ciclo.', { calc: 'in attesa: RBX, ZF, PC' });
-      st.f = 5; st.rbx = r; st.zf = zf; st.pc = 0x42; st.att = false; st.ck = 'sale ↑';
-      P({ fronte: true }, 3, 'Il fronte di salita', 'Il clock sale, e i tre elementi catturano contemporaneamente i valori presenti ai rispettivi ingressi. RBX passa da ' + p.b + ' a ' + N(r) + ', ZF diviene ' + zf + ', il PC passa da 0x40 a 0x42. L’istruzione è completata in un solo ciclo.', { calc: 'RBX = ' + N(r) + ' · ZF = ' + zf + ' · PC = 0x42' });
-      st.f = -1; st.s = {}; st.ck = 'alto';
-      P({}, 4, 'Il ciclo riprende', 'Il PC contiene ora 0x42, e i segnali ripartono da tale indirizzo: si leggono i byte dell’istruzione successiva, e la sequenza si ripete. Se quell’istruzione leggerà RBX, troverà ' + N(r) + '. Ogni istruzione opera sullo stato lasciato da quelle che l’hanno preceduta.',
+      P({ nuovi: ['valE', 'cc'] }, 1, 'Esecuzione', 'L’ALU calcola valE = valA − valB = ' + p.b + ' − ' + PA + ' = ' + N(r) + '. Il circuito di confronto con zero prepara il valore ' + zf + ' all’ingresso di ZF.',
+        { calc: 'valE = ' + p.b + ' − ' + PA + ' = ' + N(r), chiedi: { d: 'L’ALU ha prodotto valE = ' + N(r) + '. In questo istante RBX ha già acquisito il risultato?', o: ['Sì', 'No'], g: 1, no: 'Il registro cambia soltanto al fronte. Per il momento contiene ancora ' + p.b + '.' } });
+      st.f = 4; st.att = true; st.ck = 'prima di salire';
+      P({ nuovi: ['valE', 'cc', 'valP'] }, 2, 'I valori pronti per la scrittura', 'La memoria dati rimane inattiva. La porta E del banco riceve valE e dstE seleziona RBX. Il nuovo valore del flag è pronto all’ingresso di ZF e valP all’ingresso del PC. I registri conservano ancora i contenuti iniziali.', { calc: 'in attesa del fronte · RBX, ZF, PC' });
+      st.f = 5; st.rbx = s1.R.rbx; st.zf = s1.zf; st.pc = s1.pc; st.att = false; st.ck = 'salita ↑';
+      P({ fronte: true }, 3, 'Il fronte di salita', 'Il fronte di salita fa acquisire insieme i tre valori. Dopo il ritardo di uscita, RBX contiene ' + N(r) + ' e il PC vale 0x42. ' + (zf ? 'Il risultato è zero, quindi ZF riceve ancora 1.' : 'Il risultato è diverso da zero, quindi ZF passa da 1 a 0.'), { calc: 'RBX = ' + N(r) + ' · ZF = ' + zf + ' · PC = 0x42' });
+      st.f = -1; st.s = {}; st.ck = 'dopo il fronte';
+      P({}, 4, 'Il ciclo successivo', 'Il prelievo riparte dall’indirizzo 0x42. Se l’istruzione successiva legge RBX, il banco le fornisce ' + N(r) + '. RAX conserva il valore ' + N(p.a) + '.',
         { calc: 'PC = 0x42', esito: ['RBX = ' + N(r) + ' dopo il fronte', 'si'] });
       return { passi, esito: p.b };
     }
   },
   bilancio: {
     regola: [
-      'La CPU a ciclo singolo esegue ogni istruzione in un ciclo di clock. Durante il ciclo i segnali si propagano nella logica combinatoria, fase dopo fase. Al fronte gli elementi di stato catturano contemporaneamente i valori nuovi.',
-      'Gli elementi di stato sono il PC, ZF, il banco dei registri e la memoria dei dati. Per calcolare, un’istruzione legge soltanto lo stato lasciato dalle precedenti.'
+      'Fra due fronti consecutivi la logica combinatoria prepara i risultati di un’istruzione. Al fronte di salita gli elementi di stato abilitati acquisiscono i dati ai rispettivi ingressi.',
+      'La CPU conserva i dati fra i cicli nel PC, nei registri generali, in ZF e nella memoria dati. Il codice di stato segnala l’esito dell’istruzione.'
     ],
     errori: [
-      ['Ritenere che le sei fasi occupino sei cicli.', 'Nella CPU a ciclo singolo sono tratti del medesimo percorso combinatorio, attraversati entro un unico ciclo.'],
+      ['Ritenere che le sei fasi occupino sei cicli.', 'Nella CPU a ciclo singolo le sei fasi descrivono il lavoro svolto entro un solo periodo. Alcuni segnali si propagano in parallelo.'],
       ['Ritenere che valE entri immediatamente nel registro.', 'Fino al fronte valE è un valore sui fili, e il registro conserva il contenuto precedente.'],
-      ['Attendersi aggiornamenti in istanti diversi.', 'Registro di destinazione, ZF e PC cambiano tutti al medesimo fronte.']
+      ['Attendersi aggiornamenti in istanti diversi.', 'Per `sub` il registro di destinazione, ZF e PC acquisiscono i dati al medesimo fronte, anche se un valore si ripete.']
     ],
     saFare: ['Elencare gli elementi di stato della CPU a ciclo singolo.', 'Distinguere un valore sui fili da un valore memorizzato.', 'Indicare che cosa cambia al fronte per un’operazione aritmetica.'],
     esercizi: [
-      { d: 'Nella CPU a ciclo singolo, quale di questi valori cambia soltanto al fronte del clock?', guida: 'Si scelga la risposta.', o: [
-        { t: 'Il contenuto del registro di destinazione', ok: true, fb: 'Il banco dei registri è un elemento di stato: scrive al fronte.' },
-        { t: 'L’uscita dell’ALU, valE', fb: 'L’ALU è combinatoria: la sua uscita segue gli ingressi durante il ciclo.' },
+      { d: 'Nella CPU a ciclo singolo, quale di questi valori è memorizzato al fronte di salita?', guida: 'Si scelga la risposta.', o: [
+        { t: 'Il contenuto del registro di destinazione', ok: true, fb: 'Il banco dei registri è un elemento di stato. La porta abilitata scrive al fronte.' },
+        { t: 'L’uscita dell’ALU, valE', fb: 'L’ALU è combinatoria. La sua uscita segue gli ingressi durante il ciclo.' },
         { t: 'I valori letti dal banco, valA e valB', fb: 'La lettura del banco è combinatoria, e segue gli indirizzi presentati alle porte.' }] },
-      { d: 'La CPU a ciclo singolo esegue `sub rbx, rax` con RAX = 3 e RBX = 10. Quanto vale RBX dopo il fronte che chiude il ciclo?', segnaposto: 'Un numero', giuste: ['7', 'sette'],
+      { d: 'La CPU a ciclo singolo esegue `sub rbx, rax` con RAX = 3 e RBX = 10. Quanto vale RBX dopo il fronte che chiude il ciclo, a uscite assestate?', segnaposto: 'Un numero', giuste: ['7', 'sette'],
         ok: 'valE = valA − valB = 10 − 3 = 7, e al fronte RBX lo cattura.',
         diagnosi: [
-          { se: ['-7', '−7'], msg: 'È stato calcolato RAX − RBX. `sub` sottrae il secondo operando dal primo.' },
+          { se: ['-7', '−7'], msg: '−7 corrisponde a RAX − RBX. `sub` sottrae il secondo operando dal primo.' },
           { se: ['10', 'dieci'], msg: 'Questo è il contenuto prima del fronte. Dopo il fronte il registro contiene valE.' },
           { se: ['13', 'tredici'], msg: 'Questa è la somma. `sub` calcola una differenza.' }
         ],
-        altro: 'Il numero è diverso. Si calcoli valE = valA − valB: è il valore che RBX cattura al fronte.',
+        altro: 'Al fronte RBX riceve la differenza fra il contenuto iniziale di RBX e quello di RAX.',
         indizi: ['valA è il contenuto di RBX, valB quello di RAX.', 'valE = valA − valB.', '10 − 3.'],
         svolgimento: ['valA = 10, valB = 3.', 'valE = 10 − 3 = 7.', 'Al fronte: RBX = 7.'] }
     ],
