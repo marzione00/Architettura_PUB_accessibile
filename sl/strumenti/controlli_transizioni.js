@@ -110,7 +110,51 @@ async function guidato(id, c, conDomanda, senzaDomanda) {
   smonta();
 }
 
+// Le risposte che rappresentano percorsi conservano maiuscole, spazi e punti.
+function verificaPercorso(x) {
+  const radice = new Nodo();
+  SL.esercizio(radice, x, 1, []);
+  const corpo = radice.zona('corpo');
+  const risposta = x.giuste[0];
+  const verifica = (valore, ok) => {
+    corpo.querySelector('input').value = valore;
+    corpo.querySelector('[data-b="verifica"]').emetti('click');
+    assert.match(corpo.zona('esito').innerHTML, ok ? /CORRETTO/ : /DA RIVEDERE/, valore);
+  };
+  verifica(risposta.toUpperCase(), false);
+  verifica(risposta.replace('/home', '/ho me'), false);
+  verifica(risposta.replace('.', ','), false);
+  verifica(' ' + risposta + ' ', true);
+}
+
+function verificaCapitolo11() {
+  const lab = (n, p) => SL.unita['1.1.' + n].lab.costruisci(p);
+  const riga = lab(1, { parola: 'Aè', dest: 'file' });
+  assert.equal(riga.esito, 4);
+  const valori = riga.passi.at(-1).els.filter((e) => e.t === 'cella' && e.txt);
+  assert.deepEqual(Array.from(valori, (e) => Number(e.txt)), [65, 195, 168, 10]);
+  assert.equal(lab(2, { s: 4, q: 3 }).esito, 111);
+  assert.equal(lab(3, { caso: 'manca' }).esito, 'hello.o');
+  const ricerca = lab(4, { da: '/home/bruno', via: 'dati/voti.txt' });
+  assert.equal(ricerca.esito, 'nessun file');
+  const stato = (id) => ricerca.passi.at(-1).els.find((e) => e.id === id).st;
+  assert.equal(stato('p0'), 'err');
+  assert.equal(stato('p1'), '');
+  assert.equal(lab(5, { cod: 1 }).esito, 702);
+  for (const [cmd, apertura, totale] of [['s', 0, 1], ['a', 2, 4], ['t', 2, 2]]) {
+    const file = lab(6, { cmd, n: 2, k: 2 });
+    assert.equal(file.passi[3].hud[0][1], apertura);
+    assert.equal(file.esito, totale);
+  }
+  carica('prove/1.1');
+  verificaPercorso(SL.unita['1.1.4'].bilancio.esercizi[0]);
+  const domanda = SL.componiProva('1.1', 27).find((q) => q.u === '1.1.4');
+  verificaPercorso(domanda);
+}
+
 (async () => {
+  verificaCapitolo11();
+  console.log('Casi limite e correzione dei percorsi verificati in 1.1');
   for (const { id } of SL.unitaInOrdine) await verifica(id);
   console.log('Bilanci verificati prima e dopo la nuova esecuzione', SL.unitaInOrdine.length);
   await guidato('4.5.3', 'disc', 'sstf', 'fcfs');

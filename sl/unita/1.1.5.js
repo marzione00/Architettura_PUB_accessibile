@@ -1,14 +1,14 @@
 'use strict';
 SL.registra('1.1.5', {
   titolo: 'Dal file eseguibile al processo',
-  obiettivo: 'Obiettivo: descrivere la sequenza di operazioni compresa fra il comando digitato e l’esecuzione del programma, e distinguere un programma da un processo.',
+  obiettivo: 'Obiettivo: descrivere la sequenza di operazioni compresa fra il comando digitato e l’esecuzione del programma e distinguere un programma da un processo.',
   concetti: [['process', 'Processo'], ['fork', 'Padre e figlio'], ['terminale', 'Shell']],
   filigrana: ['process', 'fork', 'file'],
   richiami: {
     carte: [
       { sim: 'terminale', da: 'Dall’unità 1.1.4', t: 'La shell', d: 'È il programma che interpreta i comandi digitati, come ./hello.' },
       { sim: 'riproduci', da: 'Dall’unità 1.1.3', t: 'Il file eseguibile', d: 'Contiene le istruzioni del programma in una forma che il sistema operativo può caricare e avviare.' },
-      { sim: 'gate', da: 'Dall’unità 1.1.1', t: 'Il sistema operativo', d: 'Ogni operazione sulle risorse condivise è preceduta da una richiesta al sistema operativo.' }
+      { sim: 'gate', da: 'Dall’unità 1.1.1', t: 'Il sistema operativo', d: 'Gestisce le risorse del calcolatore e fornisce ai programmi servizi come la scrittura su un file.' }
     ],
     domanda: { d: 'Prima di proseguire: che cosa indica il punto nel comando ./hello?', o: [
       { t: 'La radice', fb: 'La radice è indicata da una barra. Il punto indica la directory corrente.' },
@@ -20,41 +20,41 @@ SL.registra('1.1.5', {
     titolo: 'Programma e processo',
     termini: ['processo', 'pid', 'codice di uscita'],
     testo: [
-      'Un file eseguibile conservato su disco è inerte. Affinché il programma operi, il sistema operativo deve copiarne le istruzioni in memoria e avviarne l’esecuzione. Un programma in esecuzione prende il nome di [[processo]]. La distinzione è sostanziale: dello stesso programma possono esistere nello stesso momento più processi, ciascuno con una propria esecuzione in corso.',
-      'Il sistema operativo assegna a ogni processo un numero identificativo, il [[pid|PID]]. Per tutta la durata del processo quel numero gli appartiene in modo esclusivo. Anche la shell è un processo, dotato del proprio PID.',
-      'Alla digitazione di `./hello` la shell deve restare disponibile per i comandi successivi, e deve quindi evitare di trasformarsi essa stessa in hello. Nei sistemi della famiglia Unix l’avvio avviene in due operazioni. Con la prima la shell chiede al sistema operativo la creazione di un nuovo processo, copia di se stessa. Il nuovo processo è detto figlio, e il processo che lo ha creato è detto padre. Al figlio è assegnato un PID distinto.',
-      'Con la seconda operazione il figlio chiede al sistema operativo di sostituire il proprio programma con hello. Le istruzioni della shell sono rimosse, e al loro posto sono caricate quelle del file eseguibile. Il processo resta il medesimo, con lo stesso PID, e da quel momento esegue un programma diverso.',
-      { fig: 'scena', w: 700, h: 150, titolo: 'Le due operazioni', nota: 'La creazione produce un processo nuovo. La sostituzione cambia il programma all’interno di un processo già esistente.', els: [
+      'Il file eseguibile `hello` resta sul disco anche mentre il programma è in esecuzione. Il sistema operativo tiene traccia di ciascuna esecuzione, dello stato in cui si trova e delle risorse che usa. Una singola istanza del programma in esecuzione si chiama [[processo]].',
+      'Due esecuzioni dello stesso programma possono essere in corso nello stesso momento. Il sistema operativo le distingue assegnando a ciascun processo un numero, il [[pid|PID]]. Anche la shell in esecuzione ha un PID, 700 nell’esempio.',
+      'Si consideri una shell Unix interattiva che avvia `./hello` e ne attende la conclusione. Nella sequenza mostrata, la shell chiede prima al sistema operativo di creare un processo figlio. All’inizio il figlio esegue lo stesso programma del padre, la shell, ma ha un PID diverso, 702.',
+      'Il figlio chiede poi di sostituire il programma che sta eseguendo con `hello`. Il sistema operativo prepara la memoria del figlio per le nuove istruzioni. Il caricamento può proseguire man mano che servono i dati. Il PID resta 702.',
+      { fig: 'scena', w: 700, h: 150, titolo: 'Le due operazioni', nota: 'La shell 700 crea il figlio 702. I due riquadri con il numero 702 mostrano lo stesso figlio prima e dopo la sostituzione del programma.', els: [
         SL.el.box('a', 10, 30, 190, 80, 'processo 700', 'programma: shell', '', { sim: 'process' }),
         SL.el.linea('l1', 200, 70, 255, 70, 'att'), SL.el.nota('n1', 210, 118, 'crea', 'mono', 'att'),
         SL.el.box('b', 255, 30, 190, 80, 'processo 702', 'programma: shell', 'att', { sim: 'process' }),
         SL.el.linea('l2', 445, 70, 500, 70, 'on'), SL.el.nota('n2', 427, 118, 'sostituisce', 'mono', 'on'),
         SL.el.box('c', 500, 30, 190, 80, 'processo 702', 'programma: hello', 'on', { sim: 'process' })] },
-      'Nel frattempo il padre resta in attesa. Al termine, hello trasmette al sistema operativo un numero, il [[codice di uscita]], che per convenzione vale 0 in assenza di errori. Il sistema operativo lo comunica al padre, che soltanto allora ripresenta il prompt e accetta il comando successivo.'
+      'Mentre hello scrive la riga, la shell attende. Al termine hello restituisce un numero, il [[codice di uscita]]. Per convenzione, 0 indica che l’operazione è riuscita. Il sistema operativo comunica l’esito alla shell, che mostra di nuovo il prompt, il segnale che è pronta a leggere un altro comando.'
     ]
   },
   esperimento: {
     faremo: [
-      'L’esperimento segue l’avvio di hello dalla pressione del tasto Invio fino alla ricomparsa del prompt. Sulla scena sono presenti la shell, il sistema operativo e il file eseguibile su disco.',
-      'Due numeri meritano attenzione: il PID del processo figlio, dal momento della creazione, e il codice di uscita comunicato al padre al termine.'
+      'La scena segue la shell e il figlio dal momento in cui si preme Invio fino al ritorno del prompt. Il sistema operativo assegna un PID al figlio e, alla fine, comunica al padre l’esito dell’esecuzione.',
+      'Nella versione della dispensa, hello termina con 0. Per confrontare due esiti, l’esperimento permette anche di simulare un programma che segnala un errore con 1 dopo la scrittura.'
     ],
     vedrai: [
-      ['process', 'I processi', 'In alto. A sinistra il padre, cioè la shell; a destra il figlio, dopo la creazione.'],
+      ['process', 'I processi', 'In alto. La shell resta a sinistra. Il figlio compare a destra dopo la creazione.'],
       ['gate', 'Il sistema operativo', 'In basso al centro. Riceve le richieste e le esegue.'],
-      ['file', 'Il file eseguibile', 'In basso a destra, su disco, fino al caricamento.']
+      ['file', 'Il file eseguibile', 'In basso a destra. Il file rimane sul disco anche dopo il caricamento.']
     ]
   },
   lab: {
     titolo: 'Avvio di hello e ritorno alla shell',
     scena: { w: 860, h: 330 },
     atti: ['Preparazione', 'Creazione del figlio', 'Sostituzione del programma', 'Termine e ritorno'],
-    nota: 'La sequenza dei passi è la stessa per ogni programma avviato dalla shell: creazione, sostituzione, attesa e raccolta.',
+    nota: 'Il conteggio comprende il figlio anche dopo la terminazione, fino alla raccolta dell’esito da parte del padre.',
     controlli: [{ id: 'cod', tipo: 'scelta', eti: 'hello termina', opzioni: [[0, 'Senza errori'], [1, 'Con un errore']], valore: 0 }],
     previsione: {
-      domanda: () => 'La shell ha PID 700, e il sistema operativo assegnerà al figlio il PID 702. Con quale PID viene eseguito hello?',
+      domanda: () => 'La shell ha PID 700. Al figlio viene assegnato il PID 702. Con quale PID viene eseguito hello?',
       opzioni: () => [[700, '700, quello della shell'], [702, '702, quello del figlio'], [703, 'Un PID nuovo, assegnato al caricamento']]
     },
-    confronto: (pred, esito) => 'La previsione indicava che hello fosse eseguito con il PID ' + pred + '. È eseguito con il PID ' + esito + '. ' + (pred === esito ? 'La previsione coincide con l’esito.' : (pred === 700 ? 'La shell resta un processo distinto, in attesa: hello è eseguito nel processo figlio.' : 'La sostituzione del programma avviene all’interno del processo figlio, che conserva il proprio PID.')),
+    confronto: (pred, esito) => 'PID previsto: ' + pred + '. PID di hello: ' + esito + '. ' + (pred === 700 ? 'Il PID 700 identifica la shell in attesa.' : 'La sostituzione cambia il programma che il figlio esegue e ne conserva il PID.'),
     costruisci(p) {
       const el = SL.el, passi = [];
       let figlio = null, padre = 'shell · attende un comando', processi = 1, cod = null;
@@ -70,52 +70,52 @@ SL.registra('1.1.5', {
         if (o.pacco) els.push(el.pacco('pk', o.pacco[0], o.pacco[1], o.pacco[2], o.pacco[3]));
         return els;
       };
-      const hud = () => [['Processi esistenti', processi, 'a'], ['PID del figlio', figlio ? 702 : '·'], ['Codice di uscita', cod === null ? '·' : cod, 'c']];
+      const hud = () => [['Processi in scena', processi, 'a'], ['PID del figlio', figlio ? 702 : '·'], ['Codice di uscita', cod === null ? '·' : cod, 'c']];
       const P = (o, atto, titolo, testo, extra) => passi.push(Object.assign({ atto, titolo, testo, hud: hud(), els: quadro(o) }, extra));
-      P({ att: 'pa' }, 0, 'La shell in attesa', 'Esiste un solo processo, la shell, con PID 700. La shell presenta il prompt e attende un comando.');
+      P({ att: 'pa' }, 0, 'La shell in attesa', 'All’inizio della scena compare soltanto la shell con PID 700. Il prompt indica che attende un comando.');
       padre = 'shell · ha letto ./hello';
-      P({ att: 'pa' }, 0, 'Il comando ./hello', 'È stato digitato ./hello, seguito dal tasto Invio. La shell ha individuato nella directory corrente il file da avviare, hello.',
-        { chiedi: { d: 'Qual è la prima operazione della shell?', o: ['Caricare hello al proprio posto', 'Chiedere la creazione di un processo figlio', 'Chiedere al disco di eseguire il file'], g: 1, no: 'Se la shell caricasse hello al proprio posto, cesserebbe di esistere. Per restare disponibile richiede anzitutto un processo nuovo.' } });
+      P({ att: 'pa' }, 0, 'Il comando ./hello', 'Dopo la pressione del tasto Invio la shell legge il comando ./hello. Il percorso indica il file hello della directory corrente.',
+        { chiedi: { d: 'Quale richiesta fa ora la shell al sistema operativo?', o: ['Caricare hello al proprio posto', 'Chiedere la creazione di un processo figlio', 'Chiedere al disco di eseguire il file'], g: 1, no: 'Se il processo 700 eseguisse hello al posto della shell, al termine mancherebbe la shell per leggere il prossimo comando.' } });
       P({ att: 'so', via: 'pa', so: 'richiesta: crea un figlio', pacco: [220, 160, 'crea un processo', 'att'] }, 1, 'La richiesta di creazione', 'La shell chiede al sistema operativo di creare un processo nuovo, copia di se stessa.');
       figlio = 'programma: shell (copia)'; processi = 2;
-      P({ att: 'fg', so: 'creato il processo 702' }, 1, 'Creazione del processo 702', 'Il sistema operativo crea il figlio e gli assegna il PID 702. In questo momento i processi sono due, ed eseguono entrambi il programma della shell.', { calc: 'PID del figlio = 702' });
+      P({ att: 'fg', so: 'creato il processo 702' }, 1, 'Creazione del processo 702', 'Il sistema operativo crea il figlio e gli assegna il PID 702. Per ora entrambi i processi eseguono il programma della shell.', { calc: 'PID del figlio = 702' });
       padre = 'shell · in attesa di 702';
-      P({ att: 'pa', via: 'pa', pacco: [220, 160, '702'] }, 1, 'Il padre riceve il PID del figlio', 'Il sistema operativo comunica al padre il PID del figlio. Il padre ne prende nota e resta in attesa del termine del figlio.',
-        { chiedi: { d: 'Il figlio sta per richiedere la sostituzione del proprio programma con hello. Quale PID avrà dopo la sostituzione?', o: ['702, lo stesso di prima', 'Un PID nuovo'], g: 0, no: 'La sostituzione cambia il programma all’interno del processo. Il processo resta il medesimo, con il proprio PID.' } });
+      P({ att: 'pa', via: 'pa', pacco: [220, 160, '702'] }, 1, 'Il padre riceve il PID del figlio', 'La shell riceve il PID 702 e attende che quel processo termini.',
+        { chiedi: { d: 'Il figlio sta per richiedere la sostituzione del proprio programma con hello. Quale PID avrà dopo la sostituzione?', o: ['702, lo stesso di prima', 'Un PID nuovo'], g: 0, no: 'La sostituzione cambia il programma all’interno del processo. Il figlio conserva il proprio PID.' } });
       P({ att: 'so', via: 'fg', so: 'richiesta: esegui ./hello', pacco: [590, 160, 'sostituisci con ./hello', 'att'] }, 2, 'La richiesta di sostituzione', 'Il figlio chiede al sistema operativo di sostituire il proprio programma con quello contenuto nel file hello.');
-      P({ att: 'fi', via: 'fi', so: 'caricamento di hello', pacco: [556, 182, 'istruzioni'] }, 2, 'Caricamento del file', 'Il sistema operativo legge il file eseguibile dal disco e ne copia le istruzioni nella memoria del processo 702.');
+      P({ att: 'fi', via: 'fi', so: 'caricamento di hello', pacco: [556, 182, 'istruzioni'] }, 2, 'Caricamento del file', 'Il sistema operativo rende disponibili al processo 702 le istruzioni di hello. Il file eseguibile resta sul disco.');
       figlio = 'programma: hello';
-      P({ att: 'fg', so: 'avvio di hello' }, 2, 'Il processo 702 esegue hello', 'Le istruzioni della shell sono state sostituite da quelle di hello. Il processo è il medesimo, e conserva il PID 702.', { calc: 'processo 702: shell → hello' });
+      P({ att: 'fg', so: 'avvio di hello' }, 2, 'Il processo 702 esegue hello', 'Ora il processo 702 esegue hello. Il processo 700 continua ad attendere.', { calc: 'processo 702: shell → hello' });
       figlio = 'hello · scrive la sua riga';
-      P({ att: 'fg' }, 2, 'Esecuzione di hello', 'Il programma chiama puts, e la riga hello compare sullo schermo secondo il tragitto descritto nell’unità 1.1.1. Nel frattempo il padre resta in attesa.');
+      P({ att: 'fg' }, 2, 'Esecuzione di hello', 'Il programma chiama puts. La riga compare sullo schermo come nell’unità 1.1.1.');
       cod = p.cod; figlio = 'hello · terminato, codice ' + cod;
-      P({ att: 'so', via: 'fg', so: 'il processo 702 è terminato', pacco: [590, 160, 'codice ' + cod, cod ? 'err' : ''] }, 3, 'hello termina', 'Il programma è terminato, e trasmette al sistema operativo il proprio codice di uscita, ' + cod + (cod === 0 ? ', che per convenzione indica l’assenza di errori.' : ', che in quanto diverso da zero segnala un errore.'),
+      P({ att: 'so', via: 'fg', so: 'il processo 702 è terminato', pacco: [590, 160, 'codice ' + cod, cod ? 'err' : ''] }, 3, 'hello termina', (cod === 0 ? 'Il programma termina con il codice 0, che indica il successo.' : 'Dopo la scrittura il programma segnala un errore con il codice 1.') + ' Il sistema operativo conserva il PID e il codice di uscita in attesa della raccolta.',
         { calc: 'codice di uscita = ' + cod, chiedi: { d: 'A chi viene comunicato il codice di uscita?', o: ['Allo schermo', 'Al processo padre, la shell', 'Al file hello'], g: 1, no: 'Il codice di uscita è destinato a chi ha avviato il programma: il padre, che era in attesa.' } });
-      padre = 'raccolto 702 · codice ' + cod;
-      P({ att: 'pa', via: 'pa', fine: true, pacco: [220, 160, '702 · codice ' + cod, cod ? 'err' : ''] }, 3, 'Raccolta dell’esito da parte del padre', 'Il sistema operativo riattiva il padre e gli comunica due numeri: il PID del figlio terminato e il relativo codice di uscita.');
+      padre = 'esito di 702 · codice ' + cod;
+      P({ att: 'pa', via: 'pa', fine: true, pacco: [220, 160, '702 · codice ' + cod, cod ? 'err' : ''] }, 3, 'Raccolta dell’esito da parte del padre', 'La shell riprende l’esecuzione e riceve il PID del figlio terminato insieme al codice di uscita.');
       figlio = null; processi = 1;
-      P({ att: 'so', so: 'processo 702 eliminato' }, 3, 'Eliminazione del processo 702', 'Raccolto l’esito, il sistema operativo elimina ogni informazione relativa al processo figlio. Il numero 702 ritorna disponibile.');
+      P({ att: 'so', so: 'processo 702 eliminato' }, 3, 'Eliminazione del processo 702', 'Dopo la raccolta il sistema operativo può riutilizzare il PID 702 per un altro processo.');
       padre = 'shell · attende un comando';
-      P({ att: 'pa' }, 3, 'Ritorno del prompt', 'La shell ripresenta il prompt. Per l’intera sequenza il suo PID è rimasto 700, e hello è sempre stato eseguito nel processo 702.', { calc: 'hello è stato eseguito con il PID 702' });
+      P({ att: 'pa' }, 3, 'Ritorno del prompt', 'La shell con PID 700 mostra di nuovo il prompt. Il processo 702 ha concluso l’esecuzione di hello.', { calc: 'hello è stato eseguito con il PID 702' });
       return { passi, esito: 702 };
     }
   },
   bilancio: {
     regola: [
-      'Un processo è un programma in esecuzione, identificato da un PID. Per avviare un programma la shell richiede anzitutto la creazione di un processo figlio; il figlio richiede quindi la sostituzione del proprio programma.',
+      'Un processo ha un PID e uno stato proprio. Nel caso studiato, la shell crea un figlio che chiede di eseguire hello al posto della shell.',
       'La sostituzione cambia il programma e lascia invariato il PID. Al termine il figlio trasmette un codice di uscita, che il sistema operativo comunica al padre in attesa.'
     ],
     errori: [
-      ['Confondere programma e processo.', 'Il programma è il file che contiene le istruzioni. Il processo è una sua esecuzione in corso, e dello stesso programma possono esisterne più d’una.'],
-      ['Ritenere che la sostituzione crei un processo.', 'Il processo nuovo è prodotto dalla creazione. La sostituzione avviene all’interno di un processo già esistente.'],
+      ['Confondere programma e processo.', 'Lo stesso file eseguibile può dare origine a più esecuzioni, ciascuna con il proprio PID.'],
+      ['Contare un processo in più al caricamento.', 'Il processo 702 esiste già quando chiede di caricare hello.'],
       ['Trascurare il padre.', 'Durante l’esecuzione del figlio il padre resta in attesa, ed è il destinatario del codice di uscita.']
     ],
     saFare: ['Distinguere un programma da un processo.', 'Descrivere le due operazioni con cui la shell avvia un programma.', 'Indicare il destinatario del codice di uscita e il significato del valore 0.'],
     esercizi: [
-      { d: 'Lo stesso programma viene avviato in due finestre diverse, e resta in esecuzione in entrambe. Quanti programmi e quanti processi sono presenti?', guida: 'Si scelga la risposta.', o: [
+      { d: 'Due shell avviano lo stesso file eseguibile, ciascuna in un figlio diverso. Entrambe le esecuzioni sono ancora in corso. Considerando soltanto i figli, quanti programmi e quanti processi si contano?', guida: 'Si scelga la risposta.', o: [
         { t: 'Due programmi, due processi', fb: 'Il file che contiene le istruzioni è uno solo. Sono due le sue esecuzioni.' },
-        { t: 'Un programma, due processi', ok: true, fb: 'Il programma è uno; ogni esecuzione in corso è un processo distinto, con il proprio PID.' },
-        { t: 'Un programma, un processo', fb: 'Ogni avvio crea un processo distinto. Due esecuzioni in corso corrispondono a due processi.' }] },
+        { t: 'Un programma, due processi', ok: true, fb: 'I due figli eseguono lo stesso programma. Ciascuno ha il proprio PID.' },
+        { t: 'Un programma, un processo', fb: 'Le shell hanno creato due figli distinti, uno per ciascuna esecuzione.' }] },
       { d: 'Una shell con PID 1200 crea un figlio con PID 1207, che sostituisce poi il proprio programma con hello. Con quale PID viene eseguito hello?', segnaposto: 'Un PID', giuste: ['1207'],
         ok: 'La sostituzione avviene all’interno del figlio, che conserva il PID 1207.',
         diagnosi: [

@@ -36,9 +36,10 @@
   }
 
   // Esercizio a risposta scritta con correttore diagnostico e indizi graduati.
-  const norma = (s) => String(s || '').trim().toLowerCase().replace(/\s+/g, '').replace(',', '.');
   // «opz» serve alle prove di fine capitolo: un occhiello diverso e un avviso a ogni risposta.
   function esercizio(ospite, x, n, dopo, opz) {
+    // I percorsi distinguono maiuscole, spazi interni e punteggiatura.
+    const norma = x.letterale ? (s) => String(s).trim() : (s) => String(s || '').trim().toLowerCase().replace(/\s+/g, '').replace(',', '.');
     let esito = null, indizi = 0, tentativi = 0, svolto = false;
     const fig = x.figura ? figura(x.figura, dopo) : '';
     ospite.innerHTML = '<div class="occhiello">' + E((opz && opz.occhiello) || 'Esercizio ' + n) + '</div><h3 class="titolo2" style="font-size:24px">' + T(x.d) + '</h3>' + fig + '<div data-r="corpo" class="colonna" style="gap:14px"></div>';

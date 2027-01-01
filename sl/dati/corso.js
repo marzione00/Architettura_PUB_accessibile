@@ -27,14 +27,14 @@
       },
       capitoli: [
       { id: '1.1', breve: 'Vita di un programma', titolo: 'Il calcolatore e la vita di un programma', sim: 'terminale', prova: true,
-        guida: 'Il capitolo segue un programma di poche righe dal testo sorgente fino alla riga che compare sullo schermo, e introduce i livelli del sistema che vi prendono parte.',
+        guida: 'Il programma hello scrive una riga di testo. Il capitolo segue la costruzione del file eseguibile, il suo avvio e la scrittura della riga sullo schermo o in un file.',
         unita: [
           { id: '1.1.1', titolo: 'Un programma, diversi livelli', sim: 'terminale', scopo: 'Tragitto di una riga di testo dal programma alla destinazione.' },
-          { id: '1.1.2', titolo: 'La macchina fisica sotto le astrazioni', sim: 'memory', scopo: 'Individuazione di un dato in memoria mediante un indirizzo.' },
-          { id: '1.1.3', titolo: 'Dal sorgente al file eseguibile', sim: 'operation', scopo: 'Le quattro trasformazioni dal testo del programma al file eseguibile.' },
-          { id: '1.1.4', titolo: 'Nomi, file e shell', sim: 'folder', scopo: 'Risoluzione di un percorso fino al file indicato.' },
-          { id: '1.1.5', titolo: 'Dal file eseguibile al processo', sim: 'process', scopo: 'Dal comando digitato al programma in esecuzione.' },
-          { id: '1.1.6', titolo: 'Seguire hello attraverso il sistema', sim: 'file', scopo: 'L’uscita dello stesso programma diretta allo schermo oppure a un file.' }
+          { id: '1.1.2', titolo: 'La macchina fisica sotto le astrazioni', sim: 'memory', scopo: 'Come il processore legge una cella di memoria e ne copia il contenuto in un registro.' },
+          { id: '1.1.3', titolo: 'Dal sorgente al file eseguibile', sim: 'operation', scopo: 'Le quattro tappe che portano da hello.c al file eseguibile.' },
+          { id: '1.1.4', titolo: 'Nomi, file e shell', sim: 'folder', scopo: 'Ricerca di un file a partire dalla radice o dalla directory corrente.' },
+          { id: '1.1.5', titolo: 'Dal file eseguibile al processo', sim: 'process', scopo: 'Che cosa cambia quando il processo figlio della shell avvia hello.' },
+          { id: '1.1.6', titolo: 'Seguire hello attraverso il sistema', sim: 'file', scopo: 'Dove finisce la riga scritta da hello con e senza redirezione.' }
         ],
         sfide: [['lez01_01_layers_order', 'Livelli di astrazione e percorso dei dati'], ['lez01_02_hardware_roles', 'Componenti hardware e loro funzioni'], ['lez01_03_special_paths', 'Nomi e percorsi nel file system'], ['lez01_04_filesystem_ops', 'Operazioni elementari sui file'], ['lez01_05_build_pipeline', 'Dal sorgente C al programma eseguibile']] },
       { id: '1.2', breve: 'Binario ed esadecimale', titolo: 'Rappresentazione binaria ed esadecimale', sim: 'byte', prova: true,

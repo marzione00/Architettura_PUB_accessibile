@@ -175,7 +175,6 @@ for (const c of capitoli.filter((x) => x.prova)) {
   if (!def) { err(id, 'manca il file sl/prove/' + c.id + '.js'); continue; }
   const visti = new Set(), unaVolta = (genere, dove, s) => { if (typeof s === 'string' && !visti.has(s)) { visti.add(s); metti(id, genere, dove, s); } };
   const unitaCap = (c.unita || []).map((u) => u.id), coperte = new Set(), distinte = def.domande.map(() => new Set());
-  const normaR = (x) => String(x == null ? '' : x).trim().toLowerCase().replace(/\s+/g, '').replace(',', '.');
   for (let v = 1; v <= VARIANTI; v++) {
     let domande;
     try { domande = SL.componiProva(c.id, v); } catch (e) { err(id, 'variante ' + v + ': ' + e.message); continue; }
@@ -196,6 +195,7 @@ for (const c of capitoli.filter((x) => x.prova)) {
         if (!q.indizi || q.indizi.length !== 3) err(id, dove + ': gli indizi devono essere tre');
         if (!q.svolgimento || !q.svolgimento.length) err(id, dove + ': manca lo svolgimento');
         if (typeof q.ok !== 'string' || typeof q.altro !== 'string' || !q.segnaposto) err(id, dove + ': mancano commento, risposta generica o segnaposto');
+        const normaR = q.letterale ? (s) => String(s).trim() : (x) => String(x == null ? '' : x).trim().toLowerCase().replace(/\s+/g, '').replace(',', '.');
         const giuste = new Set(q.giuste.map(normaR));
         (q.diagnosi || []).forEach((g) => g.se.forEach((x) => { if (giuste.has(normaR(x))) err(id, dove + ', variante ' + v + ': la diagnosi copre una risposta corretta (' + x + ')'); }));
         unaVolta('prosa', dove, q.ok); unaVolta('prosa', dove, q.altro); unaVolta('breve', dove, q.segnaposto);

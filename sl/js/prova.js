@@ -40,12 +40,13 @@
   /* Compone la prova di un capitolo: una domanda per generatore, con le opzioni in ordine rimescolato.
      Nelle domande a risposta scritta toglie dalle diagnosi le risposte che in quella variante coincidono
      con quella giusta, oppure con una diagnosi precedente. */
-  const norma = (s) => String(s == null ? '' : s).trim().toLowerCase().replace(/\s+/g, '').replace(',', '.');
   SL.componiProva = (cap, variante) => SL.prove[cap].domande.map((genera, k) => {
     const q = genera(SL.sorte(variante * 7919 + k * 104729 + 13));
     if (q.o) q.o = SL.sorte(variante * 31 + k * 977 + 5).mescola(q.o);
     else {
       q.giuste = Array.from(new Set(q.giuste.map(String)));
+      // I percorsi distinguono maiuscole, spazi interni e punteggiatura.
+      const norma = q.letterale ? (s) => String(s).trim() : (s) => String(s == null ? '' : s).trim().toLowerCase().replace(/\s+/g, '').replace(',', '.');
       const viste = new Set(q.giuste.map(norma));
       q.diagnosi = (q.diagnosi || []).map((d) => {
         const se = Array.from(new Set(d.se.map(String))).filter((v) => !viste.has(norma(v)));
