@@ -441,12 +441,53 @@ function verificaCapitolo17() {
   }
 }
 
+
+function verificaCapitolo21() {
+  const lab = (i, p) => SL.unita['2.1.' + i].lab.costruisci(p);
+  const campo = (passo, id) => passo.els.find((el) => el.id === id).txt;
+  for (const [a, b, al, cf, zf] of [[0, 0, 0, 0, 1], [1, 1, 2, 0, 0], [255, 1, 0, 1, 1], [255, 32, 31, 1, 0]]) {
+    const { passi, esito } = lab(1, { a, b });
+    assert.equal(esito, 'AL dopo ADD = ' + al + ' · CF = ' + cf + ', ZF = ' + zf);
+    assert.equal(passi[6].hud[0][1], '0x401004');
+    assert.equal(passi[6].hud[2][1], cf + ' · ' + zf);
+    assert.equal(passi.at(-1).hud[0][1], '0x401006');
+    assert.equal(passi.at(-1).hud[1][1], '0x07 · 7');
+    assert.equal(passi.at(-1).hud[2][1], passi[6].hud[2][1]);
+  }
+  for (const [dest, fonte, hex, intatti] of [
+    ['al', 'imm', 'FFFFFFFFFFFFFFFF', 7],
+    ['ax', 'imm', 'FFFFFFFFFFFF00FF', 6],
+    ['ax', 'mem', 'FFFFFFFFFFFFCDFF', 6],
+    ['eax', 'mem', '0000000001EFCDFF', 0],
+    ['rax', 'mem', '8967452301EFCDFF', 0]
+  ]) {
+    const { passi, esito } = lab(2, { dest, fonte, b: 255 });
+    assert.equal(esito, intatti);
+    assert.equal(Array.from({ length: 8 }, (_, j) => campo(passi.at(-1), 'd' + j)).join(''), hex);
+  }
+  const traccia = lab(3, { x: 5, d: 3 });
+  assert.equal(traccia.passi[0].hud[2][1], '?');
+  assert.equal(traccia.esito, 16);
+  assert.equal(Number(traccia.passi.at(-1).hud[2][1]), 8);
+  for (const alu of [1, 2, 3]) {
+    const { passi, esito } = lab(4, { alu, x: 4, per: 0.4 });
+    const fine = passi.at(-1);
+    assert.equal(esito, alu === 1 ? 3 : 2);
+    assert.equal(campo(fine, 'k2'), alu === 1 ? '1,2 ns' : '0,8 ns');
+    assert.equal(campo(fine, 'r8'), '15');
+    assert.equal(campo(fine, 'r9'), '10');
+    assert.equal(campo(fine, 'g0' + (esito - 1)), 'add r8, r9');
+  }
+}
+
 (async () => {
   verificaCapitolo11();
   verificaCapitolo12();
   verificaCapitolo13();
   verificaCapitolo14();
   verificaCapitolo15();
+  verificaCapitolo21();
+  console.log('Flag, viste di RAX, traccia e tempi di esecuzione verificati in 2.1');
   verificaCapitolo17();
   console.log('Campi TLM1, limiti, permessi, somme, redirezione e rilettura verificati in 1.7');
   verificaCapitolo16();

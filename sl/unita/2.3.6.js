@@ -20,7 +20,7 @@ SL.registra('2.3.6', {
     titolo: 'La struttura interna di un’istruzione',
     termini: ['codice operativo', 'modr/m', 'sib'],
     testo: [
-      'Il processore legge byte. L’assembly è una notazione destinata alle persone, e ogni istruzione ha una traduzione esatta in codice macchina. Nell’unità 2.1.1 le istruzioni occupavano un numero variabile di byte. In questa unità se ne esamina il contenuto.',
+      'Il processore legge i byte del codice macchina. Nell’unità 2.1.1 ogni istruzione del listato occupava due byte. In 2.1.3 le prime due ne occupavano rispettivamente cinque e tre. La lunghezza dipende dalla codifica scelta per l’istruzione e per i suoi operandi.',
       'Il primo byte è di norma il [[codice operativo]], che indica l’operazione da eseguire. Il byte 8B, per esempio, indica una MOV che carica un registro. Segue il byte [[modr/m|ModR/M]], che descrive gli operandi: tre dei suoi bit selezionano il registro, gli altri indicano la posizione del secondo operando.',
       'Quando l’operando di memoria impiega un indice con una scala, ModR/M rinvia a un terzo byte, il byte [[sib|SIB]]. Il nome deriva dalle iniziali inglesi di scala, indice e base. I suoi otto bit formano tre campi: due bit per la scala, tre per il registro indice, tre per il registro base.',
       { fig: 'celle', titolo: 'I tre campi del byte SIB', nota: 'L’esempio è il byte 0x8B. I confini dei campi cadono all’interno delle cifre esadecimali: la loro lettura richiede il passaggio dal binario.', celle: [

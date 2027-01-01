@@ -7,7 +7,7 @@ SL.registra('2.1.3', {
   richiami: {
     carte: [
       { sim: 'operation', da: 'Dall’unità 2.1.1', t: 'MOV e ADD', d: 'MOV copia un valore nella destinazione. ADD somma un valore alla destinazione e vi scrive il risultato.' },
-      { sim: 'register', da: 'Dall’unità 2.1.1', t: 'Lo stato cambia a piccoli passi', d: 'Ogni istruzione modifica una piccola parte dello stato e lascia invariato tutto il resto.' },
+      { sim: 'register', da: 'Dall’unità 2.1.1', t: 'Gli effetti di una scrittura', d: 'Le istruzioni considerate scrivono nella destinazione e fanno avanzare RIP. ADD aggiorna anche i flag aritmetici.' },
       { sim: 'strati', da: 'Dall’unità 2.1.2', t: 'Le viste da 32 bit', d: 'EAX ed ECX sono le metà basse di RAX e di RCX. Una scrittura in una vista da 32 bit azzera la metà alta.' }
     ],
     domanda: { d: 'Prima di proseguire: EAX contiene 9. Il processore esegue una MOV che copia EAX in ECX. Quanto vale EAX subito dopo?', o: [
@@ -20,25 +20,25 @@ SL.registra('2.1.3', {
     titolo: 'Lettura di un programma una riga alla volta',
     termini: ['sintassi intel', 'traccia di esecuzione'],
     testo: [
-      'Un programma in assembly è un elenco di istruzioni eseguite dall’alto verso il basso. La sua lettura riproduce il comportamento del processore: a partire dallo stato iniziale si applica un’istruzione alla volta, annotando ciò che cambia.',
-      'Occorre anzitutto una regola di lettura. Le istruzioni x86-64 ammettono due notazioni, e il corso adotta la [[sintassi intel|sintassi Intel]]. Al nome dell’istruzione seguono la destinazione, una virgola e la sorgente. L’istruzione `add eax, ecx` si legge pertanto: sommare a EAX il contenuto di ECX e scrivere il risultato in EAX. La destinazione svolge due funzioni, poiché fornisce uno degli addendi e riceve il risultato.',
-      'Il secondo operando resta invariato. Dopo `add eax, ecx` il registro ECX conserva il contenuto precedente. Lo stesso vale per `mov ecx, eax`: EAX viene letto, ECX viene scritto, e da quel momento i due registri contengono due copie indipendenti del medesimo numero. La modifica dell’una lascia invariata l’altra.',
-      'Un’istruzione legge tutti i propri operandi prima di scrivere il risultato. La precisazione è rilevante nel caso di `add eax, eax`: il processore legge due volte il contenuto precedente di EAX, somma i due valori e soltanto al termine scrive. Il contenuto del registro raddoppia.',
-      'Lo strumento di lettura è la [[traccia di esecuzione]], una tabella con una riga per istruzione e una colonna per ogni registro di interesse. In ogni riga si riporta il contenuto dei registri dopo l’istruzione corrispondente. Un registro che l’istruzione non impiega come destinazione conserva il valore della riga precedente.',
-      { fig: 'scena', w: 620, h: 232, titolo: 'Una traccia di tre istruzioni', nota: 'In ogni riga è accesa la sola casella che l’istruzione ha scritto.', els: [
+      'Nel tratto di programma in esame ogni istruzione viene eseguita una volta, nell’ordine del listato. Per ricavare i valori finali bastano lo stato iniziale e le regole di MOV e ADD.',
+      'Il corso adotta la [[sintassi intel|sintassi Intel]]. Nelle forme di MOV e ADD con due operandi si scrive prima la destinazione e poi la sorgente. In `add eax, ecx` la destinazione EAX fornisce il primo addendo e riceve la somma. ECX fornisce il secondo addendo e conserva il proprio valore.',
+      'Anche in `mov ecx, eax` i due registri sono distinti. La copia lascia inalterato EAX e ne scrive il valore in ECX. Da quel momento i registri contengono lo stesso numero. Una modifica successiva di uno dei due lascia invariato l’altro.',
+      'In `add eax, eax` la sorgente coincide con la destinazione. Entrambi gli addendi sono il valore che EAX conteneva prima dell’istruzione. Il processore scrive in EAX i 32 bit bassi del doppio di quel valore.',
+      'Una [[traccia di esecuzione]] registra gli effetti di ciascuna istruzione. La prima riga descrive lo stato iniziale. Il punto interrogativo indica un valore ignoto. Ogni riga successiva riporta i valori dei registri dopo l’istruzione indicata.',
+      { fig: 'scena', w: 620, h: 232, titolo: 'Una traccia di tre istruzioni', nota: 'La copia porta 5 in ECX. La somma successiva scrive 6 in EAX e lascia 5 in ECX.', els: [
         SL.el.nota('h1', 300, 0, 'EAX', 'mono'), SL.el.nota('h2', 440, 0, 'ECX', 'mono'),
         SL.el.box('i0', 10, 26, 250, 44, null, 'stato iniziale', '', { cls: 'stretta' }), SL.el.cella('a0', 280, 26, 120, 44, '?', 'off', { piccola: true }), SL.el.cella('c0', 420, 26, 120, 44, '?', 'off', { piccola: true }),
         SL.el.box('i1', 10, 78, 250, 44, null, 'mov eax, 5', '', { cls: 'stretta' }), SL.el.cella('a1', 280, 78, 120, 44, '5', 'att', { piccola: true }), SL.el.cella('c1', 420, 78, 120, 44, '?', 'off', { piccola: true }),
         SL.el.box('i2', 10, 130, 250, 44, null, 'mov ecx, eax', '', { cls: 'stretta' }), SL.el.cella('a2', 280, 130, 120, 44, '5', '', { piccola: true }), SL.el.cella('c2', 420, 130, 120, 44, '5', 'att', { piccola: true }),
         SL.el.box('i3', 10, 182, 250, 44, null, 'add eax, 1', '', { cls: 'stretta' }), SL.el.cella('a3', 280, 182, 120, 44, '6', 'att', { piccola: true }), SL.el.cella('c3', 420, 182, 120, 44, '5', '', { piccola: true })] },
-      'Il valore di un registro è quello dell’ultima scrittura che lo ha raggiunto. La regola, in apparenza ovvia, è all’origine della maggior parte degli errori di lettura: si attribuisce a un registro il valore che aveva tre righe prima, trascurando una scrittura intermedia.',
-      'I registri EAX ed ECX di questa unità sono le viste da 32 bit di RAX e di RCX. Per la regola dell’unità precedente ogni loro scrittura azzera la metà alta del registro, ed è quindi sufficiente seguire nella traccia i 32 bit bassi.'
+      'Nella figura la seconda istruzione legge il 5 scritto dalla prima. La terza modifica soltanto EAX fra i due registri della tabella. Si può quindi ricostruire il valore finale di ECX risalendo fino alla riga della copia.',
+      'La traccia segue solo EAX ed ECX. Ogni scrittura in una di queste viste azzera la metà alta del registro corrispondente. Le due colonne omettono gli aggiornamenti di RIP e dei flag.'
     ]
   },
   esperimento: {
     faremo: [
-      'Il processore esegue quattro istruzioni su due registri, EAX ed ECX. I controlli fissano il numero di partenza e l’incremento della prima somma.',
-      'La traccia è compilata una riga alla volta. Per ogni istruzione si considerano dapprima i valori letti, poi il registro scritto. Va osservata la terza riga, nella quale un risultato intermedio viene conservato in un secondo registro. Dopo il caso proposto, è istruttivo variare l’incremento e prevedere il nuovo risultato.'
+      'Quattro istruzioni agiscono su EAX ed ECX. I controlli fissano il valore iniziale da caricare in EAX e il numero da aggiungervi. Gli indirizzi del listato corrispondono a istruzioni di cinque, tre, due e due byte.',
+      'Per ciascuna istruzione si individuano i valori letti nella riga precedente. La terza istruzione copia il risultato parziale in ECX. Nell’ultima riga si può verificare quale dei due registri conserva la copia.'
     ],
     vedrai: [
       ['tabella', 'Il programma', 'A sinistra: le quattro istruzioni con i relativi indirizzi.'],
@@ -58,7 +58,8 @@ SL.registra('2.1.3', {
       domanda: (p) => 'Il programma è: `mov eax, ' + p.x + '`, `add eax, ' + p.d + '`, `mov ecx, eax`, `add eax, ecx`. Quanto varrà EAX al termine?',
       opzioni: (p) => Array.from(new Set([2 * (p.x + p.d), p.x + p.d, p.x + 2 * p.d, 2 * p.x + p.d])).sort((a, b) => a - b)
     },
-    confronto: (pred, esito, p) => 'La previsione indicava EAX uguale a ' + pred + '. Vale ' + esito + '. ' + (pred === esito ? 'La previsione coincide con l’esito.' : 'La terza istruzione copia in ECX la prima somma, ' + (p.x + p.d) + '. L’ultima istruzione aggiunge tale copia a EAX, che contiene il medesimo numero: ' + (p.x + p.d) + ' + ' + (p.x + p.d) + ' = ' + esito + '.'),
+    confronto: (pred, esito, p) => (pred === esito ? 'Previsione corretta. ' : 'La previsione era ' + pred + '. ') +
+      'Prima della quarta istruzione EAX ed ECX contengono entrambi ' + (p.x + p.d) + '. La somma dà ' + esito + ' e viene scritta solo in EAX.',
     costruisci(p) {
       const el = SL.el, passi = [];
       const x = p.x, d = p.d, s1 = x + d, fin = 2 * s1;
@@ -82,26 +83,26 @@ SL.registra('2.1.3', {
       const hud = (k) => [['Istruzioni eseguite', k + ' su 4', 'a'], ['EAX', V(T[k][0])], ['ECX', V(T[k][1]), 'c']];
       const P = (k, o, atto, titolo, testo, extra) => passi.push(Object.assign({ atto, titolo, testo, hud: hud(k), els: quadro(Object.assign({ fatte: k }, o)) }, extra));
 
-      P(0, {}, 0, 'Lo stato iniziale', 'EAX ed ECX contengono i valori lasciati dalle istruzioni precedenti. Il programma è indipendente da tali valori, che nella traccia sono indicati con un punto interrogativo.');
+      P(0, {}, 0, 'Lo stato iniziale', 'I punti interrogativi indicano che i valori iniziali di EAX ed ECX sono ignoti. Il programma scrive in ciascuno dei due registri prima di usarne il contenuto.');
       P(0, { riga: 1, letti: 'immediato ' + x }, 1, 'Prima istruzione: i valori letti', 'La destinazione è EAX, la sorgente è l’immediato ' + x + '. MOV legge soltanto la sorgente: il contenuto precedente di EAX viene ignorato.', { calc: 'mov eax, ' + x });
       P(1, { riga: 1, scritta: true, letti: 'immediato ' + x, calcolo: 'EAX ← ' + x }, 1, 'Prima istruzione: il registro scritto', 'EAX riceve ' + x + '. ECX è estraneo all’istruzione e conserva il contenuto precedente, ancora ignoto.', { calc: 'EAX = ' + x });
       P(1, { riga: 2, leggi: ['1:0'], letti: 'EAX = ' + x + ' · immediato ' + d }, 1, 'Seconda istruzione: i valori letti', 'ADD legge entrambi gli operandi: la destinazione EAX, che vale ' + x + ', e l’immediato ' + d + '.', { calc: 'add eax, ' + d });
-      P(2, { riga: 2, scritta: true, letti: 'EAX = ' + x + ' · immediato ' + d, calcolo: x + ' + ' + d + ' = ' + s1 }, 1, 'Seconda istruzione: il registro scritto', 'La somma, ' + s1 + ', viene scritta nella destinazione. Il contenuto precedente di EAX è perduto: da questo punto EAX vale ' + s1 + '.',
+      P(2, { riga: 2, scritta: true, letti: 'EAX = ' + x + ' · immediato ' + d, calcolo: x + ' + ' + d + ' = ' + s1 }, 1, 'Seconda istruzione: il registro scritto', 'La prima somma sostituisce ' + x + ' con ' + s1 + ' in EAX. Il registro ECX conserva il valore iniziale, ancora ignoto.',
         { calc: x + ' + ' + d + ' = ' + s1, chiedi: { d: 'La prossima istruzione è `mov ecx, eax`. Dopo la sua esecuzione, quanto varrà EAX?', o: [String(s1), '0', 'Un valore ignoto'], g: 0, no: 'MOV legge la sorgente e la lascia invariata. EAX conserva ' + s1 + '.' } });
       P(2, { riga: 3, leggi: ['2:0'], letti: 'EAX = ' + s1 }, 2, 'Terza istruzione: i valori letti', 'In questo caso la destinazione è ECX e la sorgente è EAX. MOV legge EAX, che vale ' + s1 + '.', { calc: 'mov ecx, eax' });
       const opz = Array.from(new Set([s1, fin, 0])).sort((a, b) => a - b).map(String);
-      P(3, { riga: 3, scritta: true, letti: 'EAX = ' + s1, calcolo: 'ECX ← ' + s1 }, 2, 'Terza istruzione: il registro scritto', 'ECX riceve una copia di ' + s1 + '. EAX è stato soltanto letto e conserva il proprio valore. I due registri contengono ora il medesimo numero, in due sedi distinte.',
+      P(3, { riga: 3, scritta: true, letti: 'EAX = ' + s1, calcolo: 'ECX ← ' + s1 }, 2, 'Terza istruzione: il registro scritto', 'ECX riceve una copia di ' + s1 + '. La MOV lascia EAX invariato, quindi entrambi i registri contengono il risultato della prima somma.',
         { calc: 'ECX = ' + s1, chiedi: { d: 'L’ultima istruzione è `add eax, ecx`. Dopo la sua esecuzione, quanto varrà ECX?', o: opz, g: opz.indexOf(String(s1)), no: 'La destinazione è EAX. ECX è la sorgente: viene letto e resta ' + s1 + '.' } });
       P(3, { riga: 4, leggi: ['3:0', '3:1'], letti: 'EAX = ' + s1 + ' · ECX = ' + s1 }, 3, 'Quarta istruzione: i valori letti', 'ADD legge i due operandi prima di scrivere: EAX vale ' + s1 + ' ed ECX vale ' + s1 + '.', { calc: 'add eax, ecx' });
       P(4, { riga: 4, scritta: true, letti: 'EAX = ' + s1 + ' · ECX = ' + s1, calcolo: s1 + ' + ' + s1 + ' = ' + fin }, 3, 'Quarta istruzione: il registro scritto', 'La somma, ' + fin + ', è scritta nella destinazione EAX. ECX conserva la copia della prima somma.', { calc: s1 + ' + ' + s1 + ' = ' + fin });
-      P(4, {}, 4, 'La traccia completa', 'L’ultima riga fornisce lo stato finale: EAX vale ' + fin + ' ed ECX vale ' + s1 + '. Il programma ha calcolato il doppio di ' + x + ' + ' + d + ', e il raddoppio deriva dalla copia eseguita alla terza riga.', { calc: 'EAX = 2 × (' + x + ' + ' + d + ') = ' + fin });
+      P(4, {}, 4, 'La traccia completa', 'Al termine ECX conserva la prima somma, ' + s1 + '. EAX ne contiene il doppio, ' + fin + '. Con i valori selezionabili il massimo è 2 × (30 + 9) = 78, che rientra in 32 bit.', { calc: 'EAX = 2 × (' + x + ' + ' + d + ') = ' + fin });
       return { passi, esito: fin };
     }
   },
   bilancio: {
     regola: [
-      'In sintassi Intel la destinazione precede la sorgente. Un’istruzione legge i propri operandi, poi scrive la destinazione. La sorgente resta invariata.',
-      'Una traccia di esecuzione ha una riga per istruzione e una colonna per registro. Il valore di un registro è quello dell’ultima scrittura che lo ha raggiunto; se un’istruzione non lo scrive, vale quello della riga precedente.'
+      'In sintassi Intel la destinazione di MOV e ADD precede la sorgente. Se i due nomi indicano lo stesso registro, come in `add eax, eax`, il valore precedente fornisce entrambi gli addendi.',
+      'Una riga della traccia riporta i valori dopo l’istruzione. Per un registro rimasto intatto si ricopia il valore della riga precedente.'
     ],
     errori: [
       ['Leggere gli operandi al contrario.', 'In `mov ecx, eax` il registro scritto è ECX. EAX è la sorgente e resta invariato.'],
@@ -113,15 +114,15 @@ SL.registra('2.1.3', {
       { d: 'Si compili la traccia di questo programma: `mov eax, 4`, `mov ecx, eax`, `add ecx, 3`, `add eax, ecx`. Quanto vale EAX al termine?', segnaposto: 'Un numero', giuste: ['11', '0xb', '0x0b'],
         ok: 'Dopo la terza istruzione ECX vale 7 ed EAX vale ancora 4. L’ultima somma dà 4 + 7 = 11.',
         diagnosi: [
-          { se: ['8'], msg: 'A EAX è stato sommato il valore che ECX aveva subito dopo la copia. La terza istruzione ha poi aumentato ECX di 3.' },
+          { se: ['8'], msg: 'Il risultato 8 corrisponde a 4 + 4. Prima dell’ultima somma la terza istruzione aumenta ECX di 3.' },
           { se: ['7'], msg: 'Questo è il valore finale di ECX. EAX riceve la somma dei due registri.' },
-          { se: ['14'], msg: 'Anche EAX è stato aumentato di 3. La terza istruzione ha per destinazione ECX, e la copia in EAX resta a 4.' }
+          { se: ['14'], msg: 'Il risultato 14 richiederebbe due addendi uguali a 7. La terza istruzione porta ECX a 7 e lascia EAX a 4.' }
         ],
         altro: 'Il valore è diverso. Si scriva una riga per istruzione, con due colonne, e si riporti ogni volta il registro che resta invariato.',
         indizi: ['Dopo le prime due istruzioni EAX ed ECX valgono entrambi 4.', 'La terza istruzione scrive soltanto ECX, che diventa 7.', 'L’ultima istruzione legge EAX = 4 ed ECX = 7.'],
         svolgimento: ['`mov eax, 4`: EAX = 4.', '`mov ecx, eax`: EAX = 4, ECX = 4.', '`add ecx, 3`: EAX = 4, ECX = 7.', '`add eax, ecx`: EAX = 4 + 7 = 11, ECX = 7.'] },
       { d: 'EAX contiene 6. Quanto vale dopo `add eax, eax`?', guida: 'Si scelga la risposta.', o: [
-        { t: '12', ok: true, fb: 'L’istruzione legge due volte il contenuto precedente di EAX, somma 6 e 6, e scrive il risultato.' },
+        { t: '12', ok: true, fb: 'Il valore iniziale di EAX fornisce entrambi gli addendi. La somma 6 + 6 dà 12.' },
         { t: '6', fb: 'ADD scrive il risultato nella destinazione, che viene quindi modificata.' },
         { t: '24', fb: 'La somma è eseguita una sola volta, sui valori letti prima della scrittura: 6 + 6.' }] }
     ]

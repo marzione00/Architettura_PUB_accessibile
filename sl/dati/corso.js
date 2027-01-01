@@ -100,18 +100,18 @@
     ] },
     { k: '2', r: 'II', breve: 'x86-64', nome: 'Programmazione x86-64', sim: 'register',
       intro: {
-        tema: 'Il modulo scende al livello delle istruzioni del processore x86-64. Sono esaminati lo stato della macchina, costituito da registri e memoria, l’aritmetica intera con i flag di condizione, la collocazione dei dati in memoria con gli indirizzi calcolati, le operazioni bit a bit, le chiamate di sistema Linux e le procedure. Il capitolo conclusivo tratta gli effetti di una scrittura esterna ai limiti di una variabile sulla pila, insieme alle difese esistenti e ai limiti di ciascuna.',
+        tema: 'Il modulo segue l’esecuzione di programmi x86-64. A partire dalle modifiche a registri, memoria e flag si studiano l’aritmetica intera, il calcolo degli indirizzi e le operazioni sui bit. Le chiamate di sistema Linux e le procedure mostrano come un programma scambia dati con il sistema operativo e fra le sue parti. Il capitolo conclusivo tratta gli effetti di una scrittura esterna ai limiti di una variabile sulla pila, insieme alle difese esistenti e ai limiti di ciascuna.',
         premesse: 'Sono richiamati soprattutto tre capitoli del Modulo I: il percorso di un programma (1.1), gli interi in complemento a due (1.4), la scrittura binaria ed esadecimale (1.2).',
         esiti: ['Previsione dell’effetto di un’istruzione assembly su registri, memoria e flag', 'Calcolo dell’indirizzo di un elemento di un array o di una struttura', 'Lettura di una chiamata di sistema e di una chiamata di procedura nel codice macchina', 'Analisi di un frame della pila e di una scrittura esterna ai limiti di una variabile']
       },
       capitoli: [
       { id: '2.1', breve: 'Registri e memoria', titolo: 'Stato della macchina, registri e memoria', sim: 'memory', prova: true,
-        guida: 'Il capitolo scende al livello delle istruzioni del processore: descrive il contenuto della macchina in ogni istante e la trasformazione che una riga di assembly vi produce.',
+        guida: 'Per ogni istruzione x86-64 si individuano i dati che il processore legge e i valori che scrive nei registri. Il capitolo si chiude con un confronto fra i tempi di esecuzione dello stesso programma su tre modelli di processore.',
         unita: [
-          { id: '2.1.1', titolo: 'Stato architetturale ed esecuzione', sim: 'register', scopo: 'Due istruzioni seguite nei tre passaggi di lettura, esecuzione e avanzamento.' },
-          { id: '2.1.2', titolo: 'Registri, indirizzi e memoria', sim: 'strati', scopo: 'Un registro con quattro nomi ed effetto della scrittura in ciascuno.' },
-          { id: '2.1.3', titolo: 'Lettura di brevi sequenze di istruzioni', sim: 'tabella', scopo: 'Traccia di quattro istruzioni su due registri.' },
-          { id: '2.1.4', titolo: 'Stato architetturale, implementazione e prestazioni', sim: 'clock', scopo: 'Il medesimo programma su una, due o tre ALU: stesso risultato, tempi diversi.' }
+          { id: '2.1.1', titolo: 'Stato architetturale ed esecuzione', sim: 'register', scopo: 'Lettura dei byte di MOV e ADD e aggiornamento di AL, RIP e dei flag.' },
+          { id: '2.1.2', titolo: 'Registri, indirizzi e memoria', sim: 'strati', scopo: 'Scritture in AL, AX, EAX e RAX con un immediato o con dati letti in memoria.' },
+          { id: '2.1.3', titolo: 'Lettura di brevi sequenze di istruzioni', sim: 'tabella', scopo: 'Quattro istruzioni su EAX ed ECX e una copia del risultato intermedio.' },
+          { id: '2.1.4', titolo: 'Stato architetturale, implementazione e prestazioni', sim: 'clock', scopo: 'Tempo di esecuzione e CPI di una sequenza con una, due o tre ALU.' }
         ],
         sfide: [['cslez2_1_01_random_assembly_01', 'Registri, ALU e unità di controllo'], ['cslez2_1_02_random_assembly_02', 'Periodo di clock, cicli e CPI'], ['cslez2_1_03_random_assembly_03', 'Tecnologie della gerarchia di memoria'], ['cslez2_1_04_random_assembly_04', 'Cache, indirizzi e località'], ['cslez2_1_05_random_assembly_05', 'Bus, indirizzi e trasferimenti di dati']] },
       { id: '2.2', breve: 'Aritmetica e flag', titolo: 'Aritmetica intera e flag di condizione', sim: 'flag', prova: true,

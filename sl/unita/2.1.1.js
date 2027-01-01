@@ -7,37 +7,37 @@ SL.registra('2.1.1', {
   richiami: {
     carte: [
       { sim: 'register', da: 'Dall’unità 1.1.2', t: 'Registri e memoria', d: 'Il processore conserva nei registri i dati sui quali opera. La memoria è una successione di celle, ciascuna con il proprio indirizzo.' },
-      { sim: 'file', da: 'Dall’unità 1.1.3', t: 'Il linguaggio assembly', d: 'Le istruzioni del processore scritte con nomi leggibili. Ogni riga corrisponde a un’istruzione in codice macchina.' },
+      { sim: 'file', da: 'Dall’unità 1.1.3', t: 'Il linguaggio assembly', d: 'Le istruzioni del processore scritte con nomi leggibili. Nei listati di questa unità ogni riga mostra una singola istruzione in codice macchina.' },
       { sim: 'pila', da: 'Dall’unità 1.4.2', t: 'Il riporto uscente', d: 'Se una somma supera la larghezza della parola, il riporto dell’ultima colonna esce e nella parola restano i bit bassi.' }
     ],
     domanda: { d: 'Prima di proseguire: su otto bit si calcola 255 + 1. Quale byte resta nella parola?', o: [
       { t: '0x00', ok: true, fb: 'Il risultato esatto, 256, in binario è un 1 seguito da otto zeri. L’1 esce come riporto e restano gli otto zeri.' },
       { t: '0xFF', fb: 'Sommando 1 a 1111 1111 ogni colonna produce un riporto e scrive 0. Il byte cambia per intero.' },
-      { t: '0x100', fb: 'Tre cifre esadecimali sono dodici bit. La parola ne ha otto.' }
+      { t: '0x100', fb: '0x100 è 256. Per rappresentare quel valore servono nove bit e AL ne contiene otto.' }
     ] }
   },
   idea: {
     titolo: 'Lo stato della macchina, un’istruzione alla volta',
     termini: ['stato architetturale', 'puntatore di istruzione', 'flag', 'mov', 'add', 'immediato'],
     testo: [
-      'Il Modulo I ha mostrato come i dati siano rappresentati da byte. Questo modulo mostra come un programma li trasformi, al livello delle istruzioni eseguite dal processore. Il processore di riferimento è quello dei comuni calcolatori da tavolo e portatili, la famiglia x86-64. Le sue istruzioni si scrivono in [[linguaggio assembly]], la forma leggibile del codice macchina introdotta nell’unità 1.1.3.',
-      'Lo studio di un programma a questo livello richiede di seguire pochi elementi. I registri sono piccole memorie interne al processore, ciascuna dotata di un nome. La memoria è la successione di celle numerate dell’unità 1.1.2. Un registro particolare, denominato RIP, contiene l’indirizzo della prossima istruzione da eseguire e prende il nome di [[puntatore di istruzione]]. I [[flag]] sono bit che descrivono alcuni effetti delle istruzioni. Ciascun flag conserva il valore assegnato dall’ultima istruzione che lo ha aggiornato. L’insieme di tali contenuti costituisce lo [[stato architetturale]], cioè tutto ciò che un programma può leggere o modificare.',
-      { fig: 'scena', w: 760, h: 100, titolo: 'Le quattro parti dello stato', nota: 'Ogni istruzione ne modifica una piccola porzione e lascia invariato il resto.', els: [
+      'Il programma che apre il modulo copia un numero in un registro e gli somma un secondo numero. Per seguire le due operazioni si possono affiancare i byte che il processore x86-64 legge in memoria e la loro scrittura in [[linguaggio assembly]].',
+      'Lo [[stato architetturale]] comprende i valori che l’architettura rende visibili al programma. Il laboratorio ne mostra una parte. Oltre ai registri che contengono i dati e alla memoria, si seguono il [[puntatore di istruzione]] RIP e due [[flag]]. Fra un’istruzione e la successiva, RIP indica da quale indirizzo proseguire. Ciascun flag è un bit che conserva il valore assegnato dall’ultima istruzione che lo ha aggiornato.',
+      { fig: 'scena', w: 760, h: 100, titolo: 'Gli elementi dello stato considerati', nota: 'RIP e i flag sono mostrati separatamente dai registri che contengono i dati.', els: [
         SL.el.box('a', 10, 8, 178, 80, 'registri', 'RAX, RBX …', '', { sim: 'register', riga: true, cls: 'stretta' }),
         SL.el.box('b', 198, 8, 178, 80, 'memoria', 'le celle', '', { sim: 'memory', riga: true, cls: 'stretta' }),
-        SL.el.box('c', 386, 8, 178, 80, 'RIP', 'dove siamo', 'att', { sim: 'puntatore', riga: true, cls: 'stretta' }),
+        SL.el.box('c', 386, 8, 178, 80, 'RIP', 'indirizzo', 'att', { sim: 'puntatore', riga: true, cls: 'stretta' }),
         SL.el.box('d', 574, 8, 176, 80, 'flag', 'CF, ZF …', 'on', { sim: 'flag', riga: true, cls: 'stretta' })] },
-      'L’esecuzione di un programma consiste nella ripetizione di tre passaggi. Il processore legge dalla memoria i byte che si trovano all’indirizzo contenuto in RIP. Li riconosce come un’istruzione e la esegue, modificando una piccola parte dello stato. Fa quindi avanzare RIP oltre i byte appena letti, in modo che indichi l’istruzione successiva. In questa prospettiva un’istruzione è una regola che trasforma lo stato precedente nello stato successivo.',
-      'Le prime due istruzioni considerate sono fra le più comuni. [[mov|MOV]] copia un valore nella destinazione. [[add|ADD]] somma un valore alla destinazione e vi scrive il risultato. Nella notazione adottata la destinazione precede la sorgente: `mov al, 254` copia il numero 254 in AL, e `add al, 1` aggiunge 1 al contenuto di AL. Un numero scritto direttamente nell’istruzione, come 254, prende il nome di [[immediato]]. Nei listati le istruzioni compaiono in minuscolo, come le presentano gli strumenti di sviluppo, mentre nel testo i loro nomi sono scritti in maiuscolo.',
-      'AL è il nome degli otto bit più bassi di un registro più grande, RAX. Otto bit sono sufficienti per i numeri da 0 a 255. Se AL contiene 255 e l’istruzione aggiunge 1, il risultato esatto, 256, richiederebbe un nono bit. In AL restano gli otto bit bassi, tutti a zero, come nel riporto uscente dell’unità 1.4.2.',
-      'A questo punto intervengono i flag. Dopo una somma il processore registra due fatti in due bit separati. Il flag CF, dall’inglese carry flag, vale 1 se la somma ha prodotto un riporto oltre l’ultimo bit della destinazione. Il flag ZF, zero flag, vale 1 se il risultato scritto nella destinazione è zero. Il solo contenuto di AL è ambiguo, poiché uno zero può derivare da 255 + 1 come da 0 + 0. Il flag CF risolve l’ambiguità.',
-      'MOV lascia invariati i flag. Se una ADD è seguita da due MOV, i flag conservano ancora i valori assegnati dalla ADD.'
+      'La lettura procede in tre passaggi. Si individuano i byte a partire da RIP, si determina l’operazione e si registra lo stato dopo l’istruzione. Qui l’esecuzione prosegue in sequenza, perciò per ottenere il nuovo RIP si somma all’indirizzo iniziale la lunghezza dell’istruzione in byte. Questi passaggi descrivono come leggere il programma, indipendentemente dai tempi dei circuiti.',
+      'Nel listato `mov al, 255` l’istruzione [[mov|MOV]] copia 255 in AL. Poi `add al, 1` esegue una [[add|ADD]] che somma 1 al valore di AL e scrive il risultato nello stesso registro. In entrambi i casi la destinazione precede la sorgente. Il numero codificato direttamente nell’istruzione si chiama [[immediato]].',
+      'AL indica gli otto bit più bassi di RAX. La somma 255 + 1 dà 256, che in binario richiede nove bit. In AL restano gli otto bit bassi, tutti a zero.',
+      'Fra i flag aggiornati da ADD, CF (carry flag) vale 1 se c’è un riporto oltre il bit più alto della destinazione. ZF (zero flag) vale 1 se il risultato scritto è zero. Per 255 + 1 valgono entrambi 1. Anche 0 + 0 lascia zero in AL, con CF = 0 e ZF = 1.',
+      'MOV conserva i flag. Se a 255 + 1 segue `mov al, 7`, il nuovo contenuto di AL è 7 e ZF vale ancora 1 perché descrive il risultato della somma.'
     ]
   },
   esperimento: {
     faremo: [
-      'Il processore esegue due istruzioni. La prima copia un numero in AL, la seconda gli aggiunge 1. Il numero è fissato da un controllo.',
-      'Per ciascuna istruzione si seguono i tre passaggi: lettura dei byte indicati da RIP, esecuzione, avanzamento di RIP. Vanno osservate le parti dello stato che cambiano e quelle che restano invariate. Dopo il caso proposto, è istruttivo il valore 254.'
+      'Il programma copia il primo numero in AL e gli somma il secondo. Una terza istruzione, `mov al, 7`, permette di verificare quali informazioni sulla somma restano disponibili.',
+      'Con 255 + 1 e 0 + 0 si ottiene lo stesso byte. Con 240 + 32 il riporto vale 1 e il byte è diverso da zero. La scena mostra separatamente il calcolo e lo stato dopo ciascuna istruzione.'
     ],
     vedrai: [
       ['tabella', 'Il programma', 'A sinistra: le istruzioni, ciascuna con l’indirizzo a cui comincia.'],
@@ -46,72 +46,84 @@ SL.registra('2.1.1', {
     ]
   },
   lab: {
-    titolo: 'Due istruzioni un passo alla volta',
+    titolo: 'Una somma fra due MOV',
     scena: { w: 860, h: 330 },
-    atti: ['Lo stato di partenza', 'La prima istruzione', 'La seconda istruzione', 'Lo stato di arrivo'],
+    atti: ['Lo stato iniziale', 'La prima MOV', 'La somma', 'La seconda MOV'],
     controlli: [
-      { id: 'a', tipo: 'num', eti: 'Numero da copiare in AL', min: 0, max: 255, salti: [1, 16], valore: 255 }
+      { id: 'a', tipo: 'num', eti: 'Numero da copiare in AL', min: 0, max: 255, salti: [1, 16], valore: 255 },
+      { id: 'b', tipo: 'scelta', eti: 'Numero da aggiungere', opzioni: [[1, '1'], [0, '0'], [32, '32']], valore: 1 }
     ],
     previsione: {
-      domanda: (p) => 'Il processore esegue `mov al, ' + p.a + '` e poi `add al, 1`. Al termine quanto varranno AL e i flag CF e ZF?',
+      domanda: (p) => 'Il programma esegue `mov al, ' + p.a + '`, `add al, ' + p.b + '` e `mov al, 7`. Quanto vale AL dopo ADD e quanto valgono CF e ZF dopo l’ultima MOV?',
       opzioni: (p) => {
-        const r = (p.a + 1) & 255, cf = p.a === 255 ? 1 : 0, zf = r === 0 ? 1 : 0, T = (al, c, z) => 'AL = ' + al + ', CF = ' + c + ', ZF = ' + z;
-        const giusta = T(r, cf, zf);
-        return Array.from(new Set([giusta, T(p.a + 1, 0, 0), T(0, 1, 1), T(p.a, 0, 0), T(r, 1 - cf, zf)])).slice(0, 4).sort().map((t) => [t, t]);
+        const { r, cf, zf } = SL.x86.somma(p.a, p.b, 8);
+        const T = (al, c, z) => 'AL dopo ADD = ' + al + ' · CF = ' + c + ', ZF = ' + z;
+        return [T(r, cf, zf), T(r, 1 - cf, zf), T(r, cf, 1 - zf), T(r === 7 ? 8 : 7, cf, zf)].sort().map((t) => [t, t]);
       }
     },
-    confronto: (pred, esito, p) => 'La previsione indicava: ' + pred + '. Esito: ' + esito + '. ' + (pred === esito ? 'La previsione coincide con l’esito.' : p.a === 255 ? 'Il risultato esatto, 256, richiede nove bit. In AL restano gli otto bit bassi, tutti a zero, il riporto è registrato in CF e il byte nullo porta ZF a 1.' : 'La somma ' + p.a + ' + 1 è contenuto in otto bit, e nessun riporto esce: CF vale 0. Il risultato è diverso da zero, e anche ZF vale quindi 0.'),
+    confronto: (pred, esito, p) => {
+      const { vero, r, cf, zf } = SL.x86.somma(p.a, p.b, 8);
+      return (pred === esito ? 'Previsione corretta. ' : 'La previsione era «' + pred + '». ') +
+        'La somma esatta è ' + vero + '. In AL restano gli otto bit bassi, che valgono ' + r + '. Dopo `mov al, 7` i flag della somma restano CF = ' + cf + ' e ZF = ' + zf + '.';
+    },
     costruisci(p) {
       const el = SL.el, X = SL.x86, passi = [];
-      const a = p.a, vero = a + 1, r = vero & 255, cf = vero > 255 ? 1 : 0, zf = r === 0 ? 1 : 0;
+      const { a, b } = p, { vero, r, cf, zf } = X.somma(a, b, 8);
+      const mov = 'B0 ' + X.esa2(a), add = '04 ' + X.esa2(b);
       const s = { rip: 0x401000, al: 0x3C, cf: 0, zf: 0 };
       const RIP = () => '0x' + s.rip.toString(16).toUpperCase();
-      const RIGHE = [['0x401000', 'mov al, ' + a], ['0x401002', 'add al, 1'], ['0x401004', 'istruzione successiva']];
+      const RIGHE = [['0x401000', 'mov al, ' + a], ['0x401002', 'add al, ' + b], ['0x401004', 'mov al, 7']];
       const quadro = (o) => {
         o = o || {};
         const els = [el.nota('t1', 40, 0, 'IL PROGRAMMA IN MEMORIA', 'mono')];
         X.listato('i', RIGHE, o.riga, { x: 40, y: 28, w: 250, passo: 68 }).forEach((e) => els.push(e));
         els.push(el.box('rip', 330, 28, 240, 60, 'RIP · prossima istruzione', RIP(), o.att === 'rip' ? 'att' : '', { cls: 'stretta' }));
-        X.flag('f', { CF: s.cf, ZF: s.zf }, { x: 590, y: 28, passo: 122, h: 60, att: o.att === 'flag' ? ['CF', 'ZF'] : [] }).forEach((e) => els.push(e));
+        X.flag('f', { CF: s.cf, ZF: s.zf }, { x: 590, y: 28, passo: 122, h: 60, att: o.flag ? ['CF', 'ZF'] : [] }).forEach((e) => els.push(e));
         els.push(el.nota('t2', 330, 106, 'AL · GLI OTTO BIT PIÙ BASSI DI RAX · ' + X.esa(s.al, 2) + ' = ' + s.al, 'mono'));
         X.bit('b', s.al, { x: 330, y: 158, st: o.att === 'al' ? 'att' : null }).forEach((e) => els.push(e));
         els.push(el.box('letti', 40, 246, 250, 70, 'byte letti', o.letti || '·', o.letti ? 'on' : '', { sim: 'byte', riga: true }));
         els.push(el.box('calc', 330, 246, 500, 70, 'operazione in corso', o.lavoro || '·', o.lavoro ? (o.forte ? 'att' : 'on') : '', { sim: 'alu', riga: true, cls: 'stretta' }));
+        if (el.testo) els.push(el.testo('stato', 'RIP = ' + RIP() + '. AL = ' + s.al + ', CF = ' + s.cf + ', ZF = ' + s.zf + '.'));
         return els;
       };
       const hud = () => [['RIP', RIP(), 'a'], ['AL', X.esa(s.al, 2) + ' · ' + s.al], ['CF · ZF', s.cf + ' · ' + s.zf, 'c']];
       const P = (o, atto, titolo, testo, extra) => passi.push(Object.assign({ atto, titolo, testo, hud: hud(), els: quadro(o) }, extra));
 
-      P({}, 0, 'Lo stato di partenza', 'RIP contiene 0x401000, l’indirizzo della prossima istruzione. AL contiene ancora il valore lasciato dalle istruzioni precedenti, 0x3C. I flag CF e ZF valgono 0.');
-      P({ riga: 0, att: 'rip', letti: 'B0 ' + X.esa2(a) }, 1, 'Lettura della prima istruzione', 'Il processore legge i byte che si trovano all’indirizzo scritto in RIP. Sono due: B0 e ' + X.esa2(a) + '. Il primo significa «copia in AL il byte che segue», il secondo è l’immediato ' + a + '.', { calc: 'B0 ' + X.esa2(a) + ' → mov al, ' + a });
-      s.al = a;
-      P({ riga: 0, att: 'al', letti: 'B0 ' + X.esa2(a), lavoro: 'AL ← ' + a }, 1, 'Esecuzione: AL riceve ' + a, 'L’istruzione viene eseguita e gli otto bit di AL diventano ' + X.bin8(a) + '. I flag restano invariati, poiché MOV copia senza calcolare.',
-        { calc: 'AL = ' + a + ' = ' + X.esa(a, 2), chiedi: { d: 'L’istruzione appena eseguita occupa due byte, a partire da 0x401000. Quanto varrà RIP dopo l’avanzamento?', o: ['0x401001', '0x401002', '0x401004'], g: 1, no: 'RIP avanza oltre i byte dell’istruzione appena eseguita, che sono due: 0x401000 + 2.' } });
-      s.rip = 0x401002;
-      P({ riga: 1, att: 'rip' }, 1, 'RIP avanza', 'L’istruzione occupava due byte, e RIP avanza quindi di due e indica l’istruzione successiva. La prima istruzione è conclusa.', { calc: '0x401000 + 2 = 0x401002' });
-      const opz = Array.from(new Set([r, vero, a])).sort((x, y) => x - y).map(String);
-      P({ riga: 1, att: 'rip', letti: '04 01' }, 2, 'Lettura della seconda istruzione', 'Il processore ripete il primo passaggio con il nuovo valore di RIP. I due byte letti sono 04 e 01. Il primo significa «somma ad AL il byte che segue», il secondo è l’immediato 1.',
-        { calc: '04 01 → add al, 1', chiedi: { d: 'AL contiene ' + a + ' e dispone di otto bit. Quanto conterrà dopo `add al, 1`?', o: opz, g: opz.indexOf(String(r)), no: cf ? 'Il risultato esatto è 256, che richiede nove bit. In AL restano gli otto bit bassi, tutti a zero.' : 'La somma ' + a + ' + 1 dà ' + r + ', valore contenuto in otto bit.' } });
-      s.al = r;
-      P({ riga: 1, att: 'al', letti: '04 01', lavoro: a + ' + 1 = ' + vero + (cf ? ' → 1 0000 0000' : ' → ' + X.bin8(r)), forte: !!cf }, 2, 'Esecuzione: la somma', cf ? 'Il circuito di calcolo somma 255 e 1. Il risultato esatto è 256, che in binario è un 1 seguito da otto zeri. In AL sono scritti gli otto bit bassi, e il nono esce dal registro.' : 'Il circuito di calcolo somma ' + a + ' e 1. Il risultato, ' + r + ', è contenuto in otto bit e viene scritto in AL.',
-        { calc: a + ' + 1 = ' + vero + (cf ? ' · in AL: 0' : '') });
-      s.cf = cf; s.zf = zf;
-      P({ riga: 1, att: 'flag', letti: '04 01', lavoro: 'riporto oltre il bit 7: ' + (cf ? 'sì' : 'no') + ' · risultato nullo: ' + (zf ? 'sì' : 'no') }, 2, 'I flag', 'Insieme al risultato, ADD scrive i flag. ' + (cf ? 'Un riporto è uscito oltre il bit 7, e CF vale quindi 1.' : 'Nessun riporto è uscito oltre il bit 7, e CF vale quindi 0.') + (zf ? ' Il byte scritto in AL è zero, e ZF vale quindi 1.' : ' Il byte scritto in AL è diverso da zero, e ZF vale quindi 0.'),
-        { calc: 'CF = ' + cf + ' · ZF = ' + zf });
-      s.rip = 0x401004;
-      P({ riga: 2, att: 'rip' }, 2, 'RIP avanza', 'Anche questa istruzione occupava due byte. RIP avanza di due e indica l’istruzione che segue nel programma.', { calc: '0x401002 + 2 = 0x401004' });
-      P({ riga: 2 }, 3, 'Lo stato di arrivo', 'Due istruzioni hanno modificato tre parti dello stato: AL, i flag e RIP. Gli altri registri e la memoria sono rimasti invariati. ' + (cf ? 'AL vale 0, e soltanto CF segnala che la somma ha superato 255.' : 'AL vale ' + r + ', e i flag confermano che la somma è rimasta entro gli otto bit.'),
-        { calc: 'AL = ' + r + ' · CF = ' + cf + ' · ZF = ' + zf });
-      return { passi, esito: 'AL = ' + r + ', CF = ' + cf + ', ZF = ' + zf };
+      P({ riga: 0 }, 0, 'Lo stato iniziale', 'La prima istruzione si trova all’indirizzo 0x401000 indicato da RIP. All’inizio AL contiene 0x3C e i flag CF e ZF valgono zero.');
+      P({ riga: 0, att: 'rip', letti: mov }, 1, 'I byte della prima MOV', 'Il byte B0 indica una copia in AL. Il byte successivo, ' + X.esa2(a) + ', rappresenta l’immediato ' + a + '.',
+        { calc: mov + ' → mov al, ' + a });
+      P({ riga: 0, letti: mov, lavoro: 'AL ← ' + a }, 1, 'La destinazione della copia', 'La MOV sostituirà il contenuto di AL con ' + X.bin8(a) + ' e conserverà i flag. Il riquadro dei registri mostra ancora lo stato iniziale.',
+        { calc: 'AL ← ' + X.esa(a, 2), chiedi: { d: 'La MOV occupa due byte a partire da 0x401000. Quanto varrà RIP dopo la copia?', o: ['0x401001', '0x401002', '0x401004'], g: 1, no: 'In questo tratto il programma procede in sequenza. RIP avanza di due byte.' } });
+      s.al = a; s.rip += 2;
+      P({ riga: 1, att: 'al' }, 1, 'Dopo la prima MOV', 'AL vale ' + a + ' e i due flag valgono ancora zero. RIP indica la ADD che comincia in posizione 0x401002.', { calc: '0x401000 + 2 = 0x401002' });
+      const opz = Array.from(new Set([r, vero, a, (r + 1) & 255, (r + 255) & 255])).sort((x, y) => x - y).map(String);
+      P({ riga: 1, att: 'rip', letti: add }, 2, 'I byte della ADD', 'Il primo byte, 04, indica una somma con destinazione AL. Il secondo, ' + X.esa2(b) + ', è l’immediato ' + b + '.',
+        { calc: add + ' → add al, ' + b, chiedi: { d: 'AL contiene ' + a + '. Quale valore vi scriverà `add al, ' + b + '`?', o: opz, g: opz.indexOf(String(r)), no: 'La somma esatta vale ' + vero + (cf ? '. Gli otto bit bassi rappresentano ' + (vero - 256) + '.' : ' e rientra in otto bit.') } });
+      P({ riga: 1, letti: add, lavoro: a + ' + ' + b + ' = ' + vero }, 2, 'Il calcolo su otto bit',
+        'La somma esatta vale ' + vero + '. ' + (cf ? 'Il riporto oltre il bit 7 vale 1. In AL verranno scritti gli otto bit bassi.' : 'La somma rientra in un byte e il riporto oltre il bit 7 vale zero.'),
+        { calc: vero + ' → ' + cf + ' | ' + X.bin8(r) + ' (riporto | byte)' });
+      s.al = r; s.cf = cf; s.zf = zf; s.rip += 2;
+      P({ riga: 2, att: 'al', flag: true, lavoro: 'AL = ' + r + ' · CF = ' + cf + ' · ZF = ' + zf }, 2, 'Dopo la ADD',
+        'La ADD scrive ' + r + ' in AL e aggiorna i flag. CF vale ' + cf + ' perché ' + (cf ? 'è uscito un riporto.' : 'la somma rientra nel byte.') +
+        ' ZF vale ' + zf + ' perché il byte scritto è ' + (zf ? 'zero.' : 'diverso da zero.') + ' RIP è avanzato di altri due byte.',
+        { calc: '0x401002 + 2 = 0x401004' });
+      const flag = ['CF = 0, ZF = 0', 'CF = 0, ZF = 1', 'CF = 1, ZF = 0', 'CF = 1, ZF = 1'];
+      P({ riga: 2, att: 'rip', letti: 'B0 07', lavoro: 'AL ← 7' }, 3, 'La seconda MOV', 'La prossima istruzione scrive 7 in AL. Prima della copia AL contiene il risultato della somma, ' + r + '.',
+        { calc: 'B0 07 → mov al, 7', chiedi: { d: 'Quali valori avranno i flag dopo questa MOV?', o: flag, g: 2 * cf + zf, no: 'MOV conserva i flag dell’ultima ADD. Il valore copiato in AL non influisce su ZF.' } });
+      s.al = 7; s.rip += 2;
+      P({ att: 'al', lavoro: 'AL ← 7' }, 3, 'Dopo la seconda MOV',
+        'Il registro AL contiene 7 e RIP indica la posizione subito successiva alle tre istruzioni. CF e ZF descrivono ancora la somma ' + a + ' + ' + b + (zf ? '. ZF vale 1 anche se ora AL contiene un valore diverso da zero.' : '.'),
+        { calc: 'AL = 7 · CF = ' + cf + ' · ZF = ' + zf });
+      return { passi, esito: 'AL dopo ADD = ' + r + ' · CF = ' + cf + ', ZF = ' + zf };
     }
   },
   bilancio: {
     regola: [
-      'Lo stato architetturale è tutto ciò che un programma può leggere o modificare: registri, memoria, RIP e flag. Un’istruzione trasforma lo stato precedente nello stato successivo.',
-      'Il processore ripete tre passaggi: legge i byte indicati da RIP, esegue l’istruzione, fa avanzare RIP. ADD scrive anche i flag: CF segnala un riporto oltre la destinazione, ZF un risultato uguale a zero. MOV li lascia invariati.'
+      'Il modello segue i registri dei dati, la memoria, RIP e i flag. Per le istruzioni qui esaminate, l’indirizzo successivo si ottiene aggiungendo a RIP il numero di byte dell’istruzione.',
+      'Dopo ADD, CF segnala il riporto oltre la destinazione e ZF indica se i bit scritti sono tutti zero. La MOV successiva conserva entrambi i flag.'
     ],
     errori: [
-      ['Ritenere che MOV sposti il dato.', 'MOV copia. Dopo l’istruzione il valore si trova nella destinazione, e la sorgente conserva il proprio.'],
+      ['Ritenere che MOV sposti il dato.', 'MOV copia. Con due registri distinti la copia lascia invariato il registro sorgente.'],
       ['Leggere il risultato senza i flag.', 'AL uguale a 0 dopo una somma può derivare da 0 + 0 oppure da 255 + 1. La distinzione è data da CF.'],
       ['Ritenere che ogni istruzione scriva i flag.', 'MOV li lascia invariati. I flag descrivono l’ultima istruzione che li ha scritti, che può precedere di molte righe.']
     ],
@@ -120,7 +132,7 @@ SL.registra('2.1.1', {
       { d: 'AL contiene 0xF0. Il processore esegue `add al, 0x20`. Quanto vale AL dopo l’istruzione? Si risponda in esadecimale.', segnaposto: 'Due cifre esadecimali', giuste: ['0x10', '10', '10h'],
         ok: 'La somma esatta è 0x110, che richiede nove bit. In AL restano le due cifre basse, 0x10, e CF vale 1.',
         diagnosi: [
-          { se: ['0x110', '110', '110h'], msg: 'Tre cifre esadecimali superano gli otto bit di AL. Nel registro restano le due cifre basse, e il riporto è registrato in CF.' },
+          { se: ['0x110', '110', '110h'], msg: 'Il valore 0x110 richiede nove bit. Nel registro restano le due cifre basse, e il riporto è registrato in CF.' },
           { se: ['0xf0', 'f0'], msg: 'Questo è il contenuto di partenza. ADD scrive il risultato nella destinazione.' },
           { se: ['16'], msg: 'Il valore è corretto. È richiesto in esadecimale.' },
           { se: ['272'], msg: 'Questa è la somma esatta in base dieci. In AL sono scritti soltanto gli otto bit bassi.' }
@@ -129,7 +141,7 @@ SL.registra('2.1.1', {
         indizi: ['0xF0 + 0x20 fa 0x110.', 'AL dispone di due cifre esadecimali.', 'La cifra eccedente è il riporto, registrato in CF.'],
         svolgimento: ['Valore esatto della somma: 0xF0 + 0x20 = 0x110, cioè 240 + 32 = 272.', 'In otto bit restano le due cifre basse: 0x10.', 'Il riporto è uscito, e quindi CF = 1. Il byte è diverso da zero, e quindi ZF = 0.'] },
       { d: 'Dopo una ADD i flag valgono CF = 1 e ZF = 1. Subito dopo il processore esegue `mov al, 7`. Quanto valgono i flag?', guida: 'Si scelga la risposta.', o: [
-        { t: 'CF = 1, ZF = 1', ok: true, fb: 'MOV copia senza calcolare, e i flag restano quindi quelli lasciati dalla somma.' },
+        { t: 'CF = 1, ZF = 1', ok: true, fb: 'MOV lascia entrambi i flag al valore stabilito dalla somma. ZF descrive ancora il risultato della ADD.' },
         { t: 'CF = 0, ZF = 0', fb: 'Sarebbe così se MOV scrivesse i flag in base al valore copiato. MOV li lascia invariati.' },
         { t: 'CF = 0, ZF = 1', fb: 'MOV lascia invariati entrambi i flag, CF compreso.' }] }
     ],
