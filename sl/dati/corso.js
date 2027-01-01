@@ -374,15 +374,15 @@
         ],
         sfide: [['cslez5_4_01_threads', 'Risorse condivise e stato privato'], ['cslez5_4_02_threads', 'Concorrenza, parallelismo e isolamento'], ['cslez5_4_03_threads', 'Modelli di associazione tra thread'], ['cslez5_4_04_threads', 'Creazione, join e durata degli argomenti'], ['cslez5_4_05_threads', 'Stack, cambi di thread e isolamento dei guasti']] },
       { id: '5.5', breve: 'Sezioni critiche', titolo: 'Stato condiviso, sezioni critiche e semafori', sim: 'lucchetto', prova: true,
-        guida: 'Il capitolo tratta l’accesso di più thread ai medesimi dati, il cui esito può dipendere dall’ordine di esecuzione. Muove dall’incremento perso, costruisce la sezione critica e il mutex, distingue atomicità e visibilità, confronta le modalità di attesa di un lock, e giunge ai semafori e al confronto e scambio.',
+        guida: 'Due thread ricevono una richiesta ciascuno, ma il contatore cresce di una sola unità. Seguendo le letture e le scritture si individua quale parte del programma proteggere. Il capitolo esamina poi come pubblicare un dato, attendere un lock, distribuire permessi con un semaforo e assegnare l’ultimo posto su un volo.',
         unita: [
-          { id: '5.5.1', titolo: 'Intercalazioni e aggiornamenti persi', sim: 'conflitto', scopo: 'Due incrementi, di cui uno perduto.' },
-          { id: '5.5.2', titolo: 'Scegliere i confini della sezione critica', sim: 'lucchetto', scopo: 'L’insufficienza della protezione della sola scrittura.' },
-          { id: '5.5.3', titolo: 'Un contatore completo protetto da mutex', sim: 'bilancio', scopo: 'Nessun incremento perso, e un totale letto al termine dei lavori.' },
-          { id: '5.5.4', oltre: true, titolo: 'Atomicità, visibilità e ordinamento', sim: 'lente', scopo: 'Le condizioni in cui una scrittura è certamente visibile a un altro thread.' },
-          { id: '5.5.5', titolo: 'Attesa attiva, sospensione e proprietà del lock', sim: 'cpu', scopo: 'L’attesa con ciclo di controllo, oppure con sospensione.' },
-          { id: '5.5.6', titolo: 'Il valore del semaforo e l’ordine degli eventi', sim: 'semaforo', scopo: 'Valore e coda, dopo ogni down e ogni up.' },
-          { id: '5.5.7', oltre: true, titolo: 'Aggiornamenti condizionati e granularità dei lock', sim: 'conflitto', scopo: 'L’ultimo posto disponibile, richiesto da due clienti.' }
+          { id: '5.5.1', titolo: 'Intercalazioni e aggiornamenti persi', sim: 'conflitto', scopo: 'Due incrementi e sei ordini possibili degli accessi.' },
+          { id: '5.5.2', titolo: 'Scegliere i confini della sezione critica', sim: 'lucchetto', scopo: 'Dove acquisire e rilasciare il mutex per proteggere un incremento.' },
+          { id: '5.5.3', titolo: 'Un contatore completo protetto da mutex', sim: 'bilancio', scopo: 'Il valore letto dal creatore dopo uno o due join.' },
+          { id: '5.5.4', oltre: true, titolo: 'Atomicità, visibilità e ordinamento', sim: 'lente', scopo: 'I valori che il consumatore può leggere dopo aver ricevuto un segnale.' },
+          { id: '5.5.5', titolo: 'Attesa attiva, sospensione e proprietà del lock', sim: 'cpu', scopo: 'Tempo di CPU e ritardo di acquisizione nelle due modalità di attesa.' },
+          { id: '5.5.6', titolo: 'Il valore del semaforo e l’ordine degli eventi', sim: 'semaforo', scopo: 'Permessi disponibili e thread in coda dopo ogni down e up.' },
+          { id: '5.5.7', oltre: true, titolo: 'Aggiornamenti condizionati e granularità dei lock', sim: 'conflitto', scopo: 'Il numero di conferme con un controllo esterno al lock, uno interno o un confronto e scambio.' }
         ],
         sfide: [['cslez5_5_01_semaphores', 'Corse sui dati e aggiornamenti persi'], ['cslez5_5_02_semaphores', 'Proprietà di una sezione critica'], ['cslez5_5_03_semaphores', 'Stato del semaforo durante wait e signal'], ['cslez5_5_04_semaphores', 'Semafori per precedenze e risorse'], ['cslez5_5_05_semaphores', 'Errori di sincronizzazione']] },
       { id: '5.6', breve: 'Problemi classici', titolo: 'Semafori contatori e problemi classici di sincronizzazione', sim: 'semaforo', prova: true,

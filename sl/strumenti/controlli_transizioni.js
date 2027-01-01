@@ -2032,6 +2032,67 @@ function verificaCapitolo54() {
   for (const d of SL.componiProva('5.4', 1)) assert.equal(d.giuste[0], valori[Number(d.u.slice(-1)) - 1]);
 }
 
+function verificaCapitolo55() {
+  const lab = (i, p) => SL.unita['5.5.' + i].lab.costruisci(p);
+  const el = (passo, id) => passo.els.find(e => e.id === 'q' + id).txt;
+  for (const x of [4, 10]) {
+    const ordini = new Set();
+    for (const [ord, seq] of Object.entries(SL.unita551.ORD)) {
+      ordini.add(seq.join(' '));
+      const { passi, esito } = lab(1, { x, ord });
+      const sovrapposti = seq[1].endsWith('l');
+      assert.equal(esito, x + (sovrapposti ? 1 : 2));
+      assert.equal(el(passi[4], 'c'), String(esito));
+      assert.equal(passi.find(p => p.chiedi).chiedi.g, sovrapposti ? 0 : 1);
+    }
+    assert.equal(ordini.size, 6);
+  }
+  for (const zona of ['nessuna', 'scrittura', 'tutto']) {
+    const { passi, esito } = lab(2, { x: 10, zona });
+    assert.equal(esito, zona === 'tutto' ? 12 : 11);
+    assert.equal(el(passi[passi.length - 1], 'b'), zona === 'tutto' ? '11' : '10');
+    if (zona === 'tutto') assert.equal(el(passi[3], 'w'), 'B');
+  }
+  for (const n of [2, 3, 5]) {
+    const precoce = lab(3, { n, leggi: 'uno' });
+    assert.equal(precoce.esito, n * 2 - 1);
+    assert.match(precoce.passi[precoce.passi.length - 1].testo, /acquisisce M/);
+    assert.equal(lab(3, { n, leggi: 'due' }).esito, n * 2);
+  }
+  for (const caso of ['relaxed', 'ra', 'mutex']) {
+    const { passi, esito } = lab(4, { v: 42, caso });
+    assert.equal(esito, caso === 'relaxed' ? 'due' : 'uno');
+    assert.equal(el(passi[4], 'g'), caso === 'relaxed' ? '0 oppure 42' : '42');
+  }
+  for (const modo of ['blocco', 'spin']) for (const r of [0, 2]) {
+    const { passi, esito } = lab(5, { modo, d: 8, r });
+    assert.equal(esito, modo === 'spin' ? 8 : 0);
+    assert.equal(el(passi[3], 'b' + (modo === 'spin' ? 8 : 8 + r)), 'B');
+  }
+  const attesa = lab(6, { ord: 'ww', s: 0 }).passi;
+  assert.equal(el(attesa[2], 'c'), 'A, B');
+  assert.equal(el(attesa[3], 'c'), 'B');
+  assert.equal(el(attesa[3], 'n'), '0');
+  assert.equal(el(attesa[4], 'c'), 'vuota');
+  assert.equal(el(lab(6, { ord: 'prima', s: 2 }).passi[1], 'n'), '3');
+  for (const conf of ['fuori', 'dentro', 'cas']) {
+    for (const posti of [0, 1, 2]) {
+      const { passi, esito } = lab(7, { conf, posti });
+      assert.equal(esito, conf === 'fuori' && posti === 1 ? 2 : posti);
+      assert.equal(el(passi[passi.length - 1], 'c'), '0');
+      if (conf === 'cas' && posti) {
+        assert.match(el(passi[4], 'o'), /fallito/);
+        assert.equal(el(passi[4], 'k'), '1');
+        assert.equal(el(passi[4], 'c'), String(posti - 1));
+        assert.match(el(passi[5], 'o'), posti === 2 ? /riuscito/ : /rinuncia/);
+      }
+    }
+  }
+  carica('prove/5.5');
+  const valori = ['37', '48', '26', 'Soltanto 75', '0', '2', '3'];
+  for (const d of SL.componiProva('5.5', 1)) assert.equal(d.o ? d.o.find(o => o.ok).t : d.giuste[0], valori[Number(d.u.slice(-1)) - 1]);
+}
+
 (async () => {
   verificaCapitolo11();
   verificaCapitolo12();
@@ -2058,6 +2119,8 @@ function verificaCapitolo54() {
   verificaCapitolo52();
   verificaCapitolo53();
   verificaCapitolo54();
+  verificaCapitolo55();
+  console.log('Verificati intercalazioni, mutex, visibilità, attese, semafori e CAS in 5.5');
   console.log('Verificati ordine degli accessi, parallelismo, thread, join e isolamento in 5.4');
   console.log('Verificati risveglio, FCFS, SJF, round-robin, priorità e bilanciamento in 5.3');
   console.log('Verificati fork, redirezione, execve, waitpid e mutex privati in 5.2');
