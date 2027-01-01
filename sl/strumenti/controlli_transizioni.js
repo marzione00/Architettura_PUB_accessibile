@@ -228,10 +228,60 @@ function verificaCapitolo13() {
   assert.equal(elemento(prova.passi.at(-1), 'va').txt, '4660');
 }
 
+function verificaCapitolo14() {
+  const lab = (n, p) => SL.unita['1.4.' + n].lab.costruisci(p);
+  const elemento = (passo, id) => passo.els.find((e) => e.id === id);
+  for (let n = -128; n < 0; n++) {
+    const { passi, esito } = lab(1, { n });
+    assert.equal(esito, 256 + n);
+    for (const passo of passi.slice(1)) {
+      const bits = Array.from({ length: 8 }, (_, j) => elemento(passo, 'b' + j).txt).join('');
+      const byte = Buffer.from([parseInt(bits, 2)]);
+      assert.equal(Number(elemento(passo, 'q2').txt), byte.readUInt8());
+      assert.equal(Number(elemento(passo, 'q3').txt.replace('−', '-')), byte.readInt8());
+    }
+  }
+  const minimo = lab(1, { n: -128 });
+  assert.equal(minimo.passi[2].hud[1][1], 0);
+  assert.match(minimo.passi[2].testo, /zero/);
+  const controlli = SL.unita['1.4.2'].lab.controlli;
+  const valori = (id) => controlli.find((c) => c.id === id).opzioni.map(([v]) => v);
+  for (const op of valori('op')) for (const a of valori('a')) for (const b of valori('b')) {
+    const { passi } = lab(2, { op, a, b });
+    const fine = passi.at(-1), sub = op === 'sub';
+    const byte = (sub ? a - b : a + b) & 255;
+    const riporto = sub ? a >= b : a + b >= 256;
+    const segniDiversi = (a ^ b) >= 128;
+    const overflow = (sub === segniDiversi) && ((a ^ byte) >= 128);
+    assert.equal(fine.hud[2][1], byte.toString(2).padStart(8, '0'));
+    assert.equal(elemento(fine, 'f1').txt, riporto ? 'sì' : 'no');
+    assert.equal(elemento(fine, 'f2').txt, overflow ? 'sì' : 'no');
+  }
+  const convertito = lab(3, { a: -1, b: 1 });
+  assert.equal(convertito.esito, 'falso');
+  for (const passo of convertito.passi) {
+    const valore = elemento(passo, 'ta');
+    if (valore.et.startsWith('unsigned')) assert.equal(valore.txt.replace(/\s/g, ''), '4294967295');
+  }
+  assert.equal(lab(3, { a: 5, b: 5 }).esito, 'falso');
+  for (const [a, b, atteso] of [[40, 0, 0], [17, 15, 255], [16, 16, 'rifiutato'], [40, 20, 'rifiutato']]) {
+    const { passi, esito } = lab(4, { a, b });
+    assert.equal(esito, atteso);
+    if (!b) assert.ok(passi.every((p) => elemento(p, 'li').txt === '·'));
+    if (atteso === 'rifiutato') assert.equal(elemento(passi.at(-1), 'de').txt, 'invariato');
+  }
+  carica('prove/1.4');
+  const domanda = SL.componiProva('1.4', 27)[1];
+  const bin = domanda.giuste[0];
+  verificaRisposte(domanda, [bin, '0b' + bin], ['0x' + parseInt(bin, 2).toString(16)]);
+}
+
 (async () => {
   verificaCapitolo11();
   verificaCapitolo12();
   verificaCapitolo13();
+  verificaCapitolo14();
+  console.log('Complemento a due, somme, differenze, conversioni e prodotti verificati in 1.4');
   console.log('RGB, UTF-8, PCM, cursore e ordine dei byte verificati in 1.3');
   console.log('Soglie, 256 valori del byte, ordine e testo ASCII verificati in 1.2');
   console.log('Casi limite e correzione dei percorsi verificati in 1.1');

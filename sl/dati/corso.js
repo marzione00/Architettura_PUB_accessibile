@@ -57,12 +57,12 @@
         ],
         sfide: [['lez03_01_same_bits_two_meanings', 'Interpretare una sequenza di bit'], ['lez03_02_ascii_hex_string', 'Stringhe ASCII in esadecimale'], ['lez03_03_utf8_decode', 'Lunghezza e struttura delle sequenze UTF-8'], ['lez03_04_rgb_image_size', 'Immagini RGB e indirizzi dei pixel'], ['lez03_05_multi_interpretation', 'Formato e interpretazione dei dati']] },
       { id: '1.4', breve: 'Interi con segno', titolo: 'Interi con segno e complemento a due', sim: 'segno', prova: true,
-        guida: 'Il capitolo tratta la scrittura dei numeri negativi in un byte, la loro somma e il riconoscimento dei risultati esterni all’intervallo rappresentabile.',
+        guida: 'Gli stessi otto bit possono rappresentare 255 oppure −1. Il capitolo confronta le due letture nelle operazioni aritmetiche e nei confronti in C. Un controllo prima della moltiplicazione stabilisce se il prodotto entra in un byte.',
         unita: [
           { id: '1.4.1', titolo: 'Il complemento a due a larghezza fissata', sim: 'segno', scopo: 'Rappresentazione in un byte dei numeri da −128 a 127.' },
-          { id: '1.4.2', titolo: 'Somma, sottrazione e overflow', sim: 'operation', scopo: 'Addizione di due byte e verifica della correttezza del risultato contenuto nel byte.' },
-          { id: '1.4.3', titolo: 'Il linguaggio C: rappresentazione, operazioni e conversioni', sim: 'tabella', scopo: 'Effetto sui bit del passaggio di un numero da un tipo a un altro.' },
-          { id: '1.4.4', titolo: 'Controllare l’aritmetica prima dell’operazione', sim: 'scudo', scopo: 'Controllo preventivo che un prodotto sia contenuto nella destinazione.' }
+          { id: '1.4.2', titolo: 'Somma, sottrazione e overflow', sim: 'operation', scopo: 'Confronto fra il risultato matematico e gli otto bit di una somma o di una differenza.' },
+          { id: '1.4.3', titolo: 'Il linguaggio C: rappresentazione, operazioni e conversioni', sim: 'tabella', scopo: 'Estensione del segno e conversioni prima di un confronto fra interi in C.' },
+          { id: '1.4.4', titolo: 'Controllare l’aritmetica prima dell’operazione', sim: 'scudo', scopo: 'Calcolo del massimo fattore ammesso per un prodotto da conservare in un byte.' }
         ],
         sfide: [['lez04_01_encode_negative_twos', 'Codificare interi negativi'], ['lez04_02_decode_twos', 'Decodificare il complemento a due'], ['lez04_03_signed_range', 'Intervallo degli interi con segno'], ['lez04_04_fixed_width_add_sub', 'Somma e sottrazione a larghezza fissa'], ['lez04_05_overflow_detector', 'Rilevare il traboccamento']] },
       { id: '1.5', breve: 'Circuiti booleani', titolo: 'Circuiti booleani e calcolo a livello di bit', sim: 'porta', prova: true,

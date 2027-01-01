@@ -80,17 +80,17 @@ SL.glossario = {
   'cursore': { t: 'Cursore (di lettura)', d: 'Posizione da cui riprende la lettura, misurata in byte dall’inizio dei dati. Dopo l’ultimo byte coincide con la lunghezza totale.', u: '1.3.4', s: 'puntatore' },
 
   // Capitolo 1.4
-  'intero senza segno': { t: 'Intero senza segno (unsigned integer)', d: 'Numero intero positivo o nullo. In un byte è compreso fra 0 e 255.', u: '1.4.1', s: 'bit', f: ['interi senza segno'] },
-  'intero con segno': { t: 'Intero con segno (signed integer)', d: 'Numero intero che può essere negativo. In un byte, in complemento a due, è compreso fra −128 e 127.', u: '1.4.1', s: 'segno', f: ['interi con segno'] },
-  'complemento a due': { t: 'Complemento a due (two’s complement)', d: 'Convenzione nella quale il bit più a sinistra di una parola ha peso negativo e gli altri conservano i propri pesi.', u: '1.4.1', s: 'segno' },
-  'bit di segno': { t: 'Bit di segno (sign bit)', d: 'Bit più a sinistra di un intero con segno. Vale 1 nei numeri negativi.', u: '1.4.1', s: 'bit' },
-  'riporto uscente': { t: 'Riporto uscente (carry out)', d: 'Riporto prodotto dall’ultima colonna di una somma, che esce dalla parola per mancanza di una cella in cui scriverlo.', u: '1.4.2', s: 'pila' },
-  'overflow': { t: 'Overflow', d: 'Situazione nella quale il risultato esatto di un’operazione fra interi con segno è esterno all’intervallo rappresentabile nella parola.', u: '1.4.2', s: 'conflitto' },
-  'tipo intero': { t: 'Tipo intero', d: 'Nel linguaggio C, dichiarazione che fissa per un numero intero la larghezza in bit e la lettura, con segno o senza segno.', u: '1.4.3', s: 'tabella', f: ['tipi interi'] },
-  'estensione del segno': { t: 'Estensione del segno (sign extension)', d: 'Allargamento di un intero con segno ottenuto copiando il bit di segno in tutte le nuove posizioni, in modo che il valore resti invariato.', u: '1.4.3', s: 'segno' },
-  'conversione di tipo': { t: 'Conversione (di tipo)', d: 'Passaggio di un valore da un tipo a un altro. Fra tipi della stessa larghezza i bit restano identici e varia la lettura.', u: '1.4.3', s: 'operation', f: ['conversioni di tipo'] },
-  'divisione intera': { t: 'Divisione intera (integer division)', d: 'Divisione che si arresta al quoziente e scarta il resto: 255 diviso 13 dà 19.', u: '1.4.4', s: 'operation' },
-  'precondizione': { t: 'Precondizione', d: 'Condizione da verificare prima di un’operazione affinché il risultato sia valido.', u: '1.4.4', s: 'scudo', f: ['precondizioni'] },
+  'intero senza segno': { t: 'Intero senza segno (unsigned integer)', d: 'Intero rappresentato usando tutti i bit con pesi positivi. In otto bit i valori vanno da 0 a 255.', u: '1.4.1', s: 'bit', f: ['interi senza segno'] },
+  'intero con segno': { t: 'Intero con segno (signed integer)', d: 'Intero rappresentato secondo una convenzione che ammette valori negativi. Su otto bit in complemento a due i valori vanno da −128 a 127.', u: '1.4.1', s: 'segno', f: ['interi con segno'] },
+  'complemento a due': { t: 'Complemento a due (two’s complement)', d: 'Rappresentazione degli interi con segno in cui il bit più significativo ha peso negativo e gli altri conservano i pesi usuali. Su otto bit il primo peso è −128.', u: '1.4.1', s: 'segno' },
+  'bit di segno': { t: 'Bit di segno (sign bit)', d: 'In complemento a due è il bit più significativo. Vale 1 per i numeri negativi e 0 per lo zero e i numeri positivi.', u: '1.4.1', s: 'bit' },
+  'riporto uscente': { t: 'Riporto uscente (carry out)', d: 'Bit che l’addizione produce oltre la colonna più significativa. Vale 1 se la somma dei due interi senza segno e dell’eventuale riporto iniziale supera il massimo rappresentabile.', u: '1.4.2', s: 'pila' },
+  'overflow': { t: 'Overflow', d: 'Superamento dei limiti di rappresentazione di un risultato. In questo capitolo il segnale di overflow riguarda la lettura con segno. Su otto bit si attiva per risultati inferiori a −128 o superiori a 127.', u: '1.4.2', s: 'conflitto' },
+  'tipo intero': { t: 'Tipo intero', d: 'Tipo di dato che stabilisce quali valori interi si possono rappresentare e quali regole si applicano nelle operazioni e nelle conversioni. In C la larghezza di un tipo come int può variare fra sistemi.', u: '1.4.3', s: 'tabella', f: ['tipi interi'] },
+  'estensione del segno': { t: 'Estensione del segno (sign extension)', d: 'Passaggio a una rappresentazione più larga in complemento a due. Il bit di segno si copia in tutte le posizioni aggiunte a sinistra, conservando il valore.', u: '1.4.3', s: 'segno' },
+  'conversione di tipo': { t: 'Conversione (di tipo)', d: 'Passaggio di un valore da un tipo a un altro. Fra tipi interi il valore si conserva se il tipo di arrivo può rappresentarlo. Negli altri casi conta la regola di conversione prevista dal linguaggio.', u: '1.4.3', s: 'operation', f: ['conversioni di tipo'] },
+  'divisione intera': { t: 'Divisione intera (integer division)', d: 'Divisione che restituisce un quoziente intero. In C si elimina la parte frazionaria verso zero se il divisore è diverso da zero e il quoziente è rappresentabile. Per esempio 255 diviso 13 dà 19.', u: '1.4.4', s: 'operation' },
+  'precondizione': { t: 'Precondizione', d: 'Condizione che deve valere prima di un’operazione perché questa produca il risultato previsto.', u: '1.4.4', s: 'scudo', f: ['precondizioni'] },
 
   // Capitolo 1.5
   'funzione booleana': { t: 'Funzione booleana (Boolean function)', d: 'Regola che riceve alcuni bit e ne restituisce uno.', u: '1.5.1', s: 'tabella', f: ['funzioni booleane'] },
