@@ -650,12 +650,80 @@ function verificaCapitolo24() {
   }
 }
 
+function verificaCapitolo25() {
+  const traccia = (n, p) => SL.unita['2.5.' + n].lab.costruisci(p);
+  const valore = (passo, id) => passo.els.find(e => e.id === id).txt;
+  for (const req of ['write', 'getpid']) {
+    const { passi, esito } = traccia(1, { req, n: 12 });
+    assert.equal(esito, req === 'write' ? 12 : 417);
+    assert.equal(valore(passi.at(-1), 'k1'), req === 'write' ? '0x401018' : '0x401007');
+    assert.equal(valore(passi.at(-1), 'r0'), String(esito));
+  }
+  // Il quarto argomento resta 34 anche quando la lunghezza nulla provoca EINVAL.
+  for (const e of ['ok', 'err']) {
+    for (let k = 1; k <= 6; k++) {
+      const { passi, esito } = traccia(2, { k, e });
+      assert.equal(esito, ['RDI', 'RSI', 'RDX', 'R10', 'R8', 'R9'][k - 1]);
+      assert.equal(valore(passi[0], 'f1'), e === 'ok' ? '4096' : '0');
+      assert.equal(valore(passi[3], 's3'), '34');
+      assert.equal(valore(passi[3], 'rcx'), '0x401216');
+      assert.equal(valore(passi[4], 'rax'), e === 'ok' ? '0x7F0000' : '−22');
+      assert.equal(valore(passi.at(-1), 'fin'), e === 'ok' ? '0x7F0000' : 'MAP_FAILED');
+      assert.equal(valore(passi.at(-1), 'err'), e === 'ok' ? '·' : '22');
+    }
+  }
+  for (const cap of [0, 3, 5, 8, 12]) {
+    for (const out of [2, 5, 8]) {
+      const { passi, esito } = traccia(3, { cap, out });
+      const blocco = 'LINUXSYSTEMS'.slice(0, cap).slice(0, 8);
+      assert.equal(esito, blocco.slice(out).length);
+      assert.equal(valore(passi[0], 'rax'), '0');
+      assert.equal(valore(passi[1], 'rax'), String(blocco.length));
+      assert.equal(passi.length, !cap ? 2 : esito ? 7 : 5);
+      if (cap) {
+        assert.equal(valore(passi[2], 'rax'), '1');
+        assert.equal(valore(passi[2], 'rdx'), String(blocco.length));
+      }
+      if (esito) {
+        assert.equal(valore(passi[4], 'rax'), '1');
+        assert.equal(valore(passi[4], 'rsi'), '0x700' + out);
+        assert.equal(valore(passi[4], 'rdx'), String(esito));
+      }
+      const uscita = passi.at(-1).els.filter(x => /^u[0-7]$/.test(x.id)).map(x => x.txt).join('');
+      assert.equal(uscita, blocco.padEnd(8, '·'));
+    }
+  }
+  for (const f of ['ok', 'no', 'perm']) {
+    for (const mm of ['si', 'no']) {
+      const ultimo = traccia(4, { f, mm }).passi.at(-1);
+      assert.equal(valore(ultimo, 'k4'), '417');
+      assert.equal(valore(ultimo, 'm5').includes('FD_CLOEXEC'), f !== 'ok');
+      assert.equal(valore(ultimo, 'k3'), { ok: 'nessun ritorno ad A', no: '−2', perm: '−13' }[f]);
+      assert.equal(valore(ultimo, 'm3'), mm === 'no' ? 'nessuna' : f === 'ok' ? 'eliminata' : 'una pagina, 4096 byte');
+    }
+  }
+  for (const m of ['dup', 'open']) {
+    const { passi, esito } = traccia(5, { m, n: 3, k: 3 });
+    assert.equal(esito, m === 'dup' ? 'DEF' : 'ABC');
+    assert.equal(valore(passi.at(-1), 'd1'), m === 'dup' ? '6' : '3');
+    assert.ok(passi[3].calc.includes('→ 3 · buffer'));
+  }
+  for (const c of [-1, 0, 7, 255, 256, 263, 300, 512]) {
+    const { passi, esito } = traccia(6, { c });
+    assert.equal(esito, c & 255);
+    assert.equal(Number(valore(passi.at(-1), 'g1')), (c & 255) << 8);
+    assert.equal(valore(passi.at(-1), 'g2'), String(c & 255));
+  }
+}
+
 (async () => {
   verificaCapitolo11();
   verificaCapitolo12();
   verificaCapitolo13();
   verificaCapitolo14();
   verificaCapitolo15();
+  verificaCapitolo25();
+  console.log('Registri, errori, I/O, execve, dup e terminazione verificati in 2.5');
   verificaCapitolo24();
   console.log('Scorrimenti, flag, maschere e composizione dei campi verificati in 2.4');
   verificaCapitolo23();

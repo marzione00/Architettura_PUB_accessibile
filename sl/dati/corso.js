@@ -148,14 +148,14 @@
         ],
         sfide: [['cslez2_4_01_random_assembly_01', 'Maschere per byte e singoli bit'], ['cslez2_4_02_random_assembly_02', 'Modificare bit e combinare semibyte'], ['cslez2_4_03_random_assembly_03', 'XOR, inversioni e scorrimenti'], ['cslez2_4_04_random_assembly_04', 'Estrarre, inserire e verificare campi'], ['cslez2_4_05_random_assembly_05', 'Allineamento, potenze di due e flag']] },
       { id: '2.5', breve: 'Chiamate di sistema', titolo: 'Chiamate di sistema Linux e confine tra utente e kernel', sim: 'privilegi', prova: true,
-        guida: 'Il capitolo tratta il modo in cui un programma richiede al sistema operativo i servizi che gli sono preclusi: scrittura, lettura, sostituzione del programma, terminazione.',
+        guida: 'Il capitolo segue una richiesta dai registri del programma al kernel Linux x86-64. I casi di lettura, scrittura, sostituzione del programma e terminazione mostrano come interpretare i risultati diretti e quelli della libreria C.',
         unita: [
-          { id: '2.5.1', titolo: 'Dalla richiesta dell’utente all’ingresso nel kernel', sim: 'privilegi', scopo: 'Una richiesta che attraversa il confine fra programma e kernel, e la relativa risposta.' },
-          { id: '2.5.2', titolo: 'L’ABI delle syscall Linux x86-64', sim: 'tabella', scopo: 'Sei argomenti in sei registri, e la ragione per cui il quarto cambia registro.' },
-          { id: '2.5.3', titolo: 'I/O tramite descrittori di file', sim: 'file', scopo: 'Una lettura e una scrittura che trasferiscono meno byte di quanti ne erano stati richiesti.' },
-          { id: '2.5.4', oltre: true, titolo: 'Mappature e sostituzione dell’immagine di processo', sim: 'process', scopo: 'Un processo che cambia programma e conserva il proprio numero.' },
-          { id: '2.5.5', oltre: true, titolo: 'Identità dei descrittori e stato aperto condiviso', sim: 'tabella', scopo: 'Due descrittori sul medesimo file: posizione condivisa oppure indipendente.' },
-          { id: '2.5.6', titolo: 'Dall’ingresso nel programma all’uscita del processo', sim: 'output', scopo: 'Il percorso di un codice di uscita, dal processo che termina al genitore che lo legge.' }
+          { id: '2.5.1', titolo: 'Dalla richiesta dell’utente all’ingresso nel kernel', sim: 'privilegi', scopo: 'Il numero del servizio e il risultato di write e getpid in RAX.' },
+          { id: '2.5.2', titolo: 'L’ABI delle syscall Linux x86-64', sim: 'tabella', scopo: 'Il quarto argomento di mmap e la traduzione degli errori nella libreria C.' },
+          { id: '2.5.3', titolo: 'I/O tramite descrittori di file', sim: 'file', scopo: 'La copia di un blocco, dalla lettura alla gestione di una scrittura parziale.' },
+          { id: '2.5.4', oltre: true, titolo: 'Mappature e sostituzione dell’immagine di processo', sim: 'process', scopo: 'Il PID, le mappature e i descrittori quando execve riesce o il file è inaccessibile.' },
+          { id: '2.5.5', oltre: true, titolo: 'Identità dei descrittori e stato aperto condiviso', sim: 'tabella', scopo: 'La posizione di lettura dopo dup e dopo una seconda apertura del file.' },
+          { id: '2.5.6', titolo: 'Dall’ingresso nel programma all’uscita del processo', sim: 'output', scopo: 'L’avvio del programma e gli otto bit del codice di uscita che il genitore può leggere.' }
         ],
         sfide: [['cslez2_5_01_random_assembly_01', 'Scrittura sui descrittori e terminazione'], ['cslez2_5_02_random_assembly_02', 'Lettura in un buffer e scrittura di porzioni'], ['cslez2_5_03_random_assembly_03', 'Lunghezze, stack e posizioni nel buffer'], ['cslez2_5_04_random_assembly_04', 'Valori restituiti e trasferimenti di zero byte'], ['cslez2_5_05_random_assembly_05', 'Sequenze di letture e scritture']] },
       { id: '2.6', breve: 'Procedure e controllo', titolo: 'Procedure, flusso di controllo e analisi del codice macchina', sim: 'pila', prova: true,
