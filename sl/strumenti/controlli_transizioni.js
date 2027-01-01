@@ -716,6 +716,85 @@ function verificaCapitolo25() {
   }
 }
 
+function verificaCapitolo26() {
+  const traccia = (n, p) => SL.unita['2.6.' + n].lab.costruisci(p);
+  const valore = (passo, id) => passo.els.find(e => e.id === id).txt;
+  const sedi = ['RDI', 'RSI', 'RDX', 'RCX', 'R8', 'R9', '[rsp + 8]', '[rsp + 16]'];
+  for (let i = 1; i <= 8; i++) {
+    const { passi, esito } = traccia(1, { i, b: 10 });
+    const fine = passi.at(-1);
+    assert.equal(esito, sedi[i - 1]);
+    assert.equal(valore(fine, 'rsp'), '0x7FE8');
+    assert.equal(valore(fine, 'sc3'), '0x401234');
+    assert.equal(valore(fine, 'sc2'), '16');
+    assert.equal(valore(fine, 'sc1'), '17');
+    if (SL.descrivi) assert.ok(SL.descrivi(fine.els).includes('0x7FE8 (cima, RSP), 0x401234'));
+  }
+  for (const loc of [0, 16, 32]) {
+    const { passi, esito } = traccia(2, { a: 0x40021B, loc });
+    assert.equal(esito, '0x400220');
+    assert.equal(valore(passi[1], 'sc1'), esito);
+    assert.equal(valore(passi[2], 'sc2'), '77');
+    assert.equal(Math.min(...passi.map(p => Number(p.hud[1][1]))), 0x7FE0 - loc);
+    if (loc) assert.equal(valore(passi[5], 'sc' + (2 + loc / 8)), '5');
+    assert.equal(valore(passi.at(-2), 'rip'), loc ? '0x400415' : '0x400409');
+    assert.equal(passi.at(-2).hud[1][1], '0x7FE8');
+    const fine = passi.at(-1);
+    assert.equal(fine.hud[1][1], '0x7FF0');
+    assert.equal(valore(fine, 'rbx'), '77');
+    assert.equal(valore(fine, 'eax'), '5');
+    assert.equal(valore(fine, 'rip'), esito);
+  }
+  for (const [a, b] of [[128, 1], [127, 255], [255, 255]]) {
+    for (const t of ['jb', 'jl']) {
+      const { passi, esito } = traccia(3, { a, b, t });
+      const segno = x => t === 'jb' ? x : (x << 24) >> 24;
+      const salta = segno(a) < segno(b);
+      assert.equal(Number(esito), salta ? a : b);
+      assert.equal(valore(passi[1], 'fOF'), String(Number(a !== b)));
+      assert.equal(valore(passi[1], 'fZF'), String(Number(a === b)));
+      assert.equal(valore(passi.at(-1), 'cond'), salta ? 'condizione vera' : 'condizione falsa');
+    }
+  }
+  for (let n = 0; n <= 5; n++) {
+    const { passi, esito } = traccia(4, { n });
+    const fine = passi.at(-1);
+    assert.equal(esito, n * (n + 1) / 2);
+    assert.equal(valore(passi[1], 'zf'), '1');
+    assert.equal(valore(passi[2], 'zf'), n ? '0' : '1');
+    assert.equal(fine.hud[2][1], String(n));
+    for (let k = 0; k < n; k++) {
+      assert.equal(valore(fine, 'ga' + k), String(n - k));
+      assert.equal(valore(fine, 'g2' + k), String(n - k - 1));
+      assert.equal(valore(fine, 'g3' + k), k === n - 1 ? '1' : '0');
+    }
+    if (SL.descrivi) {
+      const testo = SL.descrivi(fine.els);
+      assert.equal(testo.includes('<table>'), n > 0);
+      assert.ok(testo.includes('0x401008 dec edi'));
+      assert.ok(!/<table>[\s\S]*0x40100[8A][\s\S]*<\/table>/.test(testo));
+    }
+  }
+  for (const [t, registri] of Object.entries({ dd: 2, ll: 0, ld: 1, big: 0 })) {
+    for (const x of ['si', 'no']) {
+      const { passi, esito } = traccia(5, { t, x });
+      assert.equal(esito, registri + Number(x === 'si'));
+      assert.equal(valore(passi.at(-1), 'pl'), t === 'big' ? 'la struttura s, 40 byte' : 'nessuno');
+      if (x === 'si') assert.equal(valore(passi.at(-1), 'x' + registri), 'double d');
+    }
+  }
+  for (const f of ['abs', 'pos']) {
+    for (const a of [-2147483648, -7, 0, 7]) {
+      const { passi, esito } = traccia(6, { f, a });
+      const limite = f === 'abs' && a === -2147483648;
+      assert.equal(esito, limite ? a : f === 'abs' ? Math.abs(a) : Math.max(a, 0));
+      assert.equal(valore(passi[2], 'fl'), a < 0 ? '1 e 0' : '0 e 0');
+      assert.equal(valore(passi.at(-1), 'fl'), limite ? '1 e 1' : '0 e 0');
+      assert.equal(valore(passi.at(-1), 'jg'), a < 0 ? 'prosegue' : 'salta');
+    }
+  }
+}
+
 (async () => {
   verificaCapitolo11();
   verificaCapitolo12();
@@ -723,6 +802,8 @@ function verificaCapitolo25() {
   verificaCapitolo14();
   verificaCapitolo15();
   verificaCapitolo25();
+  verificaCapitolo26();
+  console.log('Pila, ritorni, confronti, cicli, argomenti e limiti con segno verificati in 2.6');
   console.log('Registri, errori, I/O, execve, dup e terminazione verificati in 2.5');
   verificaCapitolo24();
   console.log('Scorrimenti, flag, maschere e composizione dei campi verificati in 2.4');

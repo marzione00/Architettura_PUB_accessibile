@@ -61,6 +61,16 @@ SL.x86 = (() => {
       els.push(SL.el.cella(pre + 'c' + k, x + 140, y, w, passo - 6, r.txt == null ? '·' : String(r.txt), r.st || (r.txt == null ? 'off' : 'on'), { piccola: true, cls: 'minuta' }));
       if (r.nota) els.push(SL.el.nota(pre + 'n' + k, x + 150 + w, y + 10, r.nota, 'mono minuta', r.st === 'att' ? 'att' : r.st === 'err' ? 'err' : ''));
     });
+    if (o.descriviPila && SL.el.testo) {
+      // Mantiene uniti indirizzo, dato e ruolo della cella anche in una scena a più colonne.
+      els.forEach(e => { e.desc = false; });
+      const voci = righe.filter(r => r.txt != null).map(r => {
+        const a = '0x' + r.a.toString(16).toUpperCase();
+        return a + (r.a === o.rsp ? ' (cima, RSP)' : '') + (r.a === o.rbp ? ' (RBP)' : '') +
+          ', ' + r.txt + (r.nota ? ' (' + r.nota + ')' : '') + (r.st === 'att' ? ', in evidenza' : '') + '.';
+      });
+      els.push(SL.el.testo(pre + 'testo', 'Pila in ordine di indirizzo decrescente. ' + voci.join(' ')));
+    }
     return els;
   };
   // Disegno: un listato, una riga per istruzione. righe: [[indirizzo, testo]]; corrente: la riga in esecuzione.

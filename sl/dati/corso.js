@@ -159,14 +159,14 @@
         ],
         sfide: [['cslez2_5_01_random_assembly_01', 'Scrittura sui descrittori e terminazione'], ['cslez2_5_02_random_assembly_02', 'Lettura in un buffer e scrittura di porzioni'], ['cslez2_5_03_random_assembly_03', 'Lunghezze, stack e posizioni nel buffer'], ['cslez2_5_04_random_assembly_04', 'Valori restituiti e trasferimenti di zero byte'], ['cslez2_5_05_random_assembly_05', 'Sequenze di letture e scritture']] },
       { id: '2.6', breve: 'Procedure e controllo', titolo: 'Procedure, flusso di controllo e analisi del codice macchina', sim: 'pila', prova: true,
-        guida: 'Il capitolo tratta il modo in cui una funzione riceve i dati, cede il controllo e lo riprende, e la lettura di una funzione di cui è disponibile soltanto il codice macchina.',
+        guida: 'I listati mostrano come una funzione riceve gli argomenti, modifica la pila e restituisce il controllo al chiamante. Seguendo i salti si ricava il risultato di ciascun percorso.',
         unita: [
-          { id: '2.6.1', titolo: 'La convenzione delle chiamate di funzione', sim: 'input', scopo: 'Otto argomenti per sei registri: la collocazione degli altri due.' },
-          { id: '2.6.2', titolo: 'Frame della pila e trasferimenti di controllo', sim: 'pila', scopo: 'Da CALL a RET, con RSP e ogni cella impiegata dalla funzione.' },
-          { id: '2.6.3', titolo: 'Il flusso di controllo dentro una funzione', sim: 'fork', scopo: 'Il medesimo confronto letto da due salti, con due esiti diversi.' },
-          { id: '2.6.4', titolo: 'Leggere una funzione compilata', sim: 'riproduci', scopo: 'Un salto all’indietro, e la tabella delle iterazioni che ne rivela il calcolo.' },
-          { id: '2.6.5', oltre: true, titolo: 'Argomenti aggregati e chiamate variadiche', sim: 'tabella', scopo: 'Una struttura come argomento: registri oppure pila, secondo la dimensione.' },
-          { id: '2.6.6', titolo: 'Un metodo di analisi del codice macchina', sim: 'lente', scopo: 'Cinque istruzioni prive di nome, e quattro domande per stabilirne il calcolo.' }
+          { id: '2.6.1', titolo: 'La convenzione delle chiamate di funzione', sim: 'input', scopo: 'Otto interi a 64 bit passano in sei registri e in due celle della pila.' },
+          { id: '2.6.2', titolo: 'Frame della pila e trasferimenti di controllo', sim: 'pila', scopo: 'Da CALL a RET si seguono RSP, il registro salvato e l’indirizzo di ritorno.' },
+          { id: '2.6.3', titolo: 'Il flusso di controllo dentro una funzione', sim: 'fork', scopo: 'JL e JB confrontano gli stessi byte con e senza segno.' },
+          { id: '2.6.4', titolo: 'Leggere una funzione compilata', sim: 'riproduci', scopo: 'La traccia del ciclo distingue gli addendi dai valori del contatore dopo DEC.' },
+          { id: '2.6.5', oltre: true, titolo: 'Argomenti aggregati e chiamate variadiche', sim: 'tabella', scopo: 'Il tipo dei membri e i registri disponibili determinano dove passa una struttura. Per le chiamate variadiche si calcola il minimo ammesso in AL.' },
+          { id: '2.6.6', titolo: 'Un metodo di analisi del codice macchina', sim: 'lente', scopo: 'Due listati differiscono in una sola istruzione. Il confronto dei rami rivela come cambia il risultato.' }
         ],
         sfide: [['cslez2_6_01_random_assembly_01', 'Preprocessore, compilatore e file oggetto'], ['cslez2_6_02_random_assembly_02', 'Disassemblaggio, simboli e debugger'], ['cslez2_6_03_random_assembly_03', 'Valore restituito, confronti e salti'], ['cslez2_6_04_random_assembly_04', 'Espressioni, array e chiamate'], ['cslez2_6_05_random_assembly_05', 'Argomenti e lettura del codice ottimizzato']] },
       { id: '2.7', breve: 'Stack e sicurezza', titolo: 'Frame della pila, sicurezza della memoria e riuso del flusso di controllo', sim: 'scudo', prova: true,

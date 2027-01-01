@@ -1,43 +1,43 @@
 'use strict';
 SL.registra('2.6.6', {
   titolo: 'Un metodo di analisi del codice macchina',
-  obiettivo: 'Obiettivo: esaminare una funzione di cui sono disponibili soltanto le istruzioni: individuarne gli argomenti, seguirne i rami e stabilire che cosa calcola.',
+  obiettivo: 'Obiettivo: ricavare da un listato i dati letti e il risultato di ogni ramo, verificando i valori di confine.',
   concetti: [['lente', 'Quattro domande'], ['fork', 'Un ramo alla volta'], ['bilancio', 'La descrizione per casi']],
   filigrana: ['lente', 'fork', 'bilancio'],
   richiami: {
     carte: [
       { sim: 'segno', da: 'Dall’unità 2.6.3', t: 'JGE', d: 'Dopo un confronto, salta quando il primo operando è maggiore o uguale al secondo, letti con segno.' },
-      { sim: 'segno', da: 'Dall’unità 2.2.7', t: 'NEG', d: 'L’istruzione cambia di segno il contenuto di un registro.' },
-      { sim: 'tabella', da: 'Dall’unità 2.2.4', t: 'La traccia con le lettere', d: 'L’annotazione, accanto a ogni registro, dell’espressione che esso contiene consente di riconoscere il calcolo svolto da una sequenza di istruzioni.' }
+      { sim: 'segno', da: 'Dall’unità 2.2.7', t: 'NEG', d: 'Sottrae l’operando da zero alla larghezza scelta. Per il minimo con segno i bit restano invariati e OF vale 1.' },
+      { sim: 'tabella', da: 'Dall’unità 2.2.4', t: 'La traccia con le lettere', d: 'Accanto a ogni registro si può annotare una formula in funzione dei dati iniziali per seguire il calcolo anche senza sceglierne i valori.' }
     ],
     domanda: { d: 'Prima di proseguire: EAX contiene −7. Che cosa contiene dopo `neg eax`?', o: [
-      { t: '7', ok: true, fb: 'NEG cambia di segno il contenuto del registro: da −7 a 7.' },
-      { t: '−7', fb: 'NEG cambia il segno. Un numero negativo diventa positivo.' },
-      { t: '0', fb: 'Zero si otterrebbe con `xor eax, eax`. NEG cambia il segno e conserva il valore assoluto.' }
+      { t: '7', ok: true, fb: 'La differenza 0 − (−7) vale 7 e rientra in 32 bit con segno.' },
+      { t: '−7', fb: 'NEG calcola 0 − (−7), quindi il risultato è positivo.' },
+      { t: '0', fb: 'Zero si otterrebbe con `xor eax, eax`. Qui NEG sottrae −7 da zero.' }
     ] }
   },
   idea: {
     titolo: 'Quattro domande su una funzione sconosciuta',
     termini: ['disassemblatore'],
     testo: [
-      'Si presenta talvolta la necessità di esaminare una funzione priva del sorgente: un programma da verificare, un difetto da individuare in una libreria. Lo strumento iniziale è il [[disassemblatore]], che compie l’operazione inversa dell’assemblatore. Esso legge i byte del codice macchina e scrive le istruzioni corrispondenti, come nell’unità 2.3.6. Il risultato è assembly privo di nomi e di commenti, la cui interpretazione spetta al lettore.',
-      'È opportuno procedere con metodo, mediante quattro domande. La prima riguarda gli ingressi. I registri degli argomenti letti dalla funzione prima di essere scritti sono i suoi argomenti, e la vista impiegata ne rivela la larghezza. La seconda riguarda l’uscita: è il contenuto di RAX, o di una sua vista, al momento di RET.',
-      { fig: 'scena', w: 720, h: 76, titolo: 'Le quattro domande, nell’ordine', nota: 'Le prime due riguardano i confini della funzione, le altre due il suo interno.', els: [
+      'Il [[disassemblatore]] traduce in istruzioni i byte del codice macchina. Per esempio, `objdump -dr -Mintel funzione.o` mostra le istruzioni di un file oggetto, gli eventuali simboli e le posizioni che il linker dovrà correggere. I commenti del sorgente e molti nomi di variabili si perdono durante la compilazione.',
+      'Le prime due domande riguardano i dati letti all’ingresso e il registro del risultato. Gli esempi seguono la convenzione System V AMD64 e prevedono un risultato intero con segno a 32 bit in EAX. Una lettura di EDI usa i 32 bit bassi di RDI. Da sola dice poco sul tipo originario o sul numero di parametri dichiarati, perché alcuni possono restare inutilizzati.',
+      { fig: 'scena', w: 720, h: 76, titolo: 'Le quattro domande, nell’ordine', nota: 'Per ogni percorso si seguono i dati dall’ingresso fino al ritorno.', els: [
         SL.el.box('a', 0, 0, 170, 60, 'prima', 'gli ingressi', 'on', { cls: 'stretta' }), SL.el.box('b', 183, 0, 170, 60, 'seconda', 'l’uscita', 'on', { cls: 'stretta' }),
-        SL.el.box('c', 366, 0, 170, 60, 'terza', 'quali rami', 'att', { cls: 'stretta' }), SL.el.box('d', 549, 0, 170, 60, 'quarta', 'punto di riunione', 'att', { cls: 'stretta' })] },
-      'La terza domanda riguarda i percorsi esistenti. Ogni salto condizionale divide il percorso in due rami, che vanno seguiti uno alla volta, annotando accanto a ogni registro l’espressione che contiene, con le lettere al posto dei numeri. La quarta riguarda il punto in cui i rami si riuniscono, e il valore relativo. L’elenco delle risposte dei diversi rami costituisce una descrizione per casi, dalla quale si ricava spesso un nome.',
-      'Una cautela riguarda i valori di prova. Due funzioni diverse possono coincidere su molti argomenti e differire soltanto su alcuni. È opportuno provare almeno un valore per ramo, e in seguito i valori di confine fra un ramo e l’altro, come lo zero.',
-      'Nell’ottimizzazione il compilatore riscrive il codice in forme distanti dal sorgente: sostituisce le moltiplicazioni con LEA, elimina variabili, scambia l’ordine dei rami. Il metodo resta valido, poiché considera soltanto gli ingressi, l’uscita e i percorsi intermedi.'
+        SL.el.box('c', 366, 0, 170, 60, 'terza', 'quali rami', 'att', { cls: 'stretta' }), SL.el.box('d', 549, 0, 170, 60, 'quarta', 'quale risultato', 'att', { cls: 'stretta' })] },
+      'Le altre due domande riguardano i percorsi possibili e il valore che arriva a ciascun ritorno. Dopo un salto condizionale conviene annotare la condizione che porta a ciascun ramo e seguire le espressioni nei registri. I rami possono riunirsi prima di una sola RET oppure terminare con ritorni distinti.',
+      'Due funzioni che restituiscono 7 quando ricevono 7 possono comportarsi diversamente con −7. Per distinguerle si può scegliere un valore per ramo e poi esaminare i confini, come lo zero e il minimo rappresentabile. A 32 bit con segno, l’opposto di −2 147 483 648 supera il massimo di una unità.',
+      'Per confrontare il listato con il sorgente C, `gcc -E funzione.c` mostra il testo dopo il preprocessore, `gcc -S funzione.c` produce assembly e `gcc -c funzione.c` genera il file oggetto. Con `-O2` una moltiplicazione può diventare una LEA e un salto può sparire. Il confronto fra i risultati dei singoli casi aiuta a riconoscere lo stesso calcolo in listati diversi.'
     ]
   },
   esperimento: {
     faremo: [
-      'Due funzioni di cinque istruzioni differiscono in una sola. I controlli fissano la funzione da esaminare e l’argomento.',
-      'Le quattro domande trovano risposta nel corso dell’esecuzione, e la descrizione per casi è scritta al termine. Dopo il caso proposto, è istruttivo provare il medesimo argomento sull’altra funzione, poi un argomento positivo su entrambe.'
+      'Le due funzioni differiscono nella quarta istruzione. Con un argomento negativo si vede come questa istruzione cambia EAX e i flag.',
+      'Il confronto fra le due esecuzioni con zero mostra quale ramo include l’uguaglianza. Con il minimo a 32 bit si può verificare se il risultato matematico è rappresentabile.'
     ],
     vedrai: [
       ['operation', 'Il listato', 'A sinistra: le cinque istruzioni, come le mostrerebbe un disassemblatore.'],
-      ['register', 'I registri e i flag', 'Al centro: EDI, EAX e i due flag letti dal salto.'],
+      ['register', 'I registri e i flag', 'La scena indica quale istruzione ha aggiornato SF e OF e quale percorso ha scelto JGE.'],
       ['bilancio', 'La descrizione per casi', 'A destra: il valore restituito dalla funzione su ciascun ramo.']
     ]
   },
@@ -47,26 +47,27 @@ SL.registra('2.6.6', {
     atti: ['Gli ingressi', 'La copia', 'La decisione', 'Il ramo', 'Il punto di riunione', 'Un nome per la funzione'],
     controlli: [
       { id: 'f', tipo: 'scelta', eti: 'Funzione', opzioni: [['abs', 'la prima'], ['pos', 'la seconda']], valore: 'abs' },
-      { id: 'a', tipo: 'scelta', eti: 'Argomento, in EDI', opzioni: [[-7, '−7'], [7, '7'], [0, '0'], [-50, '−50'], [23, '23']], valore: -7 }
+      { id: 'a', tipo: 'scelta', eti: 'Argomento, in EDI', opzioni: [[-7, '−7'], [7, '7'], [0, '0'], [-50, '−50'], [23, '23'], [-2147483648, '−2 147 483 648']], valore: -7 }
     ],
-    nota: 'Le due funzioni differiscono soltanto nella quarta istruzione.',
+    nota: 'EDI ed EAX si leggono come interi con segno a 32 bit.',
     previsione: {
-      domanda: (p) => 'Una funzione entra con EDI = ' + SL.x86.num(p.a) + ' ed esegue `mov eax, edi`, `cmp edi, 0`, `jge fine`, `' + SL.unita266.QUARTA[p.f] + '` e, all’etichetta fine, `ret`. Quale valore restituisce?',
+      domanda: (p) => 'Una funzione entra con EDI = ' + SL.x86.num(p.a) + ' ed esegue `mov eax, edi`, `cmp edi, 0`, `jge fine`, `' + SL.unita266.QUARTA[p.f] + '` e, all’etichetta fine, `ret`. Quanto vale EAX letto con segno a 32 bit al ritorno?',
       opzioni: (p) => Array.from(new Set([SL.unita266.calcola(p.f, p.a), p.a, -p.a, 0, Math.abs(p.a), p.a + 1])).slice(0, 4).sort((x, y) => x - y).map((v) => [v, SL.x86.num(v)])
     },
-    confronto: (pred, esito, p) => 'La previsione indicava ' + SL.x86.num(pred) + '. La funzione restituisce ' + SL.x86.num(esito) + '. ' + (pred === esito ? 'La previsione coincide con l’esito.' : p.a >= 0 ? 'L’argomento è maggiore o uguale a zero: JGE salta, la quarta istruzione è omessa e resta la copia dell’argomento.' : 'L’argomento è negativo: JGE prosegue in sequenza e la quarta istruzione è eseguita.'),
+    confronto: (pred, esito, p) => 'Previsione ' + SL.x86.num(pred) + ', risultato in EAX ' + SL.x86.num(esito) + '. ' + (p.a >= 0 ? 'JGE salta a RET e lascia intatta la copia di EDI.' : p.f === 'pos' ? 'Per un argomento negativo JGE prosegue verso XOR, che azzera EAX.' : p.a === -2147483648 ? 'Il valore 2 147 483 648 supera il massimo con segno. NEG lascia in EAX gli stessi bit e imposta OF a 1.' : 'Per un argomento negativo JGE prosegue verso NEG, che in questo caso ne calcola l’opposto esatto.'),
     costruisci(p) {
       const el = SL.el, X = SL.x86, U = SL.unita266, N = X.num, passi = [], a = p.a, ABS = p.f === 'abs', neg = a < 0, ris = U.calcola(p.f, a);
       const LIS = [['0x401000', 'mov eax, edi'], ['0x401002', 'cmp edi, 0'], ['0x401005', 'jge 0x401009'], ['0x401007', U.QUARTA[p.f]], ['0x401009', 'ret']];
-      const st = { eax: null, sf: null, casi: [null, null], nome: null, breve: null };
+      const limite = ABS && a === -2147483648, ramoNeg = ABS ? '−a su 32 bit, con segno' : 'restituisce 0';
+      const st = { eax: null, sf: null, of: null, fonte: '', salto: null, casi: [null, null], nome: null, breve: null };
       const quadro = (o) => {
         const els = [];
         X.listato('li', LIS, o.riga, { x: 20, y: 0, w: 240, passo: 56 }).forEach((e, k) => { if (o.saltata && k === 3) e.st = 'off'; els.push(e); });
-        els.push(el.box('edi', 280, 0, 170, 62, 'EDI · l’argomento a', N(a), o.reg === 'edi' ? 'att' : 'on', { cls: 'stretta' }),
+        els.push(el.box('edi', 280, 0, 170, 62, 'EDI · argomento a', N(a), o.reg === 'edi' ? 'att' : 'on', { cls: 'stretta' }),
           el.box('eax', 280, 74, 170, 62, 'EAX · il risultato', st.eax == null ? '?' : N(st.eax), o.reg === 'eax' ? 'att' : '', { cls: 'stretta' }),
-          el.box('fl', 280, 148, 170, 62, 'SF e OF', st.sf == null ? '·' : st.sf + ' e 0', o.reg === 'fl' ? 'att' : '', { cls: 'stretta' }),
-          el.box('jg', 280, 222, 170, 62, 'JGE', o.salto == null ? '·' : o.salto ? 'salta' : 'prosegue', o.salto != null && o.reg === 'jg' ? 'att' : '', { cls: 'stretta' }),
-          el.nota('n1', 470, 4, 'LE QUATTRO DOMANDE', 'mono'),
+          el.box('fl', 280, 148, 170, 62, 'SF e OF' + st.fonte, st.sf == null ? '·' : st.sf + ' e ' + st.of, o.reg === 'fl' ? 'att' : '', { cls: 'stretta' }),
+          el.box('jg', 280, 222, 170, 62, 'JGE', st.salto == null ? '·' : st.salto ? 'salta' : 'prosegue', o.reg === 'jg' ? 'att' : '', { cls: 'stretta' }),
+          el.nota('n1', 470, 4, 'risposte per ramo', 'mono'),
           el.box('q1', 470, 28, 370, 46, 'gli ingressi', o.dom >= 1 ? 'a, un intero con segno, in EDI' : '·', o.dom === 1 ? 'att' : o.dom > 1 ? 'on' : '', { cls: 'stretta' }),
           el.box('q2', 470, 80, 370, 46, 'l’uscita', o.dom >= 1 ? 'il contenuto di EAX' : '·', o.dom === 1 ? 'att' : o.dom > 1 ? 'on' : '', { cls: 'stretta' }),
           el.box('q3', 470, 132, 370, 46, 'ramo per a maggiore o uguale a 0', st.casi[0] || '·', o.caso === 0 ? 'att' : st.casi[0] ? 'on' : '', { cls: 'stretta' }),
@@ -78,56 +79,66 @@ SL.registra('2.6.6', {
       const hud = () => [['Argomento', N(a), 'a'], ['EAX', st.eax == null ? '?' : N(st.eax)], ['Calcolo', st.breve || '·', 'c']];
       const P = (o, atto, titolo, testo, extra) => passi.push(Object.assign({ atto, titolo, testo, hud: hud(), els: quadro(o) }, extra));
 
-      P({ dom: 1, reg: 'edi' }, 0, 'Gli ingressi e l’uscita', 'La prima istruzione legge EDI prima di ogni scrittura da parte della funzione. EDI contiene dunque un argomento, e la vista a 32 bit indica un intero di quattro byte. Nessun altro registro degli argomenti è letto. Il risultato è il contenuto di EAX al momento di RET.',
-        { chiedi: { d: 'Quanti argomenti riceve la funzione?', o: ['Uno', 'Due', 'Nessuno'], g: 0, no: 'L’unico registro degli argomenti letto prima di essere scritto è EDI. La funzione riceve un solo argomento.' } });
+      P({ dom: 1, reg: 'edi' }, 0, 'Gli ingressi e l’uscita', 'La prima MOV copia in EAX i 32 bit di EDI. Per riconoscere gli ingressi servono anche le eventuali letture di altri registri degli argomenti. Al ritorno EAX si legge come intero con segno.',
+        { chiedi: { d: 'Quanti registri degli argomenti vengono letti nel listato?', o: ['Uno', 'Due', 'Nessuno'], g: 0, no: 'MOV e CMP leggono entrambe EDI. Il listato scrive in EAX prima di usarlo nel calcolo.' } });
       st.eax = a;
-      P({ dom: 2, riga: 0, reg: 'eax' }, 1, 'Una copia dell’argomento', 'MOV copia EDI in EAX. Con le lettere: EAX contiene a. Se la funzione terminasse a questo punto, restituirebbe l’argomento invariato.', { calc: 'EAX = a = ' + N(a) });
-      st.sf = neg ? 1 : 0;
+      P({ dom: 2, riga: 0, reg: 'eax' }, 1, 'Una copia dell’argomento', 'Dopo MOV sia EDI sia EAX contengono l’argomento a. Il confronto successivo legge EDI lasciando intatta la copia in EAX.', { calc: 'EAX = a = ' + N(a) });
+      st.sf = neg ? 1 : 0; st.of = 0; st.fonte = ' da CMP';
       P({ dom: 2, riga: 1, reg: 'fl' }, 2, 'Il confronto con zero', 'CMP sottrae 0 da EDI e scrive i flag. La differenza è l’argomento stesso, ' + N(a) + ': SF ne copia il segno e vale ' + st.sf + ', mentre OF vale 0, poiché la sottrazione di zero lascia il valore all’interno dell’intervallo.',
         { calc: N(a) + ' − 0 · SF = ' + st.sf + ' · OF = 0', chiedi: { d: 'JGE salta quando SF e OF sono uguali, cioè quando EDI è maggiore o uguale a zero. Con EDI = ' + N(a) + ', il salto avviene?', o: ['Sì', 'No'], g: neg ? 1 : 0, no: neg ? 'L’argomento è negativo: SF vale 1, OF vale 0, e il salto è escluso.' : 'L’argomento è maggiore o uguale a zero: SF e OF valgono entrambi 0, e il salto avviene.' } });
-      st.casi[neg ? 1 : 0] = neg ? null : 'restituisce a';
-      P({ dom: 2, riga: 2, reg: 'jg', salto: !neg, caso: neg ? null : 0 }, 2, neg ? 'Il salto non avviene' : 'Il salto avviene', 'Il salto divide la funzione in due rami. ' + (neg ? 'L’argomento è negativo, SF e OF sono diversi, e JGE prosegue in sequenza: l’esecuzione continua con la quarta istruzione.' : 'L’argomento è maggiore o uguale a zero, SF e OF sono uguali, e JGE salta a 0x401009. Su questo ramo EAX contiene ancora a.'), { calc: neg ? 'ramo dei negativi' : 'ramo per a ≥ 0' });
+      st.salto = !neg;
+      if (!neg) st.casi[0] = 'restituisce a';
+      P({ dom: 2, riga: 2, reg: 'jg', caso: neg ? null : 0 }, 2, neg ? 'Il salto non avviene' : 'Il salto avviene', neg ? 'SF e OF sono diversi. JGE prosegue con la quarta istruzione a 0x401007.' : 'I due flag sono uguali. JGE salta a 0x401009, dove EAX contiene ancora a.', { calc: neg ? 'ramo per a < 0' : 'ramo per a ≥ 0' });
       if (neg) {
-        st.eax = ris; st.casi[1] = ABS ? 'restituisce −a' : 'restituisce 0';
-        P({ dom: 2, riga: 3, reg: 'eax', caso: 1, salto: false }, 3, ABS ? 'Il cambio di segno' : 'L’azzeramento', (ABS ? 'NEG cambia di segno EAX, che passa da ' + N(a) + ' a ' + N(ris) + '. Con le lettere: su questo ramo EAX contiene −a.' : 'XOR di EAX con sé stesso lo azzera. Su questo ramo EAX contiene 0, qualunque fosse l’argomento.'), { calc: ABS ? '−(' + N(a) + ') = ' + N(ris) : 'EAX = 0' });
+        st.eax = ris; st.casi[1] = ramoNeg;
+        st.sf = Number(ris < 0); st.of = Number(limite); st.fonte = ABS ? ' da NEG' : ' da XOR';
+        P({ dom: 2, riga: 3, reg: 'eax', caso: 1 }, 3, limite ? 'Il minimo con segno' : ABS ? 'Il cambio di segno' : 'L’azzeramento',
+          limite ? 'L’opposto matematico è 2 147 483 648. Su 32 bit NEG produce ancora 0x80000000, che con segno vale −2 147 483 648. Ora SF e OF valgono 1. JGE aveva già letto i flag di CMP.' :
+            ABS ? 'NEG sottrae ' + N(a) + ' da zero e scrive ' + N(ris) + ' in EAX. Il risultato è positivo e rappresentabile, quindi SF e OF valgono entrambi 0.' :
+              'Lo XOR di EAX con sé stesso azzera il registro. Il risultato ha il bit di segno a zero e anche OF vale 0.',
+          { calc: limite ? 'EAX = 0x80000000 · OF = 1' : ABS ? '−(' + N(a) + ') = ' + N(ris) : 'EAX = 0' });
       } else {
-        P({ dom: 2, riga: 4, saltata: true, caso: 0, salto: true }, 3, 'La quarta istruzione omessa', 'Su questo ramo l’istruzione `' + U.QUARTA[p.f] + '` resta ineseguita. Per stabilire il comportamento della funzione con un argomento negativo occorre seguire anche l’altro ramo, con un altro valore di prova oppure con le lettere.', { calc: 'EAX = a = ' + N(a) });
+        P({ dom: 2, riga: 4, saltata: true, caso: 0 }, 3, 'La quarta istruzione omessa', 'Su questo ramo l’istruzione `' + U.QUARTA[p.f] + '` resta ineseguita. Per stabilire il comportamento della funzione con un argomento negativo occorre seguire anche l’altro ramo, con un altro valore di prova oppure con le lettere.', { calc: 'EAX = a = ' + N(a) });
       }
-      st.casi = ['restituisce a', ABS ? 'restituisce −a' : 'restituisce 0'];
-      P({ dom: 3, riga: 4, reg: 'eax', saltata: !neg, fine: true }, 4, 'I rami si riuniscono', 'I due rami arrivano entrambi a RET, a 0x401009. ' + (neg ? 'Su quello appena percorso EAX contiene ' + N(ris) + '. Sull’altro, riservato agli argomenti maggiori o uguali a zero, la quarta istruzione è omessa e resta la copia dell’argomento.' : 'Su quello appena percorso EAX contiene ' + N(ris) + '. Sull’altro, riservato agli argomenti negativi, è eseguita anche `' + U.QUARTA[p.f] + '`, che ' + (ABS ? 'cambia il segno.' : 'azzera il registro.')), { calc: 'EAX = ' + N(ris) });
-      st.nome = ABS ? 'il valore assoluto di a' : 'la parte positiva di a'; st.breve = ABS ? 'valore assoluto' : 'parte positiva';
-      P({ dom: 3, riga: 4, saltata: !neg, fine: true }, 5, ABS ? 'Il valore assoluto' : 'La parte positiva', 'La descrizione per casi è completa: per a maggiore o uguale a zero la funzione restituisce a, per a negativo restituisce ' + (ABS ? '−a. È il valore assoluto.' : '0. È la funzione che conserva i numeri positivi e sostituisce i negativi con zero.') + ' Sugli argomenti maggiori o uguali a zero le due funzioni di questo esperimento coincidono: la distinzione richiede un argomento negativo.', { calc: ABS ? '|' + N(a) + '| = ' + N(ris) : 'max(' + N(a) + ', 0) = ' + N(ris), esito: ['restituisce ' + N(ris), 'si'] });
+      st.casi = ['restituisce a', ramoNeg];
+      P({ dom: 3, riga: 4, reg: 'eax', saltata: !neg, fine: true }, 4, 'I rami si riuniscono', 'Entrambi i rami arrivano a RET all’indirizzo 0x401009. Per a ≥ 0 rimane la copia di EDI. Per a < 0 il valore in EAX dipende da `' + U.QUARTA[p.f] + '`.', { calc: 'EAX = ' + N(ris) });
+      st.nome = ABS ? '|a| se rappresentabile, altrimenti a' : 'la parte positiva di a';
+      st.breve = limite ? 'overflow' : ABS ? 'valore assoluto' : 'parte positiva';
+      P({ dom: 3, riga: 4, saltata: !neg, fine: true }, 5, ABS ? 'Il limite del valore assoluto' : 'La parte positiva',
+        ABS ? 'Il risultato coincide con il valore assoluto per tutti gli interi con segno a 32 bit tranne il minimo. In quel caso il registro conserva il valore negativo e OF segnala il superamento del limite.' :
+          'Il risultato è il maggiore fra a e zero. Anche il minimo con segno diventa zero, mentre la funzione con NEG in quel caso conserva il valore di partenza.',
+        { calc: limite ? 'EAX = ' + N(ris) + ' · OF = 1' : ABS ? '|' + N(a) + '| = ' + N(ris) : 'max(' + N(a) + ', 0) = ' + N(ris), esito: ['restituisce ' + N(ris), 'si'] });
       return { passi, esito: ris };
     }
   },
   bilancio: {
     regola: [
-      'La lettura di una funzione priva di sorgente procede per quattro domande: gli ingressi, l’uscita, i rami esistenti, il punto in cui si riuniscono e il relativo valore.',
-      'Ogni ramo va seguito separatamente, con le lettere al posto dei numeri. La descrizione per casi che ne risulta indica il calcolo svolto dalla funzione.'
+      'La convenzione di chiamata aiuta a riconoscere gli ingressi usati e il registro del risultato. I parametri mai letti possono restare invisibili nel codice macchina.',
+      'A ogni percorso si associa la condizione che lo rende possibile e il valore che arriva al ritorno. La larghezza dei registri stabilisce se la formula matematica è valida anche agli estremi.'
     ],
     errori: [
       ['Provare la funzione con un solo valore.', 'Con l’argomento 7 le due funzioni dell’esperimento restituiscono entrambe 7. Si distinguono soltanto sugli argomenti negativi.'],
-      ['Trascurare i valori di confine.', 'Lo zero è il valore di confine fra i due rami. Occorre stabilire a quale ramo lo assegna il salto.'],
-      ['Leggere le istruzioni come se fossero tutte eseguite.', 'Un’istruzione scritta dopo un salto condizionale è eseguita soltanto su uno dei rami.']
+      ['Trascurare i valori di confine.', 'JGE include lo zero fra i valori che saltano a RET. All’estremo negativo, NEG lascia invariato il minimo con segno e imposta OF.'],
+      ['Leggere le istruzioni come se fossero tutte eseguite.', 'Qui il salto supera la quarta istruzione e porta direttamente a RET, comune ai due rami.']
     ],
-    saFare: ['Individuare gli argomenti e il risultato di una funzione dal suo codice.', 'Seguire separatamente i rami di un salto condizionale.', 'Scrivere la descrizione per casi e ricavarne il calcolo svolto dalla funzione.'],
+    saFare: ['Riconoscere gli ingressi usati e il risultato in base alla convenzione di chiamata.', 'Seguire separatamente i rami di un salto condizionale.', 'Scrivere la descrizione per casi e ricavarne il calcolo svolto dalla funzione.'],
     esercizi: [
-      { d: 'Una funzione esegue `mov eax, edi`, `cmp edi, esi`, `jge fine`, `mov eax, esi` e, all’etichetta fine, `ret`. Entra con EDI = −3 ed ESI = −8. Quale valore restituisce?', segnaposto: 'Un numero, con il segno', giuste: ['-3', '−3'],
-        ok: 'Con segno −3 è maggiore di −8. JGE salta, e resta in EAX la copia di EDI.',
+      { d: 'Una funzione esegue `mov eax, edi`, `cmp edi, esi`, `jge fine`, `mov eax, esi` e, all’etichetta fine, `ret`. Entra con EDI = −3 ed ESI = −8. Quanto vale EAX al ritorno, letto con segno?', segnaposto: 'Un numero, con il segno', giuste: ['-3', '−3'],
+        ok: 'Poiché −3 è maggiore di −8, JGE salta a RET e lascia in EAX la copia di EDI.',
         diagnosi: [
-          { se: ['-8', '−8'], msg: 'Ciò avverrebbe se il salto fosse escluso. Con segno −3 è maggiore di −8, e JGE salta quindi oltre la seconda MOV.' },
+          { se: ['-8', '−8'], msg: 'La seconda MOV copierebbe −8 in EAX. JGE la salta perché −3 è maggiore di −8.' },
           { se: ['5'], msg: 'Il valore indicato è la differenza calcolata da CMP, che è scartata. In EAX resta uno dei due argomenti.' },
           { se: ['3', '8'], msg: 'La funzione restituisce uno dei due argomenti invariato, con il proprio segno.' }
         ],
-        altro: 'Il valore è diverso. Si stabilisca se JGE salta, e si segua poi il ramo.',
+        altro: 'La seconda MOV può sostituire la copia di EDI solo se JGE prosegue in sequenza.',
         indizi: ['Dopo la prima istruzione EAX contiene −3.', 'JGE salta se EDI è maggiore o uguale a ESI, con segno: −3 è maggiore di −8.', 'Il salto avviene e oltrepassa `mov eax, esi`.'],
         svolgimento: ['`mov eax, edi`: EAX = −3.', '`cmp edi, esi`: confronto fra −3 e −8, con segno.', '−3 è maggiore: JGE salta a fine.', 'La funzione restituisce −3.'] },
-      { d: 'La medesima funzione, con `mov eax, edi`, `cmp edi, esi`, `jge fine`, `mov eax, esi` e `ret`, riceve due argomenti arbitrari. Che cosa calcola?', guida: 'Si scelga la risposta.', o: [
-        { t: 'Il maggiore dei due argomenti, letti con segno', ok: true, fb: 'Se il primo è maggiore o uguale, resta la sua copia. Altrimenti EAX riceve il secondo. In entrambi i casi è restituito il maggiore.' },
+      { d: 'Una funzione esegue `mov eax, edi`, `cmp edi, esi`, `jge fine`, `mov eax, esi` e, all’etichetta fine, `ret`. Gli ingressi in EDI ed ESI e il risultato in EAX sono interi con segno a 32 bit. Che cosa calcola?', guida: 'Si scelga la risposta.', o: [
+        { t: 'Il massimo dei due argomenti, letti con segno', ok: true, fb: 'Se il primo è maggiore o uguale al secondo, il salto lascia in EAX la copia del primo. Altrimenti MOV copia il secondo.' },
         { t: 'Il minore dei due argomenti, letti con segno', fb: 'JGE oltrepassa la seconda MOV quando il primo argomento è maggiore o uguale: in tal caso resta il primo, cioè il maggiore.' },
         { t: 'La differenza fra i due argomenti', fb: 'La differenza è calcolata da CMP soltanto per scrivere i flag, ed è poi scartata.' }] }
     ],
     sfida: ['cslez2_6_05_random_assembly_05', 'Argomenti e lettura del codice ottimizzato']
   }
 });
-SL.unita266 = { QUARTA: { abs: 'neg eax', pos: 'xor eax, eax' }, calcola: (f, a) => (a >= 0 ? a : f === 'abs' ? -a : 0) };
+SL.unita266 = { QUARTA: { abs: 'neg eax', pos: 'xor eax, eax' }, calcola: (f, a) => (a >= 0 ? a : f === 'abs' ? (-a | 0) : 0) };
