@@ -579,12 +579,85 @@ function verificaCapitolo23() {
   assert.equal(opzioni.filter((s) => s.includes('*1]')).length, 1);
 }
 
+function verificaCapitolo24() {
+  const traccia = (n, p) => SL.unita['2.4.' + n].lab.costruisci(p);
+  const hex = (x) => '0x' + x.toString(16).toUpperCase().padStart(2, '0');
+  // Modello indipendente su stringhe di otto bit, inclusa la posizione di CF.
+  for (let x = 0; x < 256; x++) {
+    const bit = x.toString(2).padStart(8, '0');
+    for (let k = 1; k < 8; k++) {
+      for (const op of ['shl', 'shr', 'sar']) {
+        const c = SL.unita241.calcola(x, op, k);
+        const dopo = op === 'shl' ? bit.slice(k).padEnd(8, '0') : bit.slice(0, -k).padStart(8, op === 'shr' ? '0' : bit[0]);
+        assert.equal(c.r, parseInt(dopo, 2));
+        assert.equal(c.cf, Number(bit[op === 'shl' ? k - 1 : 8 - k]));
+      }
+    }
+  }
+  const sinistra = traccia(1, { x: 129, k: 1, op: 'shl' });
+  assert.equal(sinistra.esito, '0x02');
+  assert.equal(sinistra.passi[2].hud[2][1], '1');
+  for (const x of [0, 0x5A, 0x80, 255]) {
+    for (let k = 0; k < 8; k++) {
+      const iniziale = (x >> k) & 1;
+      for (const op of ['or', 'and', 'xor', 'test']) {
+        const t = traccia(2, { x, k, op }), hud = t.passi.at(-1).hud;
+        const bit = { or: 1, and: 0, xor: 1 - iniziale, test: iniziale }[op];
+        assert.equal(hud[1][1], String(bit));
+        assert.equal(t.esito, op === 'test' ? 'ZF = ' + (1 - bit) : hex(x + (bit - iniziale) * (2 ** k)));
+      }
+    }
+  }
+  for (const [h, l, m, byte] of [[9, 9, 'si', 0x99], [9, 37, 'no', 0xB5], [3, 37, 'no', 0x35],
+    [9, 37, 'si', 0x95], [26, 248, 'no', 0xF8], [26, 248, 'si', 0xA8], [0, 0, 'si', 0]]) {
+    const t = traccia(3, { h, l, m }), fin = t.passi.at(-1);
+    assert.ok(t.passi[2].chiedi.o.length >= 2);
+    assert.equal(t.esito, hex(byte));
+    assert.equal(t.passi[3].hud[0][1], t.esito);
+    assert.equal(fin.hud[0][1], t.esito);
+    assert.equal(fin.esito[1], h <= 15 && l <= 15 ? 'si' : 'no');
+    if (SL.descrivi) assert.ok(SL.descrivi(fin.els).includes('OR ha scritto in AL il byte ' + t.esito));
+  }
+  for (const [v, k, w, val] of [[0x0F88, 7, 5, 31], [0x0070, 7, 5, 0], [65535, 8, 8, 255], [0x1234, 0, 4, 4]]) {
+    const t = traccia(4, { v, k, w });
+    assert.equal(t.esito, val);
+    if (!val && k) assert.match(t.passi.at(-1).testo, /spostamento di 7 posizioni/);
+  }
+  for (const [op, a, b, i, parola] of [[35, 3, 5, 4660, '0x8C651234'], [63, 31, 31, 65535, '0xFFFFFFFF'], [0, 0, 0, 0, '0x00000000']]) {
+    const t = traccia(5, { op, a, b, i }), fin = t.passi.at(-1);
+    assert.equal(t.esito, parola);
+    assert.equal(t.passi[5].calc.split(' OR ').length, 4);
+    assert.ok(fin.els.find((e) => e.id === 'dec').txt.endsWith(' = ' + a));
+    if (SL.descrivi) assert.ok(SL.descrivi(fin.els).includes('registro A nei bit da 25 a 21 con i bit ' + a.toString(2).padStart(5, '0')));
+  }
+  carica('prove/2.4');
+  // Si forza il caso AL = maschera. In questo caso l’AND da solo lascerebbe già AL invariato.
+  const dati = [0x80, 7];
+  const test = SL.prove['2.4'].domande[1]({ int: () => dati.shift(), scegli: () => 'test' });
+  assert.equal(new Set(test.o.map((r) => r.t)).size, 4);
+  assert.equal(test.o.find((r) => r.ok).t, 'ZF = 0, AL = 0x80');
+  for (let variante = 1; variante <= 999; variante++) {
+    const prova = SL.componiProva('2.4', variante);
+    for (const q of prova) {
+      if (!q.o) assert.ok(!q.segnaposto.includes('0x'));
+    }
+    const campo = prova[3], maschera = prova[4];
+    const [dato] = campo.d.match(/0x[0-9A-F]+/g);
+    const [w, k] = campo.d.match(/\d+/g).slice(-2).map(Number);
+    const [larghezza, posizione] = maschera.d.match(/\d+/g).slice(-2).map(Number);
+    assert.ok(campo.giuste.includes(String(Math.floor(Number(dato) / 2 ** k) % 2 ** w)));
+    assert.ok(maschera.giuste.includes(parseInt('1'.repeat(larghezza) + '0'.repeat(posizione), 2).toString(16)));
+  }
+}
+
 (async () => {
   verificaCapitolo11();
   verificaCapitolo12();
   verificaCapitolo13();
   verificaCapitolo14();
   verificaCapitolo15();
+  verificaCapitolo24();
+  console.log('Scorrimenti, flag, maschere e composizione dei campi verificati in 2.4');
   verificaCapitolo23();
   console.log('Caricamenti, indirizzi, allineamento e limiti verificati in 2.3');
   verificaCapitolo22();

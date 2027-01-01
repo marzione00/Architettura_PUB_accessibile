@@ -138,13 +138,13 @@
         ],
         sfide: [['cslez2_3_01_random_assembly_01', 'Caricamenti di diversa larghezza'], ['cslez2_3_02_random_assembly_02', 'Scritture e calcolo di indirizzi con LEA'], ['cslez2_3_03_random_assembly_03', 'Indici, spiazzamenti e doppia indirezione'], ['cslez2_3_04_random_assembly_04', 'Scambi e aggiornamenti di elementi'], ['cslez2_3_05_random_assembly_05', 'Estremi di array, larghezze e indici']] },
       { id: '2.4', breve: 'Maschere e scorrimenti', titolo: 'Operazioni bit a bit, scorrimenti e maschere', sim: 'operation', prova: true,
-        guida: 'Il capitolo tratta le operazioni sui bit: scorrimento, isolamento, accensione e riunione in campi, fino alla composizione della parola di un’istruzione.',
+        guida: 'Il capitolo segue i bit durante uno scorrimento e mostra come selezionare, modificare e riunire più campi nella stessa parola.',
         unita: [
-          { id: '2.4.1', titolo: 'Maschere e scorrimenti come operazioni macchina', sim: 'operation', scopo: 'Gli otto bit di un byte in scorrimento, e i bit che entrano al posto di quelli usciti.' },
-          { id: '2.4.2', titolo: 'Un solo bit a uno in posizione k', sim: 'bit', scopo: 'Una maschera con un solo 1 per accendere, spegnere, invertire o leggere un bit.' },
-          { id: '2.4.3', titolo: 'Impacchettare campi e costruire valori vincolati', sim: 'byte', scopo: 'Due numeri piccoli in un byte, ed effetto di un valore troppo grande.' },
-          { id: '2.4.4', titolo: 'Derivare le maschere di campo', sim: 'scudo', scopo: 'Dalla posizione e dalla larghezza di un campo alla maschera che lo isola.' },
-          { id: '2.4.5', oltre: true, titolo: 'Comporre una parola nel formato di un’istruzione', sim: 'tabella', scopo: 'Quattro valori, quattro scorrimenti, una parola di trentadue bit.' }
+          { id: '2.4.1', titolo: 'Maschere e scorrimenti come operazioni macchina', sim: 'operation', scopo: 'Effetto dello scorrimento sui bit di AL e sul flag CF.' },
+          { id: '2.4.2', titolo: 'Un solo bit a uno in posizione k', sim: 'bit', scopo: 'Come si modifica o si esamina un solo bit lasciando invariati gli altri.' },
+          { id: '2.4.3', titolo: 'Impacchettare campi e costruire valori vincolati', sim: 'byte', scopo: 'Come si combinano due semibyte e quali informazioni si perdono se un valore supera 15.' },
+          { id: '2.4.4', titolo: 'Derivare le maschere di campo', sim: 'scudo', scopo: 'Come si ricava la maschera dalla larghezza e dalla posizione del campo.' },
+          { id: '2.4.5', oltre: true, titolo: 'Comporre una parola nel formato di un’istruzione', sim: 'tabella', scopo: 'Codifica di quattro campi in una parola a 32 bit e lettura dei numeri di registro.' }
         ],
         sfide: [['cslez2_4_01_random_assembly_01', 'Maschere per byte e singoli bit'], ['cslez2_4_02_random_assembly_02', 'Modificare bit e combinare semibyte'], ['cslez2_4_03_random_assembly_03', 'XOR, inversioni e scorrimenti'], ['cslez2_4_04_random_assembly_04', 'Estrarre, inserire e verificare campi'], ['cslez2_4_05_random_assembly_05', 'Allineamento, potenze di due e flag']] },
       { id: '2.5', breve: 'Chiamate di sistema', titolo: 'Chiamate di sistema Linux e confine tra utente e kernel', sim: 'privilegi', prova: true,
