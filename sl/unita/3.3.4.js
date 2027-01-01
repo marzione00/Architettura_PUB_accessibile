@@ -56,8 +56,10 @@ SL.registra('3.3.4', {
     confronto: (pred, esito, p) => 'La previsione indicava ' + pred + '. Il codice di stato è ' + esito + '. ' + (pred === esito ? 'La previsione coincide con l’esito.' : esito === 'SINS' ? SL.unita334.ERRORE[p.op] : esito === 'SHLT' ? '`halt` è un’istruzione valida, che richiede l’arresto.' : esito === 'SADR' ? 'L’accesso impiegherebbe le celle da ' + p.a + ' a ' + (p.a + 7) + ', e la memoria termina alla cella 63.' : 'Le celle da ' + p.a + ' a ' + (p.a + 7) + ' esistono tutte, e l’istruzione è completata.'),
     costruisci(p) {
       const el = SL.el, passi = [], op = p.op, a = p.a, Y = SL.isa, U = SL.unita334;
-      const byte = U.byte(op), B0 = Y.esa2(byte[0]), dec = Y.decodifica(byte), mem = ['mr', 'rm'].includes(dec.i?.n);
-      const fuori = mem && (a < 0 || a + 7 > 63), stat = fuori ? 'SADR' : dec.stato, s0 = Math.max(0, a - 2);
+      const byte = U.byte(op), B0 = Y.esa2(byte[0]), mem = op === 'mr' || op === 'rm';
+      // Nelle schede con il motore precedente sono disponibili i sei casi predefiniti.
+      const stato = Y.decodifica ? Y.decodifica(byte).stato : U.ERRORE[op] ? 'SINS' : op === 'halt' ? 'SHLT' : 'SAOK';
+      const fuori = mem && (a < 0 || a + 7 > 63), stat = fuori ? 'SADR' : stato, s0 = Math.max(0, a - 2);
       const categoria = { ris: 'nessuna', fun: 'operazione ALU', reg: 'mov rB, V' }[op] || Y.FORMA[op];
       const st = { cls: false, ind: false, scr: false, fine: false };
       const quadro = (o) => {
@@ -86,7 +88,7 @@ SL.registra('3.3.4', {
       P({ byte: true }, 0, 'Il primo byte', 'La CPU preleva il primo byte dell’istruzione, che vale ' + B0 + '. La cifra alta, ' + B0[0] + ', è icode.',
         { chiedi: { d: 'Le categorie previste hanno icode da 0 a 7. Il primo byte ' + B0 + ' indica una categoria prevista?', o: ['Sì', 'No'], g: op === 'ris' ? 1 : 0, no: 'L’icode è la cifra alta, ' + B0[0] + (op === 'ris' ? ', e nessuna categoria ha questo numero.' : ', che corrisponde a una categoria prevista.') } });
       st.cls = true;
-      P({ cls: true }, 1, dec.causa ? 'Codifica invalida' : 'Codifica valida', dec.causa ? U.ERRORE[op] : op === 'halt' ? 'Il byte 00 identifica `halt`. Il programma richiede l’arresto della CPU.' : 'La forma `' + categoria + '` ' + (op === 'mr' ? 'legge dalla' : 'scrive nella') + ' memoria dei dati. Il byte 03 identifica RAX e RBX. Lo spostamento è nullo, perciò valE = RBX + 0 = ' + a + '.',
+      P({ cls: true }, 1, stato === 'SINS' ? 'Codifica invalida' : 'Codifica valida', stato === 'SINS' ? U.ERRORE[op] : op === 'halt' ? 'Il byte 00 identifica `halt`. Il programma richiede l’arresto della CPU.' : 'La forma `' + categoria + '` ' + (op === 'mr' ? 'legge dalla' : 'scrive nella') + ' memoria dei dati. Il byte 03 identifica RAX e RBX. Lo spostamento è nullo, perciò valE = RBX + 0 = ' + a + '.',
         { calc: 'icode ' + B0[0] + ' · ' + categoria, chiedi: mem ? { d: 'L’accesso ha inizio alla cella ' + a + ' e occupa otto celle. Qual è l’ultima?', o: [a, a + 7, a + 8].map(String), g: 1, no: 'La prima cella è la ' + a + ' stessa, quindi l’ottava è ' + a + ' + 7 = ' + (a + 7) + '.' } : null });
       if (!passi[passi.length - 1].chiedi) delete passi[passi.length - 1].chiedi;
       st.ind = true;

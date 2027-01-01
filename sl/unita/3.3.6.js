@@ -62,10 +62,13 @@ SL.registra('3.3.6', {
     costruisci(p) {
       const el = SL.el, Y = SL.isa, H = Y.esa, passi = [], n = p.n, A = [p.pc, p.pc + 10, p.pc + 19, p.pc + 19 + n], fine = A[3];
       const TESTI = ['mov rax, 5', 'je fine', n ? 'nop, ' + n + ' volte' : 'nessuna nop', 'fine: halt'], LUNG = [10, 9, n, 1];
-      const codice = [Y.byteIst({ n: 'ir', b: 'rax', c: 5 }), Y.byteIst({ n: 'je', c: fine }), Array(n).fill(0x10), [0]];
+      const istruzioni = [{ n: 'ir', b: 'rax', c: 5 }, { n: 'je', c: fine }];
+      const codice = [...istruzioni.map(Y.byteIst), Array(n).fill(0x10), [0]];
       const BYTE = codice.map(b => b.map(Y.esa2).join(' '));
-      const dopoMov = Y.esegui(Y.decodifica(codice[0]).i, { pc: p.pc, R: {}, M: {}, zf: p.z ?? 1 });
-      const salto = Y.fasi(Y.decodifica(codice[1]).i, dopoMov);
+      // Se la pagina era aperta prima dell’aggiornamento si usano le due istruzioni appena assemblate.
+      const leggi = k => Y.decodifica ? Y.decodifica(codice[k]).i : istruzioni[k];
+      const dopoMov = Y.esegui(leggi(0), { pc: p.pc, R: {}, M: {}, zf: p.z ?? 1 });
+      const salto = Y.fasi(leggi(1), dopoMov);
       const st = { ind: -1, byte: -1, cont: p.pc, sim: false, pass: 'prima' };
       const quadro = (o) => {
         const els = [el.nota('h0', 20, 0, 'INDIRIZZO', 'mono'), el.nota('h1', 150, 0, 'TESTO', 'mono'), el.nota('h2', 410, 0, 'BYTE', 'mono'), el.nota('h3', 490, 0, 'CODICE MACCHINA', 'mono')];

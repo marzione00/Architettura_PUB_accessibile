@@ -62,7 +62,11 @@ SL.registra('3.3.2', {
     confronto: (pred, esito, p) => { const I = SL.isa, i = SL.unita332.IST[p.op], n = I.lung(i.n); return 'La previsione indicava ' + pred + '. Il primo byte oltre l’istruzione corrente è a ' + esito + '. ' + (pred === esito ? 'La previsione coincide con l’esito.' : 'Il primo byte identifica la categoria ' + I.ICODE[I.classe(i.n)] + '. L’istruzione occupa ' + n + (n === 1 ? ' byte: il solo codice.' : ' byte: un byte di codice' + (I.conRegistri(i.n) ? ', uno per i registri' : '') + (I.conCostante(i.n) ? ', otto per la costante' : '') + '.')); },
     costruisci(p) {
       const el = SL.el, I = SL.isa, U = SL.unita332, passi = [], B = U.celle(p);
-      const { i, lunghezza: n, icode, ifun } = I.decodifica(B.map(x => parseInt(x, 16)));
+      // Una scheda già aperta può avere ancora la versione di macchina.js priva di decodifica.
+      const bytes = B.map(x => parseInt(x, 16));
+      const { i, lunghezza: n, icode, ifun } = I.decodifica ? I.decodifica(bytes) : {
+        i: U.IST[p.op], lunghezza: I.lung(U.IST[p.op].n), icode: bytes[0] >> 4, ifun: bytes[0] & 15
+      };
       const cl = I.classe(i.n), cReg = I.conRegistri(i.n), cCost = I.conCostante(i.n);
       const ic = String(icode), fn = String(ifun), valP = p.pc + n, X0 = 30, PS = 80, iniC = cReg ? 2 : 1;
       const st = { cod: false, reg: false, cost: false, fine: false };
