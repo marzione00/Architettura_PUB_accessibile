@@ -329,18 +329,18 @@
     ] },
     { k: '5', r: 'V', breve: 'Processi', nome: 'Processi e concorrenza', sim: 'process',
       intro: {
-        tema: 'Il modulo tratta l’esecuzione di più attività sul medesimo calcolatore. Dal processo, con gli stati e il cambio di contesto, si procede alla creazione e alla terminazione dei processi Unix, allo scheduling della CPU e ai thread. I tre capitoli conclusivi sono dedicati alla sincronizzazione: sezioni critiche, mutex e semafori, i problemi classici, e infine deadlock, starvation e livelock.',
-        premesse: 'Sono richiamati soprattutto le chiamate di sistema (capitoli 2.5 e 4.2), il percorso di un programma (capitolo 1.1) e tre capitoli del Modulo IV: flusso di controllo eccezionale (4.1), bus (4.4), disco magnetico (4.5).',
+        tema: 'Quando un processo attende i dati di un disco, la CPU può passare a un altro. Il modulo segue questi passaggi, la creazione e la terminazione dei processi Unix e la scelta di chi eseguire. Con i thread si passa alle attività che condividono la memoria. Lo studio della sincronizzazione parte dalle sezioni critiche e si applica a due problemi classici, quello dei produttori e dei consumatori e quello dei lettori e degli scrittori. Il modulo si conclude con il deadlock, la starvation e il livelock.',
+        premesse: 'Il percorso di un programma (1.1) e le chiamate di sistema (2.5 e 4.2) introducono il processo. Per seguirne la sospensione e la ripresa servono il salvataggio dei registri (4.1), gli interrupt (4.3) e il completamento delle letture (4.7). Gli esempi sulle risorse condivise riprendono il bus (4.4) e il disco (4.5).',
         esiti: ['Previsione dell’esito di una sequenza di fork, execve, _exit e waitpid', 'Confronto delle politiche FCFS, SJF e round-robin sulle attese prodotte', 'Protezione di una sezione critica con mutex e semafori', 'Riconoscimento delle quattro condizioni necessarie di un deadlock']
       },
       capitoli: [
       { id: '5.1', breve: 'Processi e stati', titolo: 'Processi, stati e cambi di contesto', sim: 'process', prova: true,
-        guida: 'Il Modulo V ha inizio dal processo: una esecuzione di un programma, isolata dalle altre. Il capitolo tratta gli stati in cui un processo può trovarsi, il modo in cui il kernel lo sospende e ne riprende l’esecuzione dal punto corretto, e i dati che conserva a tale scopo.',
+        guida: 'Due processi eseguono lo stesso programma. Il capitolo mostra quali dati possono condividere e come il kernel ne conserva lo stato. Una lettura dal disco permette di seguire il passaggio della CPU da un processo all’altro e di distinguere il risveglio dalla ripresa.',
         unita: [
-          { id: '5.1.1', titolo: 'Il processo come astrazione di esecuzione e protezione', sim: 'process', scopo: 'Il medesimo indirizzo, in due processi, conduce a celle diverse.' },
-          { id: '5.1.2', titolo: 'Dall’esecuzione agli stati di pronto e bloccato', sim: 'coda', scopo: 'La condizione che manca a un processo per eseguire.' },
-          { id: '5.1.3', titolo: 'Il cambio di contesto e la continuità dell’esecuzione', sim: 'register', scopo: 'Il contatore salvato, e la ripresa dal punto corretto.' },
-          { id: '5.1.4', titolo: 'Quali dati conserva il kernel', sim: 'tabella', scopo: 'La scheda di ogni processo, e le code che la contengono.' }
+          { id: '5.1.1', titolo: 'Il processo come astrazione di esecuzione e protezione', sim: 'process', scopo: 'Lo stesso indirizzo può indicare due celle private o una cella condivisa.' },
+          { id: '5.1.2', titolo: 'Dall’esecuzione agli stati di pronto e bloccato', sim: 'coda', scopo: 'Gli effetti di una lettura, della scadenza del turno e della terminazione.' },
+          { id: '5.1.3', titolo: 'Il cambio di contesto e la continuità dell’esecuzione', sim: 'register', scopo: 'Il punto di ripresa e il costo del passaggio fra due processi.' },
+          { id: '5.1.4', titolo: 'Quali dati conserva il kernel', sim: 'tabella', scopo: 'Il legame fra la scheda del processo, le code e la tabella delle pagine.' }
         ],
         sfide: [['cslez5_1_01_processes', 'Programmi, processi e parallelismo'], ['cslez5_1_02_processes', 'Transizioni fra gli stati di un processo'], ['cslez5_1_03_processes', 'Contesto salvato e PCB'], ['cslez5_1_04_processes', 'Costo dei cambi e tempi di risposta'], ['cslez5_1_05_processes', 'Ordine di esecuzione e assegnazione ai core']] },
       { id: '5.2', breve: 'Creazione e terminazione', titolo: 'Creazione dei processi, sostituzione del programma e terminazione', sim: 'fork', prova: true,

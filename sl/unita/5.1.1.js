@@ -1,56 +1,57 @@
 'use strict';
 SL.unita511 = (() => {
   const BL = { A: 5, B: 8 }, PID = { A: 34, B: 35 };
+  const blocco = (p, k) => p.pagine === 'comune' ? 5 : BL[k];
   // fase: 0 l'inizio · 1 entra chi scrive · 2 la traduzione · 3 la scrittura · 4 entra chi legge · 5 la lettura
   const quadro = (pre, p, f, o) => {
-    const el = SL.el, els = [], att = f >= 4 ? p.r : f >= 1 ? p.w : '', val = (k) => (f >= 3 && k === p.w ? p.dato : 0), wc = (o.w - 2 * o.gap) / 3;
+    const el = SL.el, els = [], att = f >= 4 ? p.r : f >= 1 ? p.w : '', val = (k) => (f >= 3 && blocco(p, k) === blocco(p, p.w) ? p.dato : 0), wc = (o.w - 2 * o.gap) / 3;
     ['A', 'B'].forEach((k, j) => {
       const y = o.y + j * (o.h + 14), on = att === k;
-      els.push(el.box(pre + 'p' + k, o.x, y, wc, o.h, 'processo ' + k + ' · PID ' + PID[k], on ? 'in esecuzione' : 'in attesa', on ? 'att' : 'on', { cls: 'stretta' }),
-        el.box(pre + 't' + k, o.x + wc + o.gap, y, wc, o.h, 'tabella di ' + k + ' · 0x1000', '→ blocco ' + BL[k], on && (f === 2 || f === 5) ? 'att' : on ? 'on' : 'off', { cls: 'stretta' }),
-        el.box(pre + 'm' + k, o.x + 2 * (wc + o.gap), y, wc, o.h, 'memoria · blocco ' + BL[k], 'x = ' + val(k), (f === 3 && k === p.w) || (f === 5 && k === p.r) ? 'att' : 'on', { cls: 'stretta' }));
+      els.push(el.box(pre + 'p' + k, o.x, y, wc, o.h, 'processo ' + k + ' · PID ' + PID[k], on ? 'in esecuzione' : 'attende la CPU', on ? 'att' : 'on', { cls: 'stretta' }),
+        el.box(pre + 't' + k, o.x + wc + o.gap, y, wc, o.h, 'tabella di ' + k + ' · 0x1000', '→ blocco ' + blocco(p, k), on && (f === 2 || f === 5) ? 'att' : on ? 'on' : 'off', { cls: 'stretta' }),
+        el.box(pre + 'm' + k, o.x + 2 * (wc + o.gap), y, wc, o.h, (p.pagine === 'comune' ? 'blocco comune ' : 'blocco privato ') + blocco(p, k), 'x = ' + val(k), (f === 3 && k === p.w) || (f === 5 && k === p.r) ? 'att' : 'on', { cls: 'stretta' }));
     });
     return els;
   };
-  return { BL, PID, quadro };
+  return { BL, PID, blocco, quadro };
 })();
 SL.registra('5.1.1', {
   titolo: 'Il processo come astrazione di esecuzione e protezione',
-  obiettivo: 'Obiettivo: indicare che cosa distingue due esecuzioni del medesimo programma, e la ragione per cui i dati che una scrive nella propria memoria restano invisibili all’altra.',
-  concetti: [['process', 'Un programma, più esecuzioni'], ['tabella', 'Ogni processo ha la propria mappa'], ['scudo', 'Medesimo indirizzo, celle diverse']],
+  obiettivo: 'Obiettivo: distinguere un programma dalle sue esecuzioni e ricavare il valore letto da ciascun processo in una pagina privata o condivisa.',
+  concetti: [['process', 'Un programma, più esecuzioni'], ['tabella', 'Ogni processo ha la propria mappa'], ['scudo', 'Pagine private e condivise']],
   filigrana: ['process', 'tabella', 'memory'],
   richiami: {
     carte: [
-      { sim: 'process', da: 'Dall’unità 1.1.5', t: 'Il processo', d: 'Un programma in esecuzione, con il proprio numero identificativo, il PID.' },
+      { sim: 'process', da: 'Dall’unità 1.1.5', t: 'Il processo', d: 'Un’istanza di un programma, con stato e risorse propri. Il PID identifica il processo durante la sua vita.' },
       { sim: 'privilegi', da: 'Dall’unità 2.5.1', t: 'Il kernel', d: 'La parte del sistema che amministra le risorse comuni.' },
       { sim: 'memory', da: 'Dall’unità 1.1.2', t: 'L’indirizzo', d: 'Il numero che individua una cella di memoria.' }
     ],
-    domanda: { d: 'Prima di proseguire: il medesimo programma di scrittura è avviato due volte. Quanti processi sono presenti?', o: [
-      { t: 'Due', ok: true, fb: 'Ogni esecuzione è un processo a sé, con il proprio PID.' },
-      { t: 'Uno', fb: 'Il programma è uno solo. Le esecuzioni, cioè i processi, sono due.' },
-      { t: 'Dipende dal numero di documenti', fb: 'È rilevante il numero di avvii del programma.' }
+    domanda: { d: 'Prima di proseguire: un editor mostra due finestre. Quanti processi le gestiscono?', o: [
+      { t: 'Il numero di finestre non basta per stabilirlo', ok: true, fb: 'Un solo processo può gestire entrambe le finestre. Per distinguere i processi si possono confrontare i loro PID.' },
+      { t: 'Uno, perché il programma è lo stesso', fb: 'Più processi possono eseguire le istruzioni dello stesso programma.' },
+      { t: 'Due, uno per finestra', fb: 'Un editor può aprire una seconda finestra in un processo già attivo.' }
     ] }
   },
   idea: {
-    titolo: 'Il medesimo indirizzo, due celle',
+    titolo: 'L’indirizzo 0x1000 nei processi A e B',
     termini: ['spazio di indirizzamento', 'indirizzo virtuale', 'tabella delle pagine'],
     testo: [
-      'Quando il medesimo programma è avviato due volte, ogni finestra conserva un documento diverso. Il file con le istruzioni è uno solo, e le esecuzioni sono due. Ciascuna è un processo, con un proprio PID e in particolare con una propria memoria. Il Modulo V tratta i processi: la loro creazione, la ripartizione del processore, la cooperazione senza interferenze. Il punto di partenza è la proprietà da cui dipendono tutte le altre: l’isolamento.',
-      'Ogni processo vede la memoria come se gli appartenesse per intero. L’insieme degli indirizzi che può impiegare è il suo [[spazio di indirizzamento]]. Gli indirizzi che compaiono nel programma sono numeri validi all’interno di tale spazio, e per questa ragione sono detti virtuali. Un [[indirizzo virtuale]] indica una cella della memoria fisica soltanto in modo indiretto. La cella corrispondente è stabilita da una tabella, diversa per ogni processo, che il kernel predispone e che il processore consulta a ogni accesso: la [[tabella delle pagine]].',
-      { fig: 'scena', w: 720, h: 138, titolo: 'A ha scritto 7 all’indirizzo 0x1000, e ora B legge il medesimo indirizzo', nota: 'La tabella di B conduce al blocco 8, dove x vale ancora 0. Il 7 è nel blocco 5, che appartiene ad A.', els: SL.unita511.quadro('g', { dato: 7, w: 'A', r: 'B' }, 5, { x: 10, y: 0, w: 700, gap: 12, h: 54 }) },
-      'Si considerino due processi, A e B, creati dal medesimo programma. Entrambi hanno una variabile x all’indirizzo virtuale 0x1000. La tabella di A associa tale indirizzo al blocco 5 della memoria fisica, la tabella di B al blocco 8. Quando A scrive 7 in x, è modificato il blocco 5. Quando in seguito è eseguito B, il processore impiega la tabella di B, e il medesimo indirizzo 0x1000 conduce al blocco 8, dove x vale ancora 0.',
-      'Per ogni processo, 0x1000 è un nome locale. Nessuno dei due può indicare la cella dell’altro, poiché nessun indirizzo della propria tabella vi conduce. Un errore in A può alterare i dati di A, e i suoi effetti restano confinati a tale processo. I dettagli della traduzione, con pagine e blocchi, sono oggetto del Modulo VI. In questa unità è sufficiente il principio: un PID e una tabella per ciascuna esecuzione.'
+      'Il file eseguibile di un editor contiene le istruzioni e i dati iniziali del programma. Si supponga che il sistema crei due processi per eseguirlo. A ha PID 34 e B ha PID 35. Ciascuno ha il proprio stato di esecuzione, con registri e pila, e può tenere aperti file diversi. Una seconda finestra, da sola, non implica la creazione di un altro processo.',
+      'In ciascun processo il codice, i dati, la pila e la memoria allocata durante l’esecuzione occupano regioni dello [[spazio di indirizzamento]]. Per leggere un byte a un dato [[indirizzo virtuale]], il processore usa la corrispondenza stabilita dalla [[tabella delle pagine]] attiva. La pagina individua il blocco in memoria fisica. La posizione del byte all’interno della pagina si conserva nel blocco. Il processore può riutilizzare una traduzione recente senza rileggere la tabella.',
+      { fig: 'scena', w: 720, h: 138, titolo: 'Due pagine private dopo la scrittura di A', nota: 'La tabella di B conduce al blocco 8, dove x vale ancora 0. Il 7 è nel blocco 5, che appartiene ad A.', els: SL.unita511.quadro('g', { pagine: 'private', dato: 7, w: 'A', r: 'B' }, 5, { x: 10, y: 0, w: 700, gap: 12, h: 54 }) },
+      'Nel primo caso la variabile x ha una copia privata per processo. Con pagine di 4096 byte, 0x1000 è il primo indirizzo della pagina 1. La tabella di A la associa al blocco 5 e quella di B al blocco 8. Entrambe le copie di x valgono inizialmente zero. A scrive 7 nel blocco 5. Quando la CPU passa a B, la lettura di x raggiunge il blocco 8 e restituisce ancora zero.',
+      'Il kernel può anche consentire ai due processi di usare lo stesso blocco. Se entrambe le tabelle associano la pagina 1 al blocco 5 con permessi di lettura e scrittura, dopo la scrittura di A anche B legge 7. Nel laboratorio lo stesso numero di blocco compare allora in entrambe le righe. Le tabelle e i permessi spiegano perché B può leggere il dato scritto da A. Il PID serve a identificare il processo.'
     ]
   },
   esperimento: {
     faremo: [
-      'Due processi del medesimo programma, A e B, hanno una variabile x all’indirizzo virtuale 0x1000, che all’inizio vale 0. I controlli fissano il processo che scrive, il valore scritto e il processo che legge immediatamente dopo.',
-      'L’esperimento segue l’indirizzo attraverso la tabella del processo in esecuzione, fino al blocco di memoria fisica. È istruttivo assegnare la scrittura ad A e la lettura a B, e in seguito scrittura e lettura al medesimo processo.'
+      'A e B partono con x uguale a 0 all’indirizzo virtuale 0x1000. Si scelgono il valore da scrivere, chi scrive e chi legge dopo il completamento della scrittura.',
+      'Con A che scrive e B che legge, il passaggio dalle pagine private a quella condivisa cambia il risultato. Se a leggere è ancora A, il confronto permette di isolare l’effetto della scelta del lettore.'
     ],
     vedrai: [
-      ['process', 'I processi', 'A sinistra: A e B, con il PID. Uno solo è in esecuzione.'],
-      ['tabella', 'Le tabelle', 'Al centro: il blocco a cui conduce l’indirizzo 0x1000 per ciascun processo.'],
-      ['memory', 'La memoria fisica', 'A destra: i due blocchi, con il valore di x che contengono.']
+      ['process', 'I processi', 'Le due righe indicano i PID e il processo che ha la CPU. All’inizio entrambi attendono il turno.'],
+      ['tabella', 'Le tabelle', 'Per ogni processo è indicato il blocco a cui corrisponde l’indirizzo 0x1000.'],
+      ['memory', 'La memoria fisica', 'Accanto a ciascun blocco compare il valore di x. Lo stesso numero di blocco nelle due righe indica una sola cella per x.']
     ]
   },
   lab: {
@@ -58,61 +59,65 @@ SL.registra('5.1.1', {
     scena: { w: 860, h: 140 },
     atti: ['Due esecuzioni', 'La scrittura', 'La lettura'],
     controlli: [
+      { id: 'pagine', tipo: 'scelta', eti: 'Memoria di x', opzioni: [['private', 'due pagine private'], ['comune', 'una pagina condivisa']], valore: 'private' },
       { id: 'dato', tipo: 'scelta', eti: 'Valore scritto', opzioni: [[7, '7'], [23, '23'], [99, '99']], valore: 7 },
       { id: 'w', tipo: 'scelta', eti: 'Scrive', opzioni: [['A', 'il processo A'], ['B', 'il processo B']], valore: 'A' },
       { id: 'r', tipo: 'scelta', eti: 'Poi legge', opzioni: [['A', 'il processo A'], ['B', 'il processo B']], valore: 'B' }
     ],
-    nota: 'I passi sono sempre sei. All’inizio x vale 0 in entrambi i processi.',
+    nota: 'x parte da 0. Le pagine private usano i blocchi 5 e 8. La pagina condivisa usa il blocco 5 per entrambi i processi.',
     previsione: {
-      domanda: (p) => 'Il processo ' + p.w + ' scrive ' + p.dato + ' all’indirizzo virtuale 0x1000. Immediatamente dopo il processo ' + p.r + ' legge l’indirizzo virtuale 0x1000. Quale valore trova?',
+      domanda: (p) => (p.pagine === 'comune' ? 'A e B condividono la cella di x.' : 'A e B hanno copie private di x.') + ' Il valore iniziale è 0. Il processo ' + p.w + ' scrive ' + p.dato + ' in x a 0x1000. Poi ' + p.r + ' legge x allo stesso indirizzo virtuale. Quale valore trova?',
       opzioni: (p) => [[0, '0, il valore iniziale'], [p.dato, String(p.dato)]]
     },
-    confronto: (pred, esito, p) => 'La previsione indicava ' + pred + '. Il processo ' + p.r + ' legge ' + esito + '. ' + (pred === esito ? 'La previsione coincide con l’esito.' : p.w === p.r ? 'Il processo che legge è il medesimo che ha scritto, e impiega la medesima tabella.' : 'La tabella di ' + p.r + ' conduce a un blocco diverso da quello in cui ha scritto ' + p.w + '.'),
+    confronto: (pred, esito, p) => {
+      const motivo = p.w === p.r ? 'Lo stesso processo scrive e poi rilegge la cella.' : p.pagine === 'comune' ? 'Entrambi gli accessi raggiungono il blocco 5.' : 'La scrittura e la lettura raggiungono blocchi diversi.';
+      return 'La previsione indicava ' + pred + '. Il processo ' + p.r + ' legge ' + esito + '. ' + (pred === esito ? 'La previsione è corretta.' : motivo);
+    },
     costruisci(p) {
-      const U = SL.unita511, passi = [], stesso = p.w === p.r, letto = stesso ? p.dato : 0;
+      const U = SL.unita511, passi = [], stesso = p.w === p.r, scrittura = U.blocco(p, p.w), lettura = U.blocco(p, p.r), letto = scrittura === lettura ? p.dato : 0;
       const quadro = (f) => U.quadro('q', p, f, { x: 20, y: 0, w: 820, gap: 14, h: 56 });
-      const hud = (f) => [['In esecuzione', f >= 4 ? p.r : f >= 1 ? p.w : '·', 'a'], ['0x1000 →', f >= 4 ? 'blocco ' + U.BL[p.r] : f >= 2 ? 'blocco ' + U.BL[p.w] : '·'], ['Letto', f >= 5 ? String(letto) : '·', 'c']];
+      const hud = (f) => [['In esecuzione', f >= 4 ? p.r : f >= 1 ? p.w : '·', 'a'], ['0x1000 →', f >= 5 ? 'blocco ' + lettura : f === 2 || f === 3 ? 'blocco ' + scrittura : '·'], ['Letto', f >= 5 ? String(letto) : '·', 'c']];
       const P = (f, atto, titolo, testo, extra) => passi.push(Object.assign({ atto, titolo, testo, hud: hud(f), els: quadro(f) }, extra));
 
-      P(0, 0, 'Due esecuzioni del medesimo programma', 'A e B eseguono il medesimo programma. Hanno PID diversi, 34 e 35, e ciascuno ha la propria tabella. Entrambi hanno la variabile x all’indirizzo virtuale 0x1000, e in entrambi x vale 0.', {});
-      P(1, 1, 'Il turno del processo ' + p.w, 'Il kernel assegna il processore al processo ' + p.w + ', e attiva la sua tabella. Da questo istante ogni indirizzo è tradotto con la tabella di ' + p.w + '.', {});
-      P(2, 1, 'La traduzione', 'Il programma deve scrivere in x, all’indirizzo virtuale 0x1000. Il processore consulta la tabella di ' + p.w + ': tale indirizzo corrisponde al blocco ' + U.BL[p.w] + ' della memoria fisica.', { calc: '0x1000 → blocco ' + U.BL[p.w] });
-      P(3, 1, 'La scrittura', 'Il valore ' + p.dato + ' è scritto nel blocco ' + U.BL[p.w] + '. Il blocco ' + U.BL[p.w === 'A' ? 'B' : 'A'] + ', quello dell’altro processo, resta invariato.', { calc: 'blocco ' + U.BL[p.w] + ' ← ' + p.dato });
-      P(4, 2, stesso ? 'Il processo ' + p.r + ' resta in esecuzione' : 'Il turno del processo ' + p.r, stesso ? 'Il processo ' + p.r + ' continua a impiegare il processore, e la tabella attiva resta la sua.' : 'Il kernel sottrae il processore a ' + p.w + ' e lo assegna a ' + p.r + '. Con il processo cambia la tabella attiva, che ora è quella di ' + p.r + '.', { chiedi: { d: 'Con quale tabella sarà tradotto l’indirizzo successivo?', o: ['Con la tabella di A', 'Con la tabella di B'], g: p.r === 'A' ? 0 : 1, no: 'Il processore impiega sempre la tabella del processo in esecuzione, che ora è ' + p.r + '.' } });
-      P(5, 2, 'La lettura', 'Il processo ' + p.r + ' legge x all’indirizzo virtuale 0x1000. La sua tabella conduce al blocco ' + U.BL[p.r] + ', che contiene ' + letto + '.' + (stesso ? ' Si tratta del medesimo blocco in cui aveva scritto.' : ' La scrittura di ' + p.w + ' è avvenuta in un altro blocco, e ' + p.r + ' non può accedervi.'), { calc: '0x1000 → blocco ' + U.BL[p.r] + ' → ' + letto, esito: ['legge ' + letto, ''] });
+      P(0, 0, 'Due processi dello stesso programma', 'A e B hanno PID 34 e 35 e attendono la CPU. La variabile x, inizialmente a zero, ha indirizzo virtuale 0x1000 in entrambi i processi. ' + (p.pagine === 'comune' ? 'Le due tabelle indicano la stessa cella del blocco 5.' : 'Le due copie di x occupano blocchi distinti.'), {});
+      P(1, 1, 'Il turno di ' + p.w, 'Il kernel assegna la CPU a ' + p.w + ' e attiva la tabella delle pagine di questo processo. La prossima operazione è una scrittura in x.', {});
+      P(2, 1, 'La traduzione', 'L’indirizzo 0x1000 è all’inizio della pagina 1. Per ' + p.w + ' questa pagina corrisponde al blocco ' + scrittura + ' della memoria fisica.', { calc: '0x1000 → blocco ' + scrittura });
+      P(3, 1, 'La scrittura', p.w + ' scrive ' + p.dato + ' nel blocco ' + scrittura + '. ' + (p.pagine === 'comune' ? 'La figura riporta lo stesso dato nelle due righe perché la cella è una sola.' : 'La copia privata dell’altro processo conserva il valore iniziale.'), { calc: 'blocco ' + scrittura + ' ← ' + p.dato });
+      P(4, 2, 'Il turno del lettore', (stesso ? 'La CPU rimane a ' + p.r + '.' : 'Il kernel passa la CPU da ' + p.w + ' a ' + p.r + '.') + ' La prossima operazione è la lettura di x a 0x1000.', { chiedi: { d: 'Quale tabella stabilisce la traduzione per la lettura?', o: ['La tabella di A', 'La tabella di B'], g: p.r === 'A' ? 0 : 1, no: 'La traduzione dipende dal processo che compie la lettura, anche se il blocco è condiviso.' } });
+      P(5, 2, 'La lettura', 'La tabella di ' + p.r + ' conduce al blocco ' + lettura + '. ' + (stesso ? 'Il processo rilegge il valore che ha appena scritto.' : lettura === scrittura ? 'La lettura raggiunge la cella condivisa aggiornata da ' + p.w + '.' : 'La scrittura di ' + p.w + ' ha modificato solo la sua copia privata.') + ' Il valore letto è ' + letto + '.', { calc: '0x1000 → blocco ' + lettura + ' → ' + letto, esito: ['legge ' + letto, ''] });
       return { passi, esito: letto };
     }
   },
   bilancio: {
     regola: [
-      'Un processo è una esecuzione di un programma: ha un PID, uno spazio di indirizzamento e una tabella delle pagine propri.',
-      'Il medesimo indirizzo virtuale, in due processi, conduce a celle diverse della memoria fisica.'
+      'Il PID identifica il processo. La tabella attiva stabilisce come si traducono gli indirizzi usati da quel processo.',
+      'Lo stesso indirizzo virtuale può indicare due celle private oppure una cella condivisa. La lettura restituisce l’ultimo valore scritto nella cella raggiunta.'
     ],
     errori: [
-      ['Confondere il programma con il processo.', 'Il programma è il file con le istruzioni. Il processo è una sua esecuzione, e le esecuzioni possono essere numerose.'],
-      ['Ritenere che due processi con la medesima variabile la condividano.', 'Ciascuno ha la propria copia, raggiunta attraverso la propria tabella.'],
+      ['Contare le finestre per contare i processi.', 'Più finestre possono appartenere a un solo processo.'],
+      ['Dedurre la condivisione dal nome della variabile.', 'Per stabilire se due accessi raggiungono lo stesso byte occorre conoscere il blocco e la posizione al suo interno.'],
       ['Leggere un indirizzo virtuale come una posizione fisica.', 'La posizione fisica dipende dalla tabella del processo in esecuzione.']
     ],
-    saFare: ['Distinguere programma e processo.', 'Seguire un indirizzo virtuale attraverso la tabella corretta.', 'Spiegare per quale ragione un processo non accede ai dati di un altro.'],
+    saFare: ['Distinguere programma e processo.', 'Seguire un indirizzo virtuale attraverso la tabella corretta.', 'Distinguere una copia privata da un dato condiviso.'],
     esercizi: [
-      { d: 'A e B eseguono il medesimo programma, con una variabile all’indirizzo virtuale 0x1000 che all’inizio vale 0. A vi scrive 15. In seguito B vi scrive 40. Infine A legge l’indirizzo 0x1000. Quale valore trova?', segnaposto: 'Un numero', giuste: ['15', 'quindici'],
+      { d: 'A e B eseguono il medesimo programma, con due copie private di una variabile a 0x1000. Entrambe valgono inizialmente 0. A vi scrive 15. In seguito B vi scrive 40. Infine A legge l’indirizzo 0x1000. Quale valore trova?', segnaposto: 'Un numero', giuste: ['15', 'quindici'],
         ok: 'A legge attraverso la propria tabella, e ritrova il 15 che aveva scritto.',
         diagnosi: [
           { se: ['40', 'quaranta'], msg: 'Il 40 è stato scritto da B nel proprio blocco. La tabella di A conduce altrove.' },
-          { se: ['0', 'zero'], msg: 'A aveva scritto 15 nella propria cella, e nessun altro può modificarla.' },
+          { se: ['0', 'zero'], msg: 'A aveva scritto 15 nella propria cella. B ha aggiornato soltanto la propria copia.' },
           { se: ['55'], msg: 'Le due scritture riguardano celle diverse, e i valori restano separati.' }
         ],
         altro: 'Il valore è diverso. Si considerino soltanto le scritture compiute da A.',
-        indizi: ['A e B hanno tabelle diverse.', 'La scrittura di B modifica il blocco di B.', 'Il blocco di A contiene ancora 15.'],
+        indizi: ['Le due copie sono in celle distinte.', 'La scrittura di B modifica il blocco di B.', 'Il blocco di A contiene ancora 15.'],
         svolgimento: ['A scrive 15 nel proprio blocco.', 'B scrive 40 nel proprio blocco.', 'A legge il proprio blocco: 15.'] },
-      { d: 'Due processi del medesimo programma leggono entrambi l’indirizzo virtuale 0x2000. Accedono alla medesima cella della memoria fisica?', guida: 'Si scelga la risposta.', o: [
-        { t: 'No, ciascuno traduce l’indirizzo con la propria tabella', ok: true, fb: 'Le due tabelle conducono a blocchi diversi.' },
+      { d: 'Due processi del medesimo programma leggono entrambi l’indirizzo virtuale 0x2000. Basta questa informazione per concludere che leggano la stessa cella fisica?', guida: 'Si scelga la risposta.', o: [
+        { t: 'No, occorre sapere a quale blocco conduce ciascuna tabella', ok: true, fb: 'Lo stesso indirizzo può indicare una pagina condivisa o due pagine private.' },
         { t: 'Sì, l’indirizzo è il medesimo', fb: 'L’indirizzo è virtuale. La cella fisica dipende dalla tabella del processo.' },
-        { t: 'Sì, poiché il programma è il medesimo', fb: 'Il programma è comune. La memoria dei dati è separata per ogni esecuzione.' }] },
-      { d: 'Che cosa hanno in comune due processi creati dal medesimo programma?', guida: 'Si scelga la risposta.', o: [
-        { t: 'Il file con le istruzioni da cui hanno avuto origine', ok: true, fb: 'Tutto il resto, dal PID ai dati, è distinto.' },
+        { t: 'Sì, poiché il programma è il medesimo', fb: 'Lo stesso programma può lavorare su due copie private della variabile.' }] },
+      { d: 'Due processi distinti sono stati avviati dallo stesso file eseguibile. Quale elemento hanno sicuramente in comune?', guida: 'Si scelga la risposta.', o: [
+        { t: 'Il file con le istruzioni da cui hanno avuto origine', ok: true, fb: 'Lo stesso file può dare origine a processi con PID e dati diversi.' },
         { t: 'Il PID', fb: 'Ogni processo ha un PID diverso.' },
-        { t: 'Il contenuto delle variabili', fb: 'Ogni processo ha le proprie variabili, nella propria memoria.' }] }
+        { t: 'Il contenuto delle variabili', fb: 'I dati privati dei due processi possono assumere valori diversi.' }] }
     ],
     sfida: ['cslez5_1_01_processes', 'Programmi, processi e parallelismo']
   }

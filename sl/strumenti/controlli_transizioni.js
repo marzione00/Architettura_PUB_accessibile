@@ -1833,6 +1833,64 @@ function verificaCapitolo47() {
   }
 }
 
+function verificaCapitolo51() {
+  const lab = (i, p) => SL.unita['5.1.' + i].lab.costruisci(p);
+  const el = (passo, id) => passo.els.find(e => e.id === 'q' + id);
+  for (const pagine of ['private', 'comune']) {
+    for (const w of ['A', 'B']) for (const r of ['A', 'B']) {
+      const { passi, esito } = lab(1, { pagine, w, r, dato: 23 });
+      assert.equal(esito, pagine === 'comune' || w === r ? 23 : 0);
+      assert.equal(el(passi[5], 'm' + r).txt, 'x = ' + esito);
+      assert.equal(el(passi[5], 'tB').txt, pagine === 'comune' ? '→ blocco 5' : '→ blocco 8');
+      assert.equal(passi[4].chiedi.g, r === 'A' ? 0 : 1);
+    }
+  }
+  for (const pronti of [0, 1, 2]) {
+    const cpu = p => p.hud[0][1], stato = p => p.hud[2][1];
+    const io = lab(2, { ev: 'io', pronti }), t = lab(2, { ev: 'timer', pronti }), fine = lab(2, { ev: 'fine', pronti });
+    // La previsione riguarda il primo evento, prima che lo scheduler scelga di nuovo.
+    for (const x of [io, t, fine]) assert.equal(x.esito, stato(x.passi[1]));
+    assert.equal(io.esito, 'bloccato');
+    assert.equal(cpu(io.passi[2]), pronti ? 'B' : 'libera');
+    assert.equal(stato(io.passi[3]), 'pronto');
+    assert.equal(io.passi[3].hud[1][1], pronti === 2 ? 'C, A' : 'A');
+    assert.equal(cpu(io.passi[4]), pronti === 2 ? 'C' : 'A');
+    assert.equal(el(io.passi[4], 'e').et, pronti ? 'evento · 5 ms' : 'evento · 4 ms');
+    assert.equal(t.esito, 'pronto');
+    assert.equal(cpu(t.passi[2]), pronti ? 'B' : 'A');
+    assert.equal(fine.esito, 'terminato');
+    assert.equal(cpu(fine.passi[2]), pronti ? 'B' : 'libera');
+  }
+  for (const [n, ripresa] of [[1, '0x1004'], [3, '0x100C'], [8, '0x1020']]) {
+    for (const m of [2, 6]) {
+      const { passi, esito } = lab(3, { n, m });
+      assert.equal(esito, Number(ripresa));
+      for (const k of [2, 5]) assert.equal(el(passi[k], 'c').txt, 'nel kernel');
+      assert.equal(el(passi[4], 'a').txt, ripresa);
+      assert.equal(el(passi[4], 'b').txt, '0x2400');
+      assert.equal(el(passi[5], 'b').txt, m === 2 ? '0x2408' : '0x2418');
+      assert.equal(el(passi[6], 'c').txt, ripresa + ' · di A');
+      assert.equal(el(passi[6], 'i' + n).so, 'PC');
+    }
+  }
+  // A 0x2400, 14 istruzioni da 8 byte danno PC = 0x2470.
+  // Interpretare "112" come esadecimale darebbe 0x2512, non 0x2112.
+  carica('prove/5.1');
+  const prova = SL.componiProva('5.1', 23).find(q => q.u === '5.1.3');
+  assert.ok(prova.giuste.includes('0x2470'));
+  assert.ok(prova.diagnosi.some(d => d.se.includes('0x2512')));
+  assert.ok(!prova.diagnosi.some(d => d.se.includes('0x2112')));
+  for (const not of ['si', 'no', 'altra']) {
+    const { passi, esito } = lab(4, { not, pag: 2 });
+    assert.equal(passi[1].hud[1][1], 'kernel');
+    assert.equal(esito, not === 'si' ? 'pronto' : 'bloccato');
+    assert.equal(el(passi[4], 'q1').txt, not === 'si' ? 'A' : 'vuota');
+    assert.equal(el(passi[4], 'q2').txt, not === 'si' ? 'vuota' : 'A');
+    assert.equal(el(passi[5], 'tb').txt, '→ blocco 9');
+    assert.equal(passi[5].hud[1][1], 'B');
+  }
+}
+
 (async () => {
   verificaCapitolo11();
   verificaCapitolo12();
@@ -1855,6 +1913,8 @@ function verificaCapitolo47() {
   verificaCapitolo45();
   verificaCapitolo46();
   verificaCapitolo47();
+  verificaCapitolo51();
+  console.log('Pagine private e condivise, stati, turni, PC salvati e code verificati in 5.1');
   console.log('Costi della CPU, transazioni DMA, recupero, lettura e risveglio verificati in 4.7');
   console.log('Guasti RAID, parità, mappa delle pagine e recupero dei blocchi verificati in 4.6');
   console.log('Tempi del disco, intervalli di byte e percorsi FCFS e SSTF verificati in 4.5');
