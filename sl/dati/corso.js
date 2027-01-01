@@ -317,12 +317,12 @@
         ],
         sfide: [['cslez4_6_01_raid_ssd_01', 'Affidabilità e disponibilità'], ['cslez4_6_02_raid_ssd_02', 'Distribuzione dei dati in RAID 0'], ['cslez4_6_03_raid_ssd_03', 'Copie e ricostruzione in RAID 1'], ['cslez4_6_04_raid_ssd_04', 'Parità e capacità in RAID 5 e RAID 10'], ['cslez4_6_05_raid_ssd_05', 'Lettura, cancellazione e usura negli SSD']] },
       { id: '4.7', breve: 'Dispositivi e DMA', titolo: 'Classi di dispositivi e accesso diretto alla memoria', sim: 'ssd', prova: true,
-        guida: 'Con l’accesso diretto alla memoria il dispositivo trasferisce i dati in modo autonomo. Il capitolo ne misura il vantaggio, descrive la richiesta che il driver gli affida, le regole di proprietà sui buffer condivisi, le condizioni su indirizzi e contenuto, e conclude il Modulo IV con il completamento, fino alla ripresa del processo.',
+        guida: 'Il capitolo confronta un flusso di caratteri con i blocchi di un disco. Segue poi una richiesta di lettura dal driver al controller, misura il lavoro della CPU e ricostruisce il percorso dei dati fino al buffer. L’ultimo esperimento misura quanto tempo passa prima che il processo possa riprendere l’esecuzione.',
         unita: [
-          { id: '4.7.1', titolo: 'I/O programmato e motivazione del DMA', sim: 'cpu', scopo: 'Un costo per parola a fronte di un costo fisso.' },
+          { id: '4.7.1', titolo: 'I/O programmato e motivazione del DMA', sim: 'cpu', scopo: 'Chi sposta i dati e quanti cicli di CPU richiede il trasferimento.' },
           { id: '4.7.2', titolo: 'Il DMA come transazione di memoria delegata', sim: 'bus', scopo: 'Dal descrittore alle transazioni del dispositivo.' },
-          { id: '4.7.3', oltre: true, titolo: 'Interfacce, descrittori e proprietà dei buffer', sim: 'coda', scopo: 'Un anello di slot, e il componente che può accedervi in ogni istante.' },
-          { id: '4.7.4', oltre: true, titolo: 'Coerenza, ordinamento e indirizzi visibili al dispositivo', sim: 'cache', scopo: 'L’indirizzo valido per il dispositivo, e la memoria aggiornata.' },
+          { id: '4.7.3', oltre: true, titolo: 'Interfacce, descrittori e proprietà dei buffer', sim: 'coda', scopo: 'Quando il driver può riutilizzare uno slot e il suo buffer.' },
+          { id: '4.7.4', oltre: true, titolo: 'Coerenza, ordinamento e indirizzi visibili al dispositivo', sim: 'cache', scopo: 'Come rendere visibili i dati prima di pubblicare il descrittore.' },
           { id: '4.7.5', titolo: 'Completamento e ritorno allo scheduling', sim: 'process', scopo: 'Dall’ultimo byte alla ripresa del processo.' }
         ],
         sfide: [['cslez4_7_01_dma_01', 'Dispositivi a caratteri e a blocchi'], ['cslez4_7_02_dma_02', 'Driver e gestione delle richieste'], ['cslez4_7_03_dma_03', 'Configurazione e completamento del DMA'], ['cslez4_7_04_dma_04', 'Costo temporale e impegno della CPU'], ['cslez4_7_05_dma_05', 'Confrontare I/O programmato e DMA']] }

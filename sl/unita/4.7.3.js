@@ -2,8 +2,13 @@
 SL.unita473 = (() => {
   const conto = (p) => { const pub = Math.min(p.cap, p.rich), rit = Math.min(pub, p.fin); return { pub, rit, attesa: p.rich - pub, attivi: pub - rit, liberi: p.cap - pub + rit }; };
   // fase: 0 l'anello vuoto · 1 la preparazione · 2 la pubblicazione · 3 i completamenti · 4 il recupero
+  const stato = (p, c, f) => ({
+    attivi: f < 2 ? 0 : f === 2 ? c.pub : c.attivi,
+    daRecuperare: f === 3 ? c.rit : 0,
+    liberi: f === 0 ? p.cap : f < 4 ? p.cap - c.pub : c.liberi
+  });
   const quadro = (pre, p, f, o) => {
-    const el = SL.el, c = conto(p), els = [], passo = o.wc + 4;
+    const el = SL.el, c = conto(p), s = stato(p, c, f), els = [], passo = o.wc + 4;
     els.push(el.nota(pre + 't', o.x, o.y, 'ANELLO DI DESCRITTORI · ' + p.cap + ' slot', 'mono'));
     for (let k = 0; k < p.cap; k++) {
       const usato = k < c.pub, finito = k < c.rit;
@@ -11,16 +16,22 @@ SL.unita473 = (() => {
       const st = !usato || f === 0 ? '' : f === 1 ? 'on' : f === 2 ? 'att' : f === 3 ? (finito ? 'zero' : 'att') : finito ? '' : 'att';
       els.push(el.cella(pre + 's' + k, o.x + k * passo, o.y + 42, o.wc, 34, txt, st, { so: 'slot ' + k, piccola: true }));
     }
+    if (el.testo) {
+      const nomi = { '·': 'libero', prep: 'in preparazione presso il driver', DISP: 'del dispositivo', fatto: 'completato, da recuperare' };
+      const slot = els.filter(e => e.t === 'cella').map((e, k) => 'Slot ' + k + ' ' + nomi[e.txt]);
+      els.forEach(e => { e.desc = false; });
+      els.push(el.testo(pre + 'lettura', 'Anello di ' + p.cap + ' slot. ' + slot.join('. ') + '.'));
+    }
     const w5 = (o.w - 40) / 5;
-    [['richieste', String(p.rich), 0], ['in attesa', f >= 1 ? String(c.attesa) : '·', 1], ['ceduti', f >= 2 ? String(f >= 4 ? c.attivi : c.pub) : '·', 2], ['completati', f >= 3 ? String(c.rit) : '·', 3], ['slot liberi', f >= 4 ? String(c.liberi) : f >= 1 ? String(p.cap - c.pub) : String(p.cap), 4]].forEach((r, k) => els.push(el.box(pre + 'q' + k, o.x + k * (w5 + 10), o.y + 96, w5, 54, r[0], r[1], f === r[2] ? 'att' : f > r[2] ? 'on' : k === 4 ? 'on' : '', { cls: 'stretta' })));
+    [['richieste', String(p.rich), 0], ['in attesa', f >= 1 ? String(c.attesa) : '·', 1], ['in carico', String(s.attivi), 2], ['da recuperare', String(s.daRecuperare), 3], ['slot liberi', String(s.liberi), 4]].forEach((r, k) => els.push(el.box(pre + 'q' + k, o.x + k * (w5 + 10), o.y + 96, w5, 54, r[0], r[1], f === r[2] ? 'att' : f > r[2] ? 'on' : k === 4 ? 'on' : '', { cls: 'stretta' })));
     return els;
   };
-  return { conto, quadro };
+  return { conto, stato, quadro };
 })();
 SL.registra('4.7.3', {
   titolo: 'Interfacce, descrittori e proprietà dei buffer',
   obiettivo: 'Obiettivo: seguire le richieste DMA in un anello di descrittori, e indicare in ogni istante quali slot appartengono al driver e quali al dispositivo.',
-  concetti: [['coda', 'Un anello di slot riutilizzabili'], ['lucchetto', 'Uno slot ha un solo proprietario'], ['dispositivo', 'Il completamento restituisce lo slot']],
+  concetti: [['coda', 'Un anello di slot riutilizzabili'], ['lucchetto', 'Uno slot ha un solo proprietario'], ['dispositivo', 'Il recupero libera lo slot']],
   filigrana: ['coda', 'lucchetto', 'dispositivo'],
   richiami: {
     carte: [
@@ -38,21 +49,21 @@ SL.registra('4.7.3', {
     titolo: 'La proprietà del descrittore',
     termini: ['anello di descrittori', 'proprietà dello slot'],
     testo: [
-      'Un dispositivo veloce riceve molte richieste di trasferimento, e il loro trattamento una per volta sarebbe inefficiente. Driver e dispositivo condividono pertanto una serie di posizioni numerate, gli slot, ciascuna in grado di contenere un descrittore. Il driver li riempie in ordine, e raggiunto l’ultimo torna al primo che sia stato liberato. Per tale ragione la struttura prende il nome di [[anello di descrittori]].',
-      'Uno slot è una zona di memoria che entrambi possono leggere e scrivere, e ciò comporta un rischio. Se il driver modificasse un descrittore mentre il dispositivo lo impiega, il dispositivo potrebbe leggere l’indirizzo di una richiesta insieme alla lunghezza di un’altra. La protezione consiste in una regola di [[proprietà dello slot]]: in ogni istante uno slot appartiene a uno solo dei due, e soltanto il proprietario vi accede.',
-      'Durante la preparazione della richiesta lo slot appartiene al driver. Quando tutti i campi sono completi, il driver segnala al dispositivo che il descrittore è pronto: lo pubblica, e in tale istante gliene cede la proprietà. Da quel momento il driver deve astenersi dall’accedere allo slot e al buffer che esso indica. La proprietà torna al driver quando il dispositivo segnala il completamento, e il driver lo registra.',
-      { fig: 'scena', w: 720, h: 158, titolo: 'Otto slot, sette richieste, tre completamenti recuperati', nota: 'DISP indica gli slot che appartengono al dispositivo, il punto quelli liberi: 1 mai impiegato e 3 recuperati.', els: SL.unita473.quadro('g', { cap: 8, rich: 7, fin: 3 }, 4, { x: 10, y: 0, wc: 76, w: 700 }) },
-      'Un anello ha una capienza limitata. Con otto slot e dodici richieste, otto sono pubblicate e quattro restano in attesa di uno slot. Le due attese sono di natura diversa: una richiesta pubblicata è affidata al dispositivo, mentre una richiesta in attesa deve ancora essere avviata. Ogni completamento recuperato libera uno slot, che in seguito potrà accogliere una delle richieste rimaste escluse.'
+      'In un [[anello di descrittori]] il driver può preparare diverse richieste prima che il dispositivo concluda la prima. Ciascuna richiesta occupa una posizione numerata, detta slot, e indica un buffer distinto. Il driver percorre gli slot in ordine. Dopo l’ultimo riparte dallo slot 0, se è libero.',
+      'Se il driver riscrivesse il descrittore durante il trasferimento, il dispositivo potrebbe combinare il nuovo indirizzo con la lunghezza precedente. Il protocollo di [[proprietà dello slot]] stabilisce chi può modificarlo. Il driver prepara i campi e poi pubblica la richiesta. Da quel momento il dispositivo ha in uso lo slot e il buffer.',
+      'Il driver può controllare lo stato previsto dal protocollo senza toccare i dati in corso di trasferimento. Qui il dispositivo rende visibile il completamento quando ha finito di usare il buffer. Lo slot passa al driver, che deve ancora verificarne l’esito e recuperarlo prima di riutilizzarlo. Un solo interrupt può segnalare più completamenti.',
+      { fig: 'scena', w: 720, h: 158, titolo: 'L’anello dopo il recupero di tre slot', nota: 'Gli slot da 3 a 6 restano al dispositivo. Il driver ha recuperato gli slot da 0 a 2. Lo slot 7 è sempre rimasto libero.', els: SL.unita473.quadro('g', { cap: 8, rich: 7, fin: 3 }, 4, { x: 10, y: 0, wc: 76, w: 700 }) },
+      'Con otto slot inizialmente liberi e dodici richieste, il driver ne pubblica otto. Le altre quattro attendono fuori dall’anello. Se il dispositivo ne conclude tre, cinque restano a suo carico. Dopo il recupero ci sono tre slot liberi e ancora quattro richieste in attesa, finché il driver non ne pubblica altre.'
     ]
   },
   esperimento: {
     faremo: [
-      'I controlli fissano il numero di slot dell’anello, le richieste che il driver deve pubblicare e i completamenti che il driver osserva.',
-      'L’esperimento segue gli slot nei loro passaggi di proprietà: liberi, preparati, ceduti al dispositivo, completati, recuperati. È istruttivo esaminare 12 richieste con 8 slot e poi con 4.'
+      'Si parte da un anello vuoto. Il driver assegna gli slot a partire da 0 e pubblica in una volta tutte le richieste che trovano posto.',
+      'Il dispositivo conclude le richieste in ordine fino al limite scelto o fino a esaurirle. Il driver recupera gli slot corrispondenti. L’esperimento termina prima del loro riuso.'
     ],
     vedrai: [
-      ['coda', 'L’anello', 'In alto: gli slot numerati. Un punto indica uno slot libero, DISP uno slot ceduto al dispositivo.'],
-      ['tabella', 'I conteggi', 'In basso: richieste, richieste in attesa, slot ceduti al dispositivo, completamenti e slot liberi.']
+      ['coda', 'L’anello', 'Il punto indica uno slot libero, «prep» uno in preparazione, «DISP» uno affidato al dispositivo e «fatto» uno da recuperare.'],
+      ['tabella', 'I conteggi', 'Le richieste in attesa sono fuori dall’anello. Fra gli slot si distinguono quelli in carico al dispositivo, quelli da recuperare e quelli liberi.']
     ]
   },
   lab: {
@@ -62,42 +73,50 @@ SL.registra('4.7.3', {
     controlli: [
       { id: 'cap', tipo: 'scelta', eti: 'Slot', opzioni: [[4, '4'], [8, '8']], valore: 8 },
       { id: 'rich', tipo: 'scelta', eti: 'Richieste', opzioni: [[3, '3'], [7, '7'], [12, '12']], valore: 7 },
-      { id: 'fin', tipo: 'scelta', eti: 'Completamenti osservati', opzioni: [[0, '0'], [3, '3'], [5, '5']], valore: 3 }
+      { id: 'fin', tipo: 'scelta', eti: 'Limite dei completamenti', opzioni: [[0, '0'], [1, '1'], [3, '3'], [5, '5']], valore: 3 }
     ],
-    nota: 'I passi sono sempre cinque. Il modello si arresta prima della pubblicazione delle richieste rimaste in attesa.',
+    nota: 'Un solo gruppo di richieste. Il dispositivo ne conclude tante quante indica il limite, o tutte se ne ha ricevute meno.',
     previsione: {
-      domanda: (p) => 'L’anello ha ' + p.cap + ' slot, tutti liberi. Il driver deve pubblicare ' + p.rich + ' richieste, e poi osserva ' + (p.fin === 0 ? 'nessun completamento' : 'al massimo ' + p.fin + ' completamenti') + '. Quanti slot sono liberi dopo il recupero?',
+      domanda: (p) => 'Da un anello vuoto di ' + p.cap + ' slot, il driver pubblica tutte le richieste che trovano posto fra le ' + p.rich + ' arrivate. ' + (p.fin === 0 ? 'Il dispositivo non ne conclude nessuna.' : p.fin === 1 ? 'Il dispositivo ne conclude una.' : 'Il dispositivo ne conclude ' + p.fin + ' o tutte se ne ha ricevute meno.') + ' Quanti slot sono liberi dopo il recupero, prima di una nuova pubblicazione?',
       opzioni: (p) => { const c = SL.unita473.conto(p); return Array.from(new Set([c.liberi, p.cap - c.pub, c.rit, p.cap])).sort((a, b) => a - b).map((v) => [v, String(v)]); }
     },
-    confronto: (pred, esito, p) => { const c = SL.unita473.conto(p); return 'La previsione indicava ' + pred + ' slot liberi. Dopo il recupero sono ' + esito + '. ' + (pred === esito ? 'La previsione coincide con l’esito.' : 'Pubblicati ' + c.pub + ', restano ' + (p.cap - c.pub) + ' liberi. I completamenti recuperati sono ' + c.rit + ', e ' + (p.cap - c.pub) + ' + ' + c.rit + ' = ' + c.liberi + '.'); },
+    confronto: (pred, esito, p) => {
+      const c = SL.unita473.conto(p);
+      return 'Slot liberi previsti ' + pred + ', effettivi ' + esito + '. ' + (pred === esito ? 'La previsione è corretta.' : 'Agli slot mai usati si aggiungono quelli recuperati. Il calcolo dà ' + (p.cap - c.pub) + ' + ' + c.rit + ' = ' + c.liberi + '.');
+    },
     costruisci(p) {
       const U = SL.unita473, c = U.conto(p), passi = [];
       const quadro = (f) => U.quadro('q', p, f, { x: 20, y: 0, wc: p.cap === 8 ? 92 : 120, w: 820 });
-      const hud = (f) => [['Del dispositivo', f >= 2 ? String(f >= 4 ? c.attivi : c.pub) : '0', 'a'], ['In attesa', f >= 1 ? String(c.attesa) : '·'], ['Liberi', String(f >= 4 ? c.liberi : f >= 1 ? p.cap - c.pub : p.cap), 'c']];
+      const hud = (f) => {
+        const s = U.stato(p, c, f);
+        return [['Del dispositivo', String(s.attivi), 'a'], ['In attesa', f >= 1 ? String(c.attesa) : '·'], ['Liberi', String(s.liberi), 'c']];
+      };
       const P = (f, atto, titolo, testo, extra) => passi.push(Object.assign({ atto, titolo, testo, hud: hud(f), els: quadro(f) }, extra));
 
       P(0, 0, 'L’anello vuoto', 'L’anello ha ' + p.cap + ' slot, e tutti appartengono al driver. Le richieste di trasferimento da avviare sono ' + p.rich + '.', {});
-      P(1, 0, 'La preparazione', 'Il driver scrive un descrittore in ogni slot disponibile: indirizzo del buffer, lunghezza, direzione. ' + (c.attesa === 0 ? 'Tutte le ' + p.rich + ' richieste trovano uno slot' + (p.cap - c.pub > 0 ? ', e ne restano ' + (p.cap - c.pub) + ' liberi.' : '.') : 'Gli slot sono ' + p.cap + ', e ' + c.attesa + ' richieste restano in attesa di uno slot.'), { calc: 'preparati ' + c.pub + ' · in attesa ' + c.attesa });
-      P(2, 1, 'La pubblicazione', 'Il driver segnala al dispositivo che i descrittori sono pronti. Con questa operazione la proprietà di ' + c.pub + ' slot passa al dispositivo, insieme ai buffer che indicano.', { calc: 'slot del dispositivo: ' + c.pub, chiedi: { d: 'Il driver rileva di avere scritto una lunghezza errata nello slot 0. Può correggerla in questo istante?', o: ['Sì, lo slot è nella memoria condivisa', 'No, lo slot appartiene al dispositivo'], g: 1, no: 'Dopo la pubblicazione il dispositivo potrebbe leggere lo slot in qualsiasi momento. Il driver deve attendere il completamento.' } });
-      P(3, 2, 'I completamenti', c.rit === 0 ? 'Il dispositivo è ancora in attività, e il driver non osserva alcun completamento. Tutti gli slot pubblicati restano del dispositivo.' : 'Il dispositivo porta a termine ' + (c.rit === 1 ? 'un trasferimento e ne segnala' : c.rit + ' trasferimenti e ne segnala') + ' il completamento.' + (c.rit < p.fin ? ' Il driver poteva osservarne ' + p.fin + ', e tuttavia le richieste pubblicate erano soltanto ' + c.pub + '.' : ''), { calc: 'completati: ' + c.rit });
-      P(4, 2, 'Il recupero', (c.rit === 0 ? 'Nessuno slot è da recuperare, e al dispositivo restano ' : 'Il driver verifica l’esito e riprende ' + (c.rit === 1 ? 'lo slot completato' : 'i ' + c.rit + ' slot completati') + ', che tornano liberi. Al dispositivo restano ') + c.attivi + ' slot. I liberi sono ' + (p.cap - c.pub) + ' + ' + c.rit + ' = ' + c.liberi + (c.attesa > 0 && c.liberi > 0 ? ', e potranno accogliere una parte delle ' + c.attesa + ' richieste in attesa.' : c.attesa > 0 ? ', e le ' + c.attesa + ' richieste in attesa devono attendere ancora.' : '.'), { calc: p.cap + ' − ' + c.pub + ' + ' + c.rit + ' = ' + c.liberi + ' liberi', esito: [c.liberi + ' slot liberi', ''] });
+      P(1, 0, 'La preparazione', 'Il driver prepara i descrittori negli slot da 0 a ' + (c.pub - 1) + '. ' + (c.attesa === 0 ? 'Tutte le richieste trovano posto. ' + (p.cap - c.pub === 1 ? 'Rimane libero un solo slot.' : 'Rimangono liberi ' + (p.cap - c.pub) + ' slot.') : 'Le altre ' + c.attesa + ' richieste rimangono in attesa fuori dall’anello.'), { calc: 'preparati ' + c.pub + ' · in attesa ' + c.attesa });
+      P(2, 1, 'La pubblicazione', 'Il driver segnala al dispositivo che i descrittori sono pronti. Con questa operazione la proprietà di ' + c.pub + ' slot passa al dispositivo, insieme ai buffer che indicano.', { calc: 'slot del dispositivo: ' + c.pub, chiedi: { d: 'Può il driver aggiornare la lunghezza nello slot 0 dopo averlo pubblicato?', o: ['Sì, lo slot è nella memoria condivisa', 'No, lo slot appartiene al dispositivo'], g: 1, no: 'Dopo la pubblicazione il dispositivo potrebbe leggere lo slot in qualsiasi momento. Il driver deve attendere il completamento.' } });
+      P(3, 2, 'I completamenti', c.rit === 0 ? 'Tutte le richieste pubblicate sono ancora in carico al dispositivo. Il driver non ha slot da recuperare.' : (c.rit === 1 ? 'Il dispositivo ha terminato il trasferimento dello slot 0.' : 'Il dispositivo ha concluso i trasferimenti degli slot da 0 a ' + (c.rit - 1) + '.') + (c.rit < p.fin ? ' Le richieste pubblicate sono esaurite prima di raggiungere il limite di ' + p.fin + '.' : '') + ' La dicitura «fatto» indica che il driver può verificare l’esito prima del riuso.', { calc: 'da recuperare ' + c.rit + ' · del dispositivo ' + c.attivi });
+      const prossime = Math.min(c.attesa, c.liberi);
+      const seguito = c.attesa === 0 ? ' Nessuna richiesta attende uno slot.' : ' Restano fuori dall’anello ' + c.attesa + ' richieste. ' + (prossime === 0 ? 'Tutti gli slot sono ancora occupati.' : prossime === 1 ? 'Nel prossimo gruppo troverebbe posto una richiesta.' : 'Nel prossimo gruppo troverebbero posto ' + prossime + ' richieste.');
+      P(4, 2, 'Il recupero', (c.rit === 0 ? 'In assenza di completamenti il numero di slot liberi rimane invariato.' : 'Il driver verifica gli esiti e libera ' + (c.rit === 1 ? 'lo slot 0.' : 'gli slot da 0 a ' + (c.rit - 1) + '.')) + seguito, { calc: p.cap + ' − ' + c.pub + ' + ' + c.rit + ' = ' + c.liberi, esito: [c.liberi === 1 ? '1 slot libero' : c.liberi + ' slot liberi', ''] });
       return { passi, esito: c.liberi };
     }
   },
   bilancio: {
     regola: [
-      'Uno slot appartiene al driver durante la preparazione, al dispositivo dalla pubblicazione al completamento, e di nuovo al driver dopo il recupero.',
+      'Il driver prepara lo slot e lo cede al dispositivo con la pubblicazione. Al completamento lo slot torna al driver, che lo rende libero con il recupero.',
       'Pubblicati = il minore fra slot e richieste. Liberi dopo il recupero = slot − pubblicati + completamenti recuperati.'
     ],
     errori: [
       ['Modificare uno slot già pubblicato.', 'Il dispositivo potrebbe leggere una combinazione di campi precedenti e nuovi.'],
-      ['Confondere una richiesta in attesa con una richiesta attiva.', 'Una richiesta in attesa è ancora priva di slot. Una richiesta attiva è pubblicata, ed è in corso di servizio presso il dispositivo.'],
+      ['Confondere una richiesta in attesa con una richiesta attiva.', 'Una richiesta in attesa è ancora priva di slot. Una richiesta attiva è già affidata al dispositivo, che potrebbe ancora dover iniziare il trasferimento.'],
       ['Considerare libero uno slot appena completato.', 'Lo slot torna libero quando il driver ha osservato il completamento e lo ha recuperato.']
     ],
     saFare: ['Indicare a chi appartiene uno slot in ogni fase.', 'Calcolare richieste pubblicate e richieste in attesa.', 'Calcolare gli slot liberi dopo il recupero.'],
     esercizi: [
-      { d: 'Un anello ha 16 slot. Il driver pubblica 10 richieste e poi recupera 4 completamenti. Quanti slot sono liberi?', segnaposto: 'Un numero', giuste: ['10', 'dieci'],
-        ok: '16 − 10 = 6 liberi dopo la pubblicazione, più i 4 recuperati.',
+      { d: 'Un anello ha 16 slot inizialmente liberi. Il driver pubblica 10 richieste e poi recupera 4 completamenti. Quanti slot sono liberi?', segnaposto: 'Un numero', giuste: ['10', 'dieci'],
+        ok: 'Restano 16 − 10 = 6 slot liberi. Dopo il recupero diventano 6 + 4 = 10.',
         diagnosi: [
           { se: ['6', 'sei'], msg: 'Sei erano liberi dopo la pubblicazione. Vanno aggiunti i 4 slot recuperati.' },
           { se: ['4', 'quattro'], msg: 'Quattro sono gli slot recuperati. Erano già presenti 6 slot mai impiegati.' },
@@ -118,7 +137,7 @@ SL.registra('4.7.3', {
       { d: 'Per quale ragione il driver deve astenersi dal riscrivere uno slot fra la pubblicazione e il completamento?', guida: 'Si scelga la risposta.', o: [
         { t: 'Il dispositivo potrebbe leggere campi di due richieste diverse', ok: true, fb: 'Per esempio il nuovo indirizzo con la lunghezza precedente.' },
         { t: 'Lo slot diviene di sola lettura per il processore', fb: 'La memoria resta scrivibile. Il divieto deriva dalla regola di proprietà.' },
-        { t: 'La scrittura produrrebbe un secondo interrupt', fb: 'Gli interrupt sono generati dal dispositivo, al completamento.' }] }
+        { t: 'La scrittura produrrebbe un secondo interrupt', fb: 'Nel modello il dispositivo segnala il completamento. Riscrivere il descrittore può compromettere il trasferimento.' }] }
     ],
     sfida: ['cslez4_7_02_dma_02', 'Driver e gestione delle richieste']
   }

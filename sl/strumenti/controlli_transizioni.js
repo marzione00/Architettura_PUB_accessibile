@@ -1783,6 +1783,56 @@ function verificaCapitolo46() {
   verificaRisposte(SL.unita['4.6.4'].bilancio.esercizi[0], ['3450', '3.450 µs', '3 450 μs'], ['3,450', '3450 ms', '3250 µs']);
 }
 
+function verificaCapitolo47() {
+  const lab = (i, p) => SL.unita['4.7.' + i].lab.costruisci(p);
+  const el = (passo, id) => passo.els.find(e => e.id === 'q' + id);
+  for (const [s, n, esito, soglia] of [[16, 4, 'pari', 5], [16, 5, 'dma', 5], [32, 6, 'pio', 7], [32, 7, 'dma', 7], [64, 12, 'pari', 13], [64, 13, 'dma', 13]]) {
+    const t = lab(1, { n, s });
+    assert.equal(t.esito, esito);
+    assert.equal(el(t.passi[5], 'q3').txt, soglia + ' parole');
+  }
+  for (const d of ['rx', 'tx']) {
+    for (const [n, w, lunghezze, fine] of [[1, 16, [1], '0x6000'], [8, 8, [8], '0x6007'], [17, 16, [16, 1], '0x6010'], [37, 8, [8, 8, 8, 8, 5], '0x6024']]) {
+      const { passi, esito } = lab(2, { n, w, d });
+      assert.equal(esito, lunghezze.length);
+      assert.equal(passi[0].chiedi.g, d === 'rx' ? 1 : 0);
+      assert.ok(!el(passi[0], 'x0') && !el(passi[1], 'x0'));
+      lunghezze.forEach((v, j) => assert.equal(el(passi[3], 'x' + j).txt, String(v)));
+      assert.equal(el(passi[4], 'q2').txt, fine);
+    }
+  }
+  // Gli slot completati sono da recuperare, distinti sia da quelli attivi sia da quelli liberi.
+  for (const [cap, rich, fin, attivi, conclusi, liberi] of [[8, 7, 3, 4, 3, 4], [4, 3, 5, 0, 3, 4], [8, 12, 0, 8, 0, 0], [8, 12, 1, 7, 1, 1]]) {
+    const { passi, esito } = lab(3, { cap, rich, fin });
+    assert.equal(esito, liberi);
+    for (const f of [3, 4]) {
+      const p = passi[f], r = f === 3 ? conclusi : 0;
+      assert.equal(el(p, 'q2').txt, String(attivi));
+      assert.equal(el(p, 'q3').txt, String(r));
+      assert.equal(p.hud[0][1], String(attivi));
+      assert.equal(p.hud[2][1], String(liberi - r));
+      assert.equal(el(p, 'q1').txt, String(Math.max(0, rich - cap)));
+      for (let k = 0; k < cap; k++) {
+        assert.equal(el(p, 's' + k).txt, k < r ? 'fatto' : k >= conclusi && k < conclusi + attivi ? 'DISP' : '·');
+      }
+    }
+  }
+  for (const [op, val, trad] of [['ok', 34, '0x300C'], ['cache', 17, '0x300C'], ['ptr', 'no', 'rifiutato']]) {
+    const { passi, esito } = lab(4, { off: 12, op });
+    assert.equal(esito, val);
+    assert.equal(el(passi[3], 'd').txt, op === 'ptr' ? '0x900C' : '0x500C');
+    assert.equal(el(passi[4], 'e').txt, trad);
+    assert.equal(el(passi[5], 'c').txt, op === 'cache' ? '17' : '34');
+  }
+  for (const [b, s, pronto, ripresa] of [[4, 8, 47, 55], [0, 0, 43, 43], [12, 0, 55, 55]]) {
+    const { passi, esito } = lab(5, { t: 40, b, s });
+    assert.equal(esito, ripresa - 40);
+    assert.equal(el(passi[3], 'i2').txt, pronto + ' µs');
+    assert.equal(el(passi[4], 'i3').txt, ripresa + ' µs');
+    assert.equal(passi[3].chiedi.o[passi[3].chiedi.g], 'Lo scheduler');
+  }
+}
+
 (async () => {
   verificaCapitolo11();
   verificaCapitolo12();
@@ -1804,6 +1854,8 @@ function verificaCapitolo46() {
   verificaCapitolo44();
   verificaCapitolo45();
   verificaCapitolo46();
+  verificaCapitolo47();
+  console.log('Costi della CPU, transazioni DMA, recupero, lettura e risveglio verificati in 4.7');
   console.log('Guasti RAID, parità, mappa delle pagine e recupero dei blocchi verificati in 4.6');
   console.log('Tempi del disco, intervalli di byte e percorsi FCFS e SSTF verificati in 4.5');
   console.log('Bus, banda, raffiche, turni e coda del ponte verificati in 4.4');
