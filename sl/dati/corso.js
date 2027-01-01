@@ -386,13 +386,13 @@
         ],
         sfide: [['cslez5_5_01_semaphores', 'Corse sui dati e aggiornamenti persi'], ['cslez5_5_02_semaphores', 'Proprietà di una sezione critica'], ['cslez5_5_03_semaphores', 'Stato del semaforo durante wait e signal'], ['cslez5_5_04_semaphores', 'Semafori per precedenze e risorse'], ['cslez5_5_05_semaphores', 'Errori di sincronizzazione']] },
       { id: '5.6', breve: 'Problemi classici', titolo: 'Semafori contatori e problemi classici di sincronizzazione', sim: 'semaforo', prova: true,
-        guida: 'Il capitolo tratta tre schemi ricorrenti nei sistemi concorrenti: il buffer limitato fra produttore e consumatore, l’attesa di una condizione, lettori e scrittori. Ciascuno è ricavato dalle proprie proprietà, insieme all’errore tipico: un ordine di acquisizione errato, un controllo omesso, un’attesa senza limite. Il capitolo si conclude con la regola che impedisce il blocco reciproco di due lock.',
+        guida: 'Un produttore ha già scritto un dato nel buffer e il consumatore aspetta ancora di poterlo leggere. Per spiegare questa attesa occorre seguire i permessi di inserimento e di prelievo. Il capitolo esamina poi il risveglio di un consumatore, il turno di uno scrittore fra lettori che continuano ad arrivare e i cicli di attesa che si possono prevenire ordinando i lock.',
         unita: [
-          { id: '5.6.1', titolo: 'Derivare il buffer limitato dai suoi invarianti', sim: 'semaforo', scopo: 'Vuoti, pieni, e un posto in transito fra i due.' },
-          { id: '5.6.2', titolo: 'L’ordine di acquisizione nella dimostrazione di correttezza', sim: 'stallo', scopo: 'Prima il semaforo, poi il mutex.' },
+          { id: '5.6.1', titolo: 'Derivare il buffer limitato dai suoi invarianti', sim: 'semaforo', scopo: 'Contare i posti disponibili e quelli in transito.' },
+          { id: '5.6.2', titolo: 'L’ordine di acquisizione nella dimostrazione di correttezza', sim: 'stallo', scopo: 'Richiedere spazio o dati prima del mutex.' },
           { id: '5.6.3', oltre: true, titolo: 'Attendere una condizione sotto mutex', sim: 'lente', scopo: 'Dopo il risveglio il controllo si ripete.' },
-          { id: '5.6.4', titolo: 'Lettori e scrittori: sicurezza e politica di ammissione', sim: 'tabella', scopo: 'L’ammissione in presenza di uno scrittore in attesa.' },
-          { id: '5.6.5', titolo: 'Dagli invarianti locali all’ordinamento globale delle risorse', sim: 'lucchetto', scopo: 'Un rango per ogni lock.' }
+          { id: '5.6.4', titolo: 'Lettori e scrittori: sicurezza e politica di ammissione', sim: 'tabella', scopo: 'Il turno di uno scrittore già in coda.' },
+          { id: '5.6.5', titolo: 'Dagli invarianti locali all’ordinamento globale delle risorse', sim: 'lucchetto', scopo: 'Richiedere i lock in ordine di rango crescente.' }
         ],
         sfide: [['cslez5_6_01_classical_sync', 'Condizioni e risorse nel produttore-consumatore'], ['cslez5_6_02_classical_sync', 'Sequenza delle operazioni sul buffer'], ['cslez5_6_03_classical_sync', 'Posti occupati, prenotazioni e blocchi'], ['cslez5_6_04_classical_sync', 'Accesso di lettori e scrittori'], ['cslez5_6_05_classical_sync', 'Uscita dei lettori e accesso equo']] },
       { id: '5.7', breve: 'Deadlock', titolo: 'Deadlock, starvation e livelock', sim: 'stallo', prova: true,

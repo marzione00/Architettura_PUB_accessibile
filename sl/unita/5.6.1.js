@@ -7,7 +7,7 @@ SL.unita561 = (() => {
     els.push(el.nota(pre + 't0', o.x, o.y, 'I POSTI DEL BUFFER', 'mono'));
     for (let k = 0; k < cap; k++) {
       const pub = k < fatti, cur = k === fatti && fase > 0;
-      els.push(el.cella(pre + 'p' + k, o.x + k * (o.wc + 6), o.y + 24, o.wc, 34, pub ? 'pubblicato' : cur ? (fase === 1 ? 'prenotato' : 'scritto') : '', pub ? 'on' : cur ? 'att' : '', { gi: 'posto ' + k, piccola: true }));
+      els.push(el.cella(pre + 'p' + k, o.x + k * (o.wc + 6), o.y + 24, o.wc, 34, pub ? 'pubblicato' : cur ? (fase === 1 ? 'prenotato' : 'scritto') : 'vuoto', pub ? 'on' : cur ? 'att' : '', { gi: 'posto ' + k, piccola: true }));
     }
     [['vuoti · semaforo', String(s.vuoti), 'v'], ['in transito', String(s.transito), 't'], ['pieni · semaforo', String(s.pieni), 'p'], ['somma', s.vuoti + ' + ' + s.transito + ' + ' + s.pieni + ' = ' + cap, 's']].forEach((r, k) => els.push(el.box(pre + 'q' + k, o.x + k * (w4 + 10), o.y + 86, w4, 54, r[0], r[1], acc.indexOf(r[2]) >= 0 ? 'att' : 'on', { cls: 'stretta' })));
     return els;
@@ -16,40 +16,41 @@ SL.unita561 = (() => {
 })();
 SL.registra('5.6.1', {
   titolo: 'Derivare il buffer limitato dai suoi invarianti',
-  obiettivo: 'Obiettivo: seguire un posto del buffer dalla prenotazione alla pubblicazione, e verificare a ogni passo che la somma dei posti vuoti, pieni e in transito sia pari alla capacità.',
-  concetti: [['semaforo', 'Due semafori: vuoti e pieni'], ['bilancio', 'Una somma che resta costante'], ['memory', 'Un dato scritto, e ancora da pubblicare']],
+  obiettivo: 'Obiettivo: distinguere la prenotazione di un posto dalla scrittura e dalla pubblicazione del dato e verificare come si conserva la capacità del buffer.',
+  concetti: [['semaforo', 'Due semafori: vuoti e pieni'], ['bilancio', 'Una somma che resta costante'], ['memory', 'Un dato scritto in attesa di pubblicazione']],
   filigrana: ['semaforo', 'memory', 'bilancio'],
   richiami: {
     carte: [
-      { sim: 'semaforo', da: 'Dall’unità 5.5.6', t: 'Il semaforo', d: 'Un intero condiviso con una coda: down lo decrementa oppure blocca, up risveglia un thread oppure lo incrementa.' },
+      { sim: 'semaforo', da: 'Dall’unità 5.5.6', t: 'Il semaforo', d: 'Se il contatore è positivo, down lo decrementa. A zero il thread si accoda. Nel modello del corso up assegna il permesso al primo in coda oppure, a coda vuota, incrementa il contatore.' },
       { sim: 'lucchetto', da: 'Dall’unità 5.2.5', t: 'Il mutex', d: 'Un meccanismo che ammette un thread per volta su una struttura condivisa.' },
       { sim: 'memory', da: 'Dall’unità 2.5.3', t: 'Il buffer', d: 'Una zona di memoria impiegata come deposito temporaneo per i dati in trasferimento.' }
     ],
     domanda: { d: 'Prima di proseguire: un semaforo vale 0 e la sua coda è vuota. Un thread esegue down. Che cosa accade?', o: [
       { t: 'Il thread è bloccato e posto in coda', ok: true, fb: 'Con il valore a zero la risorsa non è disponibile, e il thread attende.' },
-      { t: 'Il semaforo scende a −1 e il thread prosegue', fb: 'Il valore di un semaforo non scende sotto zero, e il thread si arresta.' },
+      { t: 'Il semaforo scende a −1 e il thread prosegue', fb: 'Nel modello del corso il valore resta a zero e il thread si mette in coda.' },
       { t: 'La down è ignorata', fb: 'Una down ha sempre effetto: decrementa il valore oppure blocca il thread.' }
     ] }
   },
   idea: {
-    titolo: 'Due semafori per un deposito di capacità fissa',
+    titolo: 'Due contatori e un mutex per un buffer di N posti',
     termini: ['produttore e consumatore', 'buffer limitato', 'posto in transito', 'invariante'],
     testo: [
-      'Un thread produce dati, un altro li impiega, e i due procedono a velocità diverse. Fra i due si colloca un deposito in cui il primo inserisce e il secondo preleva. Lo schema prende il nome di [[produttore e consumatore]], e il deposito con un numero fisso di posti è denominato [[buffer limitato]]. Lo schema si fonda su due regole: il produttore deve arrestarsi quando i posti sono esauriti, e il consumatore deve arrestarsi quando il deposito è vuoto.',
-      'Le due attese sono realizzate con i semafori dell’unità 5.5.6, e ne occorrono due. Il semaforo vuoti conta i posti in cui è ancora possibile scrivere, e inizialmente è pari alla capacità. Il semaforo pieni conta i dati pronti per la lettura, e inizialmente vale zero. Il produttore esegue down(vuoti) prima di inserire e up(pieni) dopo. Il consumatore segue il percorso opposto: down(pieni) prima di prelevare, up(vuoti) dopo.',
-      'Fra la down e la up del produttore intercorre un intervallo. Il posto ha già lasciato il conteggio dei vuoti, e manca ancora dal conteggio dei pieni. Un posto in questa condizione è denominato [[posto in transito]]: appartiene al produttore, che vi sta operando. In quell’intervallo il produttore acquisisce un mutex, scrive il dato, aggiorna l’indice che indica la posizione della scrittura successiva, e rilascia il mutex. Il mutex, un semaforo binario inizializzato a 1, è necessario poiché posti e indici sono dati condivisi, ai quali deve accedere un thread per volta.',
-      { fig: 'scena', w: 720, h: 150, titolo: 'Quattro posti: uno è scritto, e deve ancora essere pubblicato', nota: 'Il dato è già in memoria. Il semaforo pieni vale ancora 0, e quel posto è in transito.', els: SL.unita561.quadro('g', 4, 0, 2, 't', { x: 10, y: 4, w: 700, wc: 112 }) },
-      'L’analisi di uno schema di questo tipo si fonda sulla ricerca di un [[invariante]]: una proprietà vera all’inizio, che resta vera dopo ogni passo ammesso. In questo caso l’invariante è una somma: posti vuoti, posti pieni e posti in transito, sommati, sono sempre pari alla capacità del buffer. Ogni operazione sposta un posto da un gruppo all’altro, e nessuna ne crea o ne distrugge.',
-      'L’invariante spiega inoltre un aspetto non evidente. Dopo la scrittura il dato è già nella memoria del buffer, e tuttavia il consumatore deve comportarsi come se fosse assente. Il diritto di leggerlo ha origine con la up(pieni), che è il momento della pubblicazione. La presenza fisica di un dato e la possibilità di impiegarlo sono due fatti distinti, e il secondo segue il primo.'
+      'Un thread riceve blocchi di dati dalla rete. Un altro li elabora e a volte sta ancora lavorando su un blocco quando arriva il successivo. Nello schema [[produttore e consumatore]] il primo thread deposita i blocchi in una coda da cui il secondo li preleva in ordine di arrivo. Se la coda ha N posti, con N positivo, è un [[buffer limitato]].',
+      'Con il buffer vuoto, il semaforo vuoti vale N e il semaforo pieni vale 0. Il primo conta i permessi disponibili per inserire, il secondo quelli per prelevare. Per proteggere il buffer e i suoi indici la dispensa usa un terzo semaforo, binario, chiamato mutex e inizializzato a 1. In questo protocollo chi lo acquisisce lo rilascia.',
+      'Il produttore esegue down(vuoti). Ottenuto un permesso, acquisisce il mutex, scrive nella cella i, aggiorna i con (i + 1) modulo N e rilascia il mutex. Infine esegue up(pieni). Il consumatore inizia con down(pieni), preleva dalla cella j e aggiorna j allo stesso modo sotto il mutex. Dopo il rilascio esegue up(vuoti). Entrambi gli indici partono da 0 e dopo la cella N − 1 tornano a 0.',
+      { fig: 'scena', w: 720, h: 150, titolo: 'Un solo produttore ha scritto nella prima cella', nota: 'Il dato è già in memoria. Il semaforo pieni vale ancora 0, e quel posto è in transito.', els: SL.unita561.quadro('g', 4, 0, 2, 't', { x: 10, y: 4, w: 700, wc: 150 }) },
+      'Dal momento in cui un thread ottiene il permesso fino alla up sul contatore opposto, si conta un [[posto in transito]]. Chi sta ancora aspettando sulla down non ha prenotato nulla. Se la up trova una coda, il permesso passa direttamente al primo thread in attesa. Si chiude una prenotazione e se ne apre un’altra, mentre il semaforo resta a zero.',
+      'L’uguaglianza vuoti + pieni + posti in transito = N è un [[invariante]]. Vale all’inizio. Ogni permesso ottenuto da un contatore sposta un’unità in transito, ogni restituzione la rimette a disposizione o la passa a chi attende. Scrivere in memoria o spostare un indice lascia la somma invariata.',
+      'Con più produttori, due down(vuoti) possono riuscire entrambe. Il primo a ottenere il mutex scriverà nella cella i. Il permesso riguarda la capacità, senza indicare una cella specifica. Anche le up(pieni) autorizzano prelievi in ordine di coda, a prescindere da quale produttore le esegua.'
     ]
   },
   esperimento: {
     faremo: [
-      'Un produttore inserisce uno o due elementi in un buffer vuoto. I controlli fissano la capacità del buffer e il numero degli elementi. Il consumatore, in questo esperimento, resta inattivo.',
-      'Ogni inserimento comprende tre fasi: la prenotazione del posto, la scrittura sotto mutex, la pubblicazione. A ogni passo l’esperimento ricalcola la somma dei tre gruppi di posti.'
+      'Un solo produttore tenta uno o due inserimenti in un buffer inizialmente vuoto. I controlli regolano la capacità e il numero di tentativi. Il consumatore resta inattivo.',
+      'La traccia distingue prenotazione, scrittura sotto mutex e pubblicazione. Con un solo posto il secondo tentativo mostra che cosa accade quando manca lo spazio.'
     ],
     vedrai: [
-      ['memory', 'I posti del buffer', 'In alto: ogni posto con il suo stato, cioè vuoto, prenotato, scritto, pubblicato.'],
+      ['memory', 'I posti del buffer', 'Ogni cella indica se è vuota, prenotata, scritta o pubblicata.'],
       ['semaforo', 'I tre gruppi di posti', 'In basso: vuoti, in transito e pieni, e accanto la loro somma.']
     ]
   },
@@ -58,28 +59,30 @@ SL.registra('5.6.1', {
     scena: { w: 860, h: 152 },
     atti: ['Il buffer vuoto', 'Gli inserimenti', 'Il bilancio'],
     controlli: [
-      { id: 'cap', tipo: 'scelta', eti: 'Capacità del buffer', opzioni: [[2, '2 posti'], [3, '3 posti'], [4, '4 posti']], valore: 4 },
-      { id: 'n', tipo: 'scelta', eti: 'Elementi inseriti', opzioni: [[1, '1'], [2, '2']], valore: 1 }
+      { id: 'cap', tipo: 'scelta', eti: 'Capacità del buffer', opzioni: [[1, '1 posto'], [2, '2 posti'], [3, '3 posti'], [4, '4 posti']], valore: 4 },
+      { id: 'n', tipo: 'scelta', eti: 'Inserimenti tentati', opzioni: [[1, '1'], [2, '2']], valore: 1 }
     ],
-    nota: 'Il numero dei passi dipende dagli elementi inseriti. Il consumatore resta inattivo per l’intera sequenza.',
+    nota: 'Gli indici partono da 0. Il consumatore resta inattivo anche se il produttore esaurisce lo spazio.',
     previsione: {
-      domanda: (p) => 'Un buffer di ' + p.cap + ' posti è vuoto. Il produttore inserisce ' + (p.n === 1 ? 'un elemento' : 'due elementi, in successione') + '. Si consideri l’istante in cui ' + (p.n === 1 ? 'il dato' : 'il secondo dato') + ' è già scritto in memoria e la sua up(pieni) deve ancora avvenire. Quanto vale il semaforo pieni in quell’istante?',
+      domanda: (p) => p.n > p.cap ? 'Il produttore ha pubblicato un dato nell’unico posto del buffer. Nessuno preleva. Ora tenta una seconda down(vuoti). Quanto vale pieni dopo il tentativo?' : 'Il buffer è vuoto e ha ' + p.cap + (p.cap === 1 ? ' posto.' : ' posti.') + ' Il produttore ha scritto ' + (p.n === 1 ? 'il primo dato' : 'il secondo dato dopo aver pubblicato il primo') + ' e deve ancora eseguire up(pieni). Nessuno preleva. Quanto vale pieni?',
       opzioni: () => [0, 1, 2].map((v) => [v, String(v)])
     },
-    confronto: (pred, esito, p) => 'La previsione indicava ' + pred + '. In quell’istante pieni vale ' + esito + '. ' + (pred === esito ? 'La previsione coincide con l’esito.' : 'Il semaforo pieni conta i dati pubblicati. Il dato appena scritto è in memoria, e il suo posto è ancora in transito: entrerà nel conteggio con la up(pieni).'),
+    confronto: (pred, esito, p) => 'Previsione: ' + pred + '. Il semaforo pieni vale ' + esito + '. ' + (p.n > p.cap ? 'Il secondo tentativo si ferma su vuoti. Il primo dato resta disponibile.' : p.n === 1 ? 'Il primo dato è scritto, ma manca ancora la prima up(pieni).' : 'Solo il primo inserimento ha già eseguito up(pieni).'),
     costruisci(p) {
       const U = SL.unita561, passi = [];
       const P = (fatti, fase, acc, atto, titolo, testo, extra) => { const s = U.stato(p.cap, fatti, fase); passi.push(Object.assign({ atto, titolo, testo, hud: [['Vuoti', String(s.vuoti), 'a'], ['In transito', String(s.transito)], ['Pieni', String(s.pieni), 'c']], els: U.quadro('b', p.cap, fatti, fase, acc, { x: 20, y: 4, w: 820, wc: 130 }) }, extra)); };
-      P(0, 0, 'v', 0, 'Il buffer vuoto', 'Il buffer ha ' + p.cap + ' posti, tutti liberi. Il semaforo vuoti vale ' + p.cap + ', il semaforo pieni vale 0, e nessun posto è in transito. La somma è ' + p.cap + ', pari alla capacità.', { calc: p.cap + ' + 0 + 0 = ' + p.cap });
-      for (let j = 0; j < p.n; j++) {
+      P(0, 0, 'v', 0, 'Il buffer vuoto', 'Il buffer ha ' + p.cap + (p.cap === 1 ? ' posto libero.' : ' posti liberi.') + ' Il mutex è libero e vale 1. Il semaforo vuoti vale ' + p.cap + ', pieni vale 0 e nessun posto è in transito.', { calc: p.cap + ' + 0 + 0 = ' + p.cap });
+      const fatti = Math.min(p.n, p.cap), blocco = p.n > fatti;
+      for (let j = 0; j < fatti; j++) {
         const nome = p.n === 1 ? '' : j === 0 ? ' · primo elemento' : ' · secondo elemento', v0 = p.cap - j;
-        P(j, 1, 'vt', 1, 'down(vuoti)' + nome, 'Il produttore richiede un posto libero. Il semaforo vuoti scende da ' + v0 + ' a ' + (v0 - 1) + ', e il posto ' + j + ' è prenotato. Quel posto appartiene ora al produttore: ha lasciato i vuoti, e deve ancora entrare fra i pieni.', Object.assign({ calc: 'vuoti ' + v0 + ' → ' + (v0 - 1) + ' · in transito 1' }, j === 0 ? { chiedi: { d: 'Il posto 0 è prenotato. A quale gruppo appartiene ora?', o: ['Ai vuoti', 'È in transito', 'Ai pieni'], g: 1, no: 'Il produttore lo ha sottratto ai vuoti con la down, e lo consegnerà ai pieni soltanto con la up.' } } : {}));
-        P(j, 2, 't', 1, 'Scrittura sotto mutex' + nome, 'Il produttore acquisisce il mutex, scrive il dato nel posto ' + j + ', fa avanzare l’indice di scrittura e rilascia il mutex. Il dato è nella memoria del buffer. Il semaforo pieni vale ancora ' + j + ': per il consumatore questo dato è ancora assente.', { calc: 'pieni = ' + j + ' · dato scritto, da pubblicare' });
-        P(j + 1, 0, 'p', 1, 'up(pieni)' + nome, 'Il produttore pubblica il dato. Il semaforo pieni sale da ' + j + ' a ' + (j + 1) + ', e il posto lascia il transito. Da questo momento un consumatore può prelevare il dato del posto ' + j + '.', { calc: 'pieni ' + j + ' → ' + (j + 1) + ' · in transito 0' });
+        P(j, 1, 'vt', 1, 'down(vuoti)' + nome, 'Il produttore richiede un posto libero. Il semaforo vuoti scende da ' + v0 + ' a ' + (v0 - 1) + '. Il posto ' + j + ' è prenotato. Poiché il produttore è uno solo, l’indice di scrittura individua già la cella che userà.', Object.assign({ calc: 'vuoti ' + v0 + ' → ' + (v0 - 1) + ' · in transito 1' }, j === 0 ? { chiedi: { d: 'Il posto 0 è prenotato. A quale gruppo appartiene ora?', o: ['Ai vuoti', 'È in transito', 'Ai pieni'], g: 1, no: 'Il produttore lo ha sottratto ai vuoti con la down, e lo consegnerà ai pieni soltanto con la up.' } } : {}));
+        P(j, 2, 't', 1, 'Scrittura sotto mutex' + nome, 'Il produttore acquisisce il mutex, scrive il dato nel posto ' + j + ', porta l’indice di scrittura a ' + ((j + 1) % p.cap) + ' e rilascia il mutex. Il dato è nella memoria del buffer. Il semaforo pieni vale ancora ' + j + '. Per questo inserimento manca ancora la up(pieni).', { calc: 'pieni = ' + j + ' · dato scritto, da pubblicare' });
+        P(j + 1, 0, 'p', 1, 'up(pieni)' + nome, 'Con la pubblicazione del dato il semaforo pieni sale da ' + j + ' a ' + (j + 1) + '. ' + (j === 0 ? 'Il prossimo prelievo leggerà la cella 0.' : 'Il consumatore leggerà prima la cella 0, poi la cella 1.'), { calc: 'pieni ' + j + ' → ' + (j + 1) + ' · in transito 0' });
       }
-      const f = U.stato(p.cap, p.n, 0);
-      P(p.n, 0, 's', 2, 'Il bilancio', 'Dopo ' + (p.n === 1 ? 'un inserimento' : 'due inserimenti') + ' il buffer ha ' + f.vuoti + (f.vuoti === 1 ? ' posto vuoto' : ' posti vuoti') + ' e ' + f.pieni + (f.pieni === 1 ? ' pieno.' : ' pieni.') + ' A ogni passo la somma dei tre gruppi è rimasta ' + p.cap + '. Nell’istante in cui ' + (p.n === 1 ? 'il dato' : 'il secondo dato') + ' era scritto e ancora da pubblicare, pieni valeva ' + (p.n - 1) + '.', { calc: f.vuoti + ' + 0 + ' + f.pieni + ' = ' + p.cap, esito: ['pieni valeva ' + (p.n - 1), ''] });
-      return { passi, esito: p.n - 1 };
+      if (blocco) P(fatti, 0, 'v', 1, 'Seconda down(vuoti)', 'Il produttore trova vuoti a 0 e si blocca prima di acquisire il mutex. La cella contiene ancora il primo dato. Per sbloccare il produttore occorrerebbe la up(vuoti) di un consumatore.', { calc: 'vuoti = 0 · nessuna nuova prenotazione' });
+      const f = U.stato(p.cap, fatti, 0), esito = blocco ? fatti : fatti - 1;
+      P(fatti, 0, 's', 2, 'Il bilancio', (blocco ? 'Il secondo tentativo si è fermato sulla down e il semaforo pieni è rimasto a 1.' : 'Subito prima dell’ultima pubblicazione pieni valeva ' + esito + '. Ora vale ' + fatti + '.') + ' I posti in transito sono 0. La somma dei tre conteggi è rimasta pari a ' + p.cap + '.', { calc: f.vuoti + ' + 0 + ' + f.pieni + ' = ' + p.cap, esito: ['pieni valeva ' + esito, ''] });
+      return { passi, esito };
     }
   },
   bilancio: {
@@ -88,14 +91,14 @@ SL.registra('5.6.1', {
       'In ogni istante vuoti + pieni + posti in transito = capacità del buffer.'
     ],
     errori: [
-      ['Considerare leggibile un dato appena scritto.', 'Il consumatore può prelevarlo soltanto dopo la up(pieni).'],
-      ['Attendersi che vuoti + pieni sia sempre pari alla capacità.', 'Durante un inserimento o un prelievo un posto è in transito, e la somma dei due semafori è inferiore.'],
+      ['Leggere solo perché il dato è in memoria.', 'Il consumatore deve ottenere un permesso con down(pieni) e poi acquisire il mutex.'],
+      ['Sommare solo vuoti e pieni.', 'Va contata anche ogni prenotazione che attende la up sul semaforo opposto.'],
       ['Impiegare un solo semaforo per entrambe le attese.', 'Le attese sono due e diverse: lo spazio per il produttore, i dati per il consumatore.']
     ],
     saFare: ['Seguire un posto da vuoti a pieni.', 'Calcolare i posti in transito da capacità, vuoti e pieni.', 'Distinguere un dato scritto da un dato pubblicato.'],
     esercizi: [
       { d: 'Un buffer ha 8 posti. In un certo istante il semaforo vuoti vale 3 e il semaforo pieni vale 4. Quanti posti sono in transito?', segnaposto: 'Un numero', giuste: ['1', 'uno'],
-        ok: '8 − 3 − 4 = 1: un thread sta operando su un posto.',
+        ok: '8 − 3 − 4 = 1: un thread ha ottenuto un permesso e deve ancora eseguire la up sul semaforo opposto.',
         diagnosi: [
           { se: ['7', 'sette'], msg: 'Questa è la somma dei due semafori. I posti in transito sono la differenza rispetto a 8.' },
           { se: ['0', 'zero'], msg: 'Tre più quattro dà 7, e i posti sono 8.' }
@@ -103,7 +106,7 @@ SL.registra('5.6.1', {
         altro: 'Il numero è diverso. Si applichi l’invariante: i tre gruppi, sommati, sono pari alla capacità.',
         indizi: ['La capacità è 8.', 'vuoti + pieni = 3 + 4 = 7.', '8 − 7 = 1.'],
         svolgimento: ['Capacità: 8.', 'Vuoti più pieni: 7.', 'In transito: 1.'] },
-      { d: 'Un buffer di 5 posti è vuoto. Il produttore completa 3 inserimenti, e quindi il consumatore completa 1 prelievo. Quanto vale il semaforo vuoti?', segnaposto: 'Un numero', giuste: ['3', 'tre'],
+      { d: 'Un buffer di 5 posti è vuoto. Il produttore completa 3 inserimenti. Poi il consumatore completa 1 prelievo. Quanto vale il semaforo vuoti?', segnaposto: 'Un numero', giuste: ['3', 'tre'],
         ok: '5 − 3 + 1 = 3.',
         diagnosi: [
           { se: ['2', 'due'], msg: 'Questo è il valore prima del prelievo. Il consumatore, con up(vuoti), restituisce un posto.' },
@@ -113,8 +116,8 @@ SL.registra('5.6.1', {
         altro: 'Il valore è diverso. Si parta da 5, si sottragga un posto per ogni inserimento e se ne aggiunga uno per ogni prelievo.',
         indizi: ['Inizialmente vuoti vale 5.', 'Tre inserimenti: 5 − 3 = 2.', 'Un prelievo: 2 + 1 = 3.'],
         svolgimento: ['Vuoti iniziali: 5.', 'Dopo 3 inserimenti: 2.', 'Dopo 1 prelievo: 3.'] },
-      { d: 'Il produttore ha scritto il dato nel suo posto, e deve ancora eseguire up(pieni). Un consumatore esegue down(pieni), che vale 0. Che cosa accade?', guida: 'Si scelga la risposta.', o: [
-        { t: 'Il consumatore si blocca fino alla pubblicazione', ok: true, fb: 'Il dato è in memoria, e la possibilità di leggerlo ha origine con la up(pieni).' },
+      { d: 'Un produttore e un consumatore condividono una cella inizialmente vuota. Il produttore ha scritto il dato e deve ancora eseguire up(pieni). Il consumatore esegue down(pieni) con pieni a 0. Che cosa accade?', guida: 'Si scelga la risposta.', o: [
+        { t: 'Il consumatore si blocca fino alla pubblicazione', ok: true, fb: 'La up(pieni) assegna il permesso al consumatore in coda. Il contatore resta a 0.' },
         { t: 'Il consumatore legge il dato, che è già in memoria', fb: 'La presenza fisica è insufficiente. Con pieni a zero il consumatore resta in attesa.' },
         { t: 'Il consumatore riceve un errore', fb: 'Una down su un semaforo a zero pone il thread in attesa, senza segnalare errori.' }] }
     ],

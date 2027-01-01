@@ -2093,6 +2093,73 @@ function verificaCapitolo55() {
   for (const d of SL.componiProva('5.5', 1)) assert.equal(d.o ? d.o.find(o => o.ok).t : d.giuste[0], valori[Number(d.u.slice(-1)) - 1]);
 }
 
+function verificaCapitolo56() {
+  const lab = (i, p) => SL.unita['5.6.' + i].lab.costruisci(p);
+  for (const cap of [1, 2, 3, 4]) for (const n of [1, 2]) {
+    const { passi, esito } = lab(1, { cap, n });
+    assert.equal(esito, n - 1);
+    for (const passo of passi) {
+      const [v, t, p] = passo.hud.map(h => Number(h[1]));
+      assert.ok(Math.min(v, t, p) >= 0);
+      assert.equal(v + t + p, cap);
+    }
+    const fine = passi[passi.length - 1].hud;
+    assert.equal(Number(fine[2][1]), Math.min(cap, n));
+    if (cap < n) assert.match(passi[passi.length - 2].testo, /si blocca/);
+  }
+  for (const buf of ['pieno', 'vuoto']) for (const ord of ['vm', 'mv']) for (const primo of ['P', 'C']) {
+    const p = { buf, ord, primo }, T = SL.unita562.traccia(p), fine = T[T.length - 1];
+    const ciclo = primo === 'P' && buf === 'pieno' && ord === 'mv';
+    assert.equal(lab(2, p).esito, ciclo ? 'no' : 'si');
+    assert.equal(fine.dip, ciclo ? 2 : 0);
+    assert.equal(fine.mutex, ciclo ? 'P' : '');
+    assert.equal(fine.cella, true);
+    assert.equal(fine.vuoti, 0);
+    assert.equal(fine.pieni, ciclo || (primo === 'C' && buf === 'vuoto') ? 0 : 1);
+    for (const s of T) {
+      if (s.dip === 3) assert.equal(s.pieni, 0);
+      if (s.dip === 1) assert.equal(s.vuoti, 0);
+      if (s.titolo === 'C · up(vuoti)') assert.equal(s.vuoti, primo === 'P' ? 0 : 1);
+    }
+  }
+  for (const primo of ['c1', 'c2', 'spurio']) for (const modo of ['while', 'if']) {
+    const p = { primo, modo }, T = SL.unita563.traccia(p), fine = T[T.length - 1];
+    const attesa = primo !== 'c1' && modo === 'while';
+    assert.equal(lab(3, p).esito, primo === 'c1' ? 'rimuove' : attesa ? 'attende' : 'errore');
+    assert.equal(T[2].mutex, primo === 'spurio' ? '' : 'P');
+    assert.equal(fine.n, 0);
+    assert.equal(fine.cond, attesa ? 'C1' : '');
+    assert.equal(fine.mutex, attesa ? '' : 'C1');
+    assert.equal(fine.guasto, primo !== 'c1' && !attesa);
+  }
+  for (const k of [0, 1, 3]) for (const pol of ['lettori', 'arrivo']) {
+    const T = SL.unita564.traccia({ k, pol }), turno = T.find(s => s.scrive);
+    assert.equal(turno.attivi.join(','), 'S');
+    assert.equal(turno.coda.length, pol === 'arrivo' ? k : 0);
+    assert.equal(turno.sorpassi, pol === 'arrivo' ? 0 : k);
+    assert.equal(lab(4, { k, pol }).esito, turno.sorpassi);
+    if (!k) assert.equal(T[T.length - 1].scrive, true);
+  }
+  for (const ordB of ['comune', 'opposto']) for (const inter of ['seq', 'alt']) {
+    const p = { ordB, inter }, T = SL.unita565.traccia(p), fine = T[T.length - 1];
+    const ciclo = ordB === 'opposto' && inter === 'alt';
+    assert.equal(lab(5, p).esito, ciclo ? 'no' : 'si');
+    assert.equal(fine.dip, ciclo ? 3 : 0);
+    assert.equal(fine.X + fine.Y, ciclo ? 'AB' : '');
+    if (inter === 'seq') assert.ok(T.every(s => !s.dip));
+  }
+  carica('prove/5.6');
+  const genera = SL.prove['5.6'].domande;
+  const estremi = { int: (a, b) => b, mescola: x => x, scegli: x => x[0] };
+  const singola = genera[1]({ ...estremi, int: (a, b) => a === 0 || b === 4 ? a : b });
+  assert.equal(singola.giuste[0], '4'); // 1 posto, 5 produttori, un solo prelievo possibile
+  const massimo = genera[4]({ ...estremi, int: (a, b) => a === 0 ? 0 : b });
+  assert.equal(massimo.giuste[0], '0');
+  assert.match(massimo.svolgimento[1], /Nessun rango/);
+  const seq = genera[4]({ ...estremi, int: (a, b) => b === 2 ? 0 : b });
+  assert.match(seq.o.find(o => o.ok).fb, /trova liberi/);
+}
+
 (async () => {
   verificaCapitolo11();
   verificaCapitolo12();
@@ -2120,6 +2187,8 @@ function verificaCapitolo55() {
   verificaCapitolo53();
   verificaCapitolo54();
   verificaCapitolo55();
+  verificaCapitolo56();
+  console.log('Verificati semafori contatori e sincronizzazione in 5.6');
   console.log('Verificati intercalazioni, mutex, visibilità, attese, semafori e CAS in 5.5');
   console.log('Verificati ordine degli accessi, parallelismo, thread, join e isolamento in 5.4');
   console.log('Verificati risveglio, FCFS, SJF, round-robin, priorità e bilanciamento in 5.3');
