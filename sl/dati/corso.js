@@ -211,14 +211,14 @@
         ],
         sfide: [['cslez3_2_01_random_assembly', 'Stati e ingressi di un latch SR'], ['cslez3_2_02_random_assembly', 'Trasparenza e abilitazione del latch D'], ['cslez3_2_03_random_assembly', 'Acquisizione sul fronte di clock'], ['cslez3_2_04_random_assembly', 'Caricamento e modifica di un registro a quattro bit'], ['cslez3_2_05_random_assembly', 'Aggiornamenti paralleli e priorità dei comandi']] },
       { id: '3.3', breve: 'Repertorio Y86-64', titolo: 'Il repertorio Y86-64 e le fasi di esecuzione', sim: 'file', prova: true,
-        guida: 'Il capitolo tratta la CPU del caso di studio, descritta per intero: lo stato, la codifica in byte delle istruzioni e le sei fasi in cui ciascuna è eseguita.',
+        guida: 'Il capitolo segue le istruzioni della variante di Y86-64 adottata nella dispensa. Dai byte in memoria si ricavano gli operandi, le azioni sui dati e l’indirizzo da cui proseguire. Il confronto con x86-64 chiarisce quali convenzioni cambiano.',
         unita: [
-          { id: '3.3.1', titolo: 'Dalla logica all’ISA', sim: 'cpu', scopo: 'Tre istruzioni sul medesimo stato: le parti modificate e quelle invariate.' },
-          { id: '3.3.2', titolo: 'Codifica e confini delle istruzioni', sim: 'hex', scopo: 'Dieci byte in memoria, letti nell’ordine seguito dalla CPU per individuare la fine dell’istruzione.' },
-          { id: '3.3.3', titolo: 'Semantica delle istruzioni e flusso dei dati', sim: 'strati', scopo: 'Una lettura dalla memoria seguita attraverso le sei fasi, un valore alla volta.' },
-          { id: '3.3.4', titolo: 'Categorie di istruzioni, stato e controllo', sim: 'scudo', scopo: 'Quattro codici di stato, e il controllo che mantiene un accesso entro la memoria.' },
-          { id: '3.3.5', titolo: 'Tracce complete delle istruzioni', sim: 'tabella', scopo: 'Una sottrazione e il salto che la segue: ZF scritto da sub, letto da je, e il valore che riceve il PC.' },
-          { id: '3.3.6', titolo: 'Assemblaggio manuale come verifica', sim: 'file', scopo: 'Quattro righe di testo tradotte in byte, con un salto verso un’etichetta successiva.' }
+          { id: '3.3.1', titolo: 'Dalla logica all’ISA', sim: 'cpu', scopo: 'Gli effetti di mov, add e sub su RBX, ZF e PC a parità di stato iniziale.' },
+          { id: '3.3.2', titolo: 'Codifica e confini delle istruzioni', sim: 'hex', scopo: 'I campi che determinano la lunghezza di un’istruzione e il suo successore in memoria.' },
+          { id: '3.3.3', titolo: 'Semantica delle istruzioni e flusso dei dati', sim: 'strati', scopo: 'Dalla base e dallo spostamento alla parola di otto byte che entra in RAX.' },
+          { id: '3.3.4', titolo: 'Categorie di istruzioni, stato e controllo', sim: 'scudo', scopo: 'Come distinguere l’arresto richiesto dal programma da una codifica errata o da un indirizzo fuori memoria.' },
+          { id: '3.3.5', titolo: 'Tracce complete delle istruzioni', sim: 'tabella', scopo: 'Il risultato di sub determina ZF. Il salto je lo usa per scegliere fra due indirizzi.' },
+          { id: '3.3.6', titolo: 'Assemblaggio manuale come verifica', sim: 'file', scopo: 'Due passate per assegnare un indirizzo all’etichetta e scriverlo nei byte del salto.' }
         ],
         sfide: [['cslez3_3_01_random_assembly', 'Decodificare icode e ifun'], ['cslez3_3_02_random_assembly', 'Lunghezza e campi di un’istruzione'], ['cslez3_3_03_random_assembly', 'Registri sorgente e destinazione'], ['cslez3_3_04_random_assembly', 'Operazioni Y86-64 e codici di condizione'], ['cslez3_3_05_random_assembly', 'Memoria, scrittura dei risultati e aggiornamento del PC']] },
       { id: '3.4', breve: 'Processore sequenziale', titolo: 'Il processore sequenziale', sim: 'cpu', prova: true,

@@ -1058,6 +1058,103 @@ function verificaCapitolo32() {
   }
 }
 
+function verificaCapitolo33() {
+  const Y = SL.isa, lab = (n, p) => SL.unita['3.3.' + n].lab.costruisci(p);
+  const valore = (passo, id) => passo.els.find(e => e.id === id).txt;
+  // Formati del corso. Ogni coppia di byte iniziali ha otto byte nulli a disposizione.
+  const dueRegistri = [0x20, 0x40, 0x50, 0x60, 0x61, 0x62, 0x63];
+  const nomi = new Map([[0, 'halt'], [16, 'nop'], [32, 'rr'], [48, 'ir'], [64, 'mr'], [80, 'rm'],
+    [96, 'add'], [97, 'sub'], [98, 'and'], [99, 'or'], [115, 'je']]);
+  let valide = 0;
+  for (let x = 0; x < 256; x++) for (let y = 0; y < 256; y++) {
+    const a = y >> 4, b = y & 15, bytes = [x, y, 0, 0, 0, 0, 0, 0, 0, 0];
+    const valida = [0, 16, 115].includes(x) || (x === 48 && a === 15 && b < 15) ||
+      (dueRegistri.includes(x) && a < 15 && b < 15);
+    const d = Y.decodifica(bytes);
+    assert.equal(d.stato, valida ? x === 0 ? 'SHLT' : 'SAOK' : 'SINS');
+    if (!valida) {
+      assert.equal(d.causa, x >= 128 ? 'icode' : nomi.has(x) ? 'registri' : 'ifun');
+      continue;
+    }
+    valide++;
+    const len = x <= 16 ? 1 : x === 115 ? 9 : [48, 64, 80].includes(x) ? 10 : 2;
+    assert.equal(d.lunghezza, len);
+    assert.equal(d.i.n, nomi.get(x));
+    assert.equal(Y.byteIst(d.i).join(), bytes.slice(0, len).join());
+    assert.equal(Y.decodifica(bytes.slice(0, len - 1)).stato, 'SADR');
+  }
+  assert.equal(valide, 2358);
+  const max = (1n << 63n) - 1n, min = -(1n << 63n);
+  assert.equal(Y.alu('add', max, 1), min);
+  assert.equal(Y.alu('sub', min, 1), max);
+  assert.equal(Y.alu('and', -1, max), max);
+  assert.equal(Y.alu('or', min, max), -1);
+  assert.equal(Y.alu('add', -1, 1), 0);
+  assert.equal(Y.le8(0x123456789abcdef0n).map(Y.esa2).join(' '), 'F0 DE BC 9A 78 56 34 12');
+  assert.equal(Y.decodifica([0x73, ...Array(8).fill(255)]).i.c, (1n << 64n) - 1n);
+  assert.equal(Y.decodifica([0x30, 0xf2, 0x78, 0x56, 0x34, 0x12, 0, 0, 0, 0]).i.c, 0x12345678);
+  assert.equal(Y.decodifica([0x30, 0xf2, ...Y.le8(min)]).i.c, min);
+  assert.throws(() => Y.le8(2 ** 53), /BigInt/);
+  const s = { R: { rax: 85, rbx: 0x1000, rbp: 0x2000 }, pc: 0, zf: 1, M: { 0x1ff8: 0x77 } };
+  const lettura = Y.decodifica([0x40, 5, 248, 255, 255, 255, 255, 255, 255, 255]).i;
+  assert.equal(lettura.c, -8);
+  const leggi = Y.esegui(lettura, s);
+  assert.equal(leggi.f.valE, 0x1ff8);
+  assert.equal(leggi.f.dstM, 'rax');
+  assert.equal(leggi.R.rax, 0x77);
+  assert.equal(leggi.zf, 1);
+  const scrivi = Y.esegui({ n: 'rm', a: 'rax', b: 'rbx', c: 24 }, s);
+  assert.equal(scrivi.M[0x1018], 85);
+  assert.equal(s.M[0x1018], undefined);
+  assert.equal(s.R.rax, 85);
+  const sub = Y.esegui(Y.decodifica([0x61, 0x23]).i, { ...s, pc: 0x14, R: { rdx: 0x200, rbx: 0x100 } });
+  assert.equal(sub.R.rdx, 0x100);
+  assert.equal(sub.zf, 0);
+  assert.equal(sub.pc, 0x16);
+  assert.equal(Y.byteIst({ n: 'je', c: 10 + 9 + 1 }).map(Y.esa2).join(' '), '73 14 00 00 00 00 00 00 00');
+  // Laboratorio 14. Si riparte dai byte, senza passare attraverso il codificatore.
+  const codice = [48, 240, 5, 0, 0, 0, 0, 0, 0, 0, 48, 243, 7, 0, 0, 0, 0, 0, 0, 0, 96, 3, 0];
+  let cpu = { R: {}, M: {}, pc: 0, zf: 1 };
+  for (const pc of [0, 10, 20, 22]) {
+    assert.equal(cpu.pc, pc);
+    cpu = Y.esegui(Y.decodifica(codice.slice(pc)).i, cpu);
+    assert.equal(cpu.zf, pc < 20 ? 1 : 0);
+  }
+  assert.equal(cpu.f.codiceStato, 'SHLT');
+  assert.equal(cpu.R.rax, 12);
+  assert.equal(cpu.R.rbx, 7);
+  for (const b of [16, 32, 88]) for (const d of [4, 0, -8]) {
+    const { passi, esito } = lab(3, { b, d });
+    const dati = Array.from({ length: 8 }, (_, j) => 3 * (b + d + j) % 256);
+    assert.equal(esito, dati[0]);
+    assert.equal(valore(passi[5], 'r2'), '0x' + dati.reverse().map(Y.esa2).join(''));
+    assert.equal(valore(passi[5], 'r3'), '0x4A');
+  }
+  for (const op of ['mr', 'rm', 'halt', 'ris', 'fun', 'reg']) for (const a of [0, 1, 40, 56, 57, 63, 64]) {
+    const { passi, esito } = lab(4, { op, a });
+    const mem = ['mr', 'rm'].includes(op);
+    assert.equal(esito, mem ? a <= 56 ? 'SAOK' : 'SADR' : op === 'halt' ? 'SHLT' : 'SINS');
+    assert.equal(valore(passi[4], 'b4'), mem ? a <= 56 ? 'abilitata' : 'bloccata' : 'nessuna richiesta');
+  }
+  for (const a of [5, 3, 8]) for (const b of [3, 8]) for (const t of [100, 512]) {
+    const { esito, passi } = lab(5, { a, b, t });
+    assert.equal(valore(passi[3], 'ra'), String(a));
+    assert.equal(valore(passi[3], 'zf'), '1');
+    assert.equal(valore(passi[4], 'ra'), Y.num(a - b));
+    assert.equal(valore(passi[4], 'zf'), a === b ? '1' : '0');
+    assert.equal(valore(passi[4], 'pc'), '0x16');
+    assert.equal(esito, a === b ? Y.esa(t) : '0x1F');
+  }
+  for (const pc of [64, 236, 496]) for (const n of [0, 3, 6]) for (const z of [0, 1]) {
+    const { passi, esito } = lab(6, { pc, n, z }), fine = pc + 19 + n;
+    assert.equal(esito, Y.esa(fine));
+    const contatori = [pc, pc + 10, pc + 19, fine, fine + 1, pc + 10, pc + 19, fine + 1, fine + 1];
+    passi.forEach((p, k) => assert.equal(valore(p, 'c1'), Y.esa(contatori[k])));
+    assert.equal(valore(passi[6], 'b1'), '73 ' + Y.esa2(fine % 256) + ' ' + Y.esa2(fine >> 8) + ' 00 00 00 00 00 00');
+    assert.equal(passi[8].calc, 'ZF = ' + z + ' · PC dopo il salto = ' + Y.esa(z ? fine : pc + 19));
+  }
+}
+
 (async () => {
   verificaCapitolo11();
   verificaCapitolo12();
@@ -1069,6 +1166,8 @@ function verificaCapitolo32() {
   verificaCapitolo27();
   verificaCapitolo31();
   verificaCapitolo32();
+  verificaCapitolo33();
+  console.log('Codifiche, aritmetica a 64 bit, tracce, stati e assemblaggio verificati in 3.3');
   console.log('Registri, latch, flip-flop, tempi e stati verificati in 3.2');
   console.log('Maggioranza, selezione, ALU, tempi e anticipazione del riporto verificati in 3.1');
   console.log('Frame, limiti, protezioni, allineamento e stringhe verificati in 2.7');

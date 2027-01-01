@@ -193,7 +193,7 @@ SL.x86 = (() => {
 })();
 
 /* Strumenti comuni alle unità sulla CPU del caso di studio (capitoli 3.3–3.6), come nella dispensa:
-   undici istruzioni in sintassi Intel, con la destinazione per prima, e il solo flag ZF.
+   otto mnemonici e undici forme, con la destinazione per prima, e il solo flag ZF.
    Un'istruzione è { n, a: registro rA, b: registro rB, c: costante }. I nomi n sono:
    'halt', 'nop', 'rr' (mov rA, rB), 'ir' (mov rB, V), 'mr' (mov rA, D(rB)), 'rm' (mov D(rB), rA),
    'add', 'sub', 'and', 'or' (OP rA, rB, con il risultato in rA) e 'je' (je Dest). */
@@ -204,21 +204,61 @@ SL.isa = (() => {
   // La dispensa lascia generico il codice di funzione di je («7 fn»): si adotta 3, il codice della condizione «uguale» in Y86-64.
   const FN_JE = 3;
   const FORMA = { halt: 'halt', nop: 'nop', rr: 'mov rA, rB', ir: 'mov rB, V', mr: 'mov rA, D(rB)', rm: 'mov D(rB), rA', add: 'add rA, rB', sub: 'sub rA, rB', and: 'and rA, rB', or: 'or rA, rB', je: 'je Dest' };
-  const classe = (n) => (n in OP ? 'op' : n);
+  const classe = (n) => (Object.hasOwn(OP, n) ? 'op' : n);
   const conRegistri = (n) => ['rr', 'ir', 'mr', 'rm', 'op'].includes(classe(n));
   const conCostante = (n) => ['ir', 'mr', 'rm', 'je'].includes(classe(n));
   const lung = (n) => 1 + (conRegistri(n) ? 1 : 0) + (conCostante(n) ? 8 : 0);
   const esa2 = (v) => v.toString(16).toUpperCase().padStart(2, '0');
   const esa = (v) => (v < 0 ? '−0x' + (-v).toString(16).toUpperCase() : '0x' + v.toString(16).toUpperCase());
   const num = (v) => (v < 0 ? '−' + (-v) : String(v));
-  // Gli otto byte di una costante, dal meno significativo.
-  const le8 = (v) => { let x = BigInt.asUintN(64, BigInt(v)); const out = []; for (let k = 0; k < 8; k++) { out.push(Number(x & 255n)); x >>= 8n; } return out; };
-  const idReg = (r) => (r == null ? 15 : REG.indexOf(r));
+  // Passare un BigInt per le parole che Number non può rappresentare esattamente.
+  const intero = v => {
+    if (typeof v === 'number' && !Number.isSafeInteger(v)) throw new RangeError('Per questo valore occorre BigInt');
+    return BigInt(v);
+  };
+  const esatto = x => Number.isSafeInteger(Number(x)) ? Number(x) : x;
+  const indirizzo = x => esatto(BigInt.asUintN(64, intero(x)));
+  const le8 = v => {
+    let x = BigInt.asUintN(64, intero(v));
+    return Array.from({ length: 8 }, () => { const b = Number(x & 255n); x >>= 8n; return b; });
+  };
+  const idReg = r => (r == null ? 15 : REG.indexOf(r));
+  const registro = r => {
+    const id = idReg(r);
+    if (id < 0 || id >= 15) throw new RangeError('Registro richiesto da questa forma');
+    return id;
+  };
   const byteIst = (i) => {
+    if (!Object.hasOwn(FORMA, i.n)) throw new RangeError('Istruzione sconosciuta');
     const c = classe(i.n), b = [(ICODE[c] << 4) | (c === 'op' ? OP[i.n] : c === 'je' ? FN_JE : 0)];
-    if (conRegistri(i.n)) b.push((idReg(c === 'ir' ? null : i.a) << 4) | idReg(i.b));
+    if (conRegistri(i.n)) b.push(((c === 'ir' ? 15 : registro(i.a)) << 4) | registro(i.b));
     if (conCostante(i.n)) le8(i.c).forEach((x) => b.push(x));
     return b;
+  };
+  // Decodifica stretta delle undici forme della dispensa (pp. 269, 281, 286).
+  // La finestra comincia al PC. I byte oltre la lunghezza non fanno parte dell’istruzione.
+  const perCodice = new Map(Object.keys(FORMA).map(n => [
+    (ICODE[classe(n)] << 4) | (n === 'je' ? FN_JE : OP[n] ?? 0), n
+  ]));
+  const decodifica = bytes => {
+    const primo = bytes[0], n = perCodice.get(primo);
+    if (!bytes.length) return { stato: 'SADR', causa: 'prelievo' };
+    if (!n) return { stato: 'SINS', causa: primo >>> 4 > 7 ? 'icode' : 'ifun' };
+    const lunghezza = lung(n), i = { n };
+    if (bytes.length < lunghezza) return { stato: 'SADR', causa: 'prelievo' };
+    let k = 1;
+    if (conRegistri(n)) {
+      const r = bytes[k++], a = r >>> 4, b = r & 15;
+      if ((n === 'ir' ? a !== 15 : a === 15) || b === 15) return { stato: 'SINS', causa: 'registri' };
+      if (n !== 'ir') i.a = REG[a];
+      i.b = REG[b];
+    }
+    if (conCostante(n)) {
+      let x = 0n;
+      for (let j = k + 7; j >= k; j--) x = (x << 8n) | BigInt(bytes[j]);
+      i.c = esatto(n === 'je' ? x : BigInt.asIntN(64, x));
+    }
+    return { stato: n === 'halt' ? 'SHLT' : 'SAOK', i, lunghezza, icode: primo >>> 4, ifun: primo & 15 };
   };
   // Testo dell'istruzione. La costante di mov rB, V è scritta in decimale, salvo i.hex; lo spostamento in decimale.
   const testo = (i) => {
@@ -227,12 +267,15 @@ SL.isa = (() => {
       : c === 'rm' ? 'mov ' + D + '(' + i.b + '), ' + i.a : c === 'op' ? i.n + ' ' + i.a + ', ' + i.b : c === 'je' ? 'je ' + (i.et || esa(i.c)) : i.n;
   };
   const mnemonico = (n) => (['rr', 'ir', 'mr', 'rm'].includes(n) ? 'mov' : n);
-  // Operazione dell'ALU su interi a 64 bit, restituita come numero.
-  const alu = (n, x, y) => { const X = BigInt.asIntN(64, BigInt(x)), Y = BigInt.asIntN(64, BigInt(y)); return Number(BigInt.asIntN(64, n === 'sub' ? X - Y : n === 'and' ? X & Y : n === 'or' ? X | Y : X + Y)); };
+  // Risultato in complemento a due. Si conserva BigInt oltre l’intervallo sicuro di Number.
+  const alu = (n, x, y) => {
+    const X = intero(x), Y = intero(y);
+    return esatto(BigInt.asIntN(64, n === 'sub' ? X - Y : n === 'and' ? X & Y : n === 'or' ? X | Y : X + Y));
+  };
   /* I valori delle sei fasi di un'istruzione, secondo le tabelle della dispensa.
-     s: { R: { registro: valore }, M: { indirizzo: valore di 8 byte }, zf, pc }. Lo stato s non viene modificato. */
+     s: { R: { registro: valore }, M: { indirizzo: valore di 8 byte }, zf, pc }. I dati sono parole a indirizzi distinti, senza sovrapposizioni. Lo stato s non viene modificato. */
   const fasi = (i, s) => {
-    const c = classe(i.n), R = (r) => (r == null ? undefined : s.R[r] || 0), f = { icode: ICODE[c], ifun: c === 'op' ? OP[i.n] : c === 'je' ? FN_JE : 0, valP: s.pc + lung(i.n) };
+    const c = classe(i.n), R = (r) => (r == null ? undefined : s.R[r] || 0), f = { icode: ICODE[c], ifun: c === 'op' ? OP[i.n] : c === 'je' ? FN_JE : 0, valP: indirizzo(intero(s.pc) + BigInt(lung(i.n))) };
     f.rA = conRegistri(i.n) ? (c === 'ir' ? null : i.a) : null; f.rB = conRegistri(i.n) ? i.b : null; f.valC = conCostante(i.n) ? i.c : null;
     f.srcA = c === 'op' || c === 'rm' ? i.a : null; f.srcB = ['rr', 'mr', 'rm', 'op'].includes(c) ? i.b : null;
     f.valA = R(f.srcA); f.valB = R(f.srcB);
@@ -240,12 +283,13 @@ SL.isa = (() => {
     f.aluB = c === 'op' || c === 'rr' || c === 'mr' || c === 'rm' ? f.valB : c === 'ir' ? 0 : null;
     f.aluFun = c === 'op' ? i.n : f.aluA == null ? null : 'add';
     f.valE = f.aluFun ? alu(f.aluFun, f.aluA, f.aluB) : null;
+    if (c === 'mr' || c === 'rm') f.valE = indirizzo(f.valE);
     f.zf = c === 'op' ? (f.valE === 0 ? 1 : 0) : s.zf;
     f.cnd = c === 'je' ? s.zf : null;
     f.mem = c === 'mr' ? 'leggi' : c === 'rm' ? 'scrivi' : null;
     f.valM = c === 'mr' ? s.M[f.valE] || 0 : null;
     f.dstE = c === 'op' || c === 'rr' ? i.a : c === 'ir' ? i.b : null; f.dstM = c === 'mr' ? i.a : null;
-    f.pcNuovo = c === 'je' && f.cnd ? i.c : c === 'halt' ? s.pc : f.valP;
+    f.pcNuovo = c === 'je' && f.cnd ? indirizzo(i.c) : c === 'halt' ? s.pc : f.valP;
     f.codiceStato = c === 'halt' ? 'SHLT' : 'SAOK';
     return f;
   };
@@ -258,7 +302,7 @@ SL.isa = (() => {
   // Registri letti in Decode e registri scritti in Write back: servono al conteggio delle dipendenze.
   const letti = (i) => { const f = fasi(i, { R: {}, M: {}, zf: 0, pc: 0 }); return [f.srcA, f.srcB].filter((r) => r != null).filter((r, k, a) => a.indexOf(r) === k); };
   const scritti = (i) => { const f = fasi(i, { R: {}, M: {}, zf: 0, pc: 0 }); return [f.dstE, f.dstM].filter((r) => r != null); };
-  return { REG, OP, ICODE, FN_JE, FORMA, classe, conRegistri, conCostante, lung, esa2, esa, num, le8, idReg, byteIst, testo, mnemonico, alu, fasi, esegui, letti, scritti };
+  return { REG, OP, ICODE, FN_JE, FORMA, classe, conRegistri, conCostante, lung, esa2, esa, num, le8, idReg, byteIst, decodifica, testo, mnemonico, alu, fasi, esegui, letti, scritti };
 })();
 
 /* Diagramma di una pipeline: una riga per istruzione, una colonna per ciclo.
