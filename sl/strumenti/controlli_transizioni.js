@@ -1624,6 +1624,55 @@ function verificaCapitolo43() {
   }
 }
 
+function verificaCapitolo44() {
+  const lab = (i, p) => SL.unita['4.4.' + i].lab.costruisci(p);
+  const testo = (passo, id) => passo.els.find(e => e.id === id).txt;
+  for (const [a, dest] of [[0, 'ram'], [127, 'ram'], [128, 'ctl'], [143, 'ctl'], [144, 'no'], [255, 'no']]) {
+    assert.equal(SL.unita441.dest(a), dest);
+  }
+  for (const cmd of ['r', 'w']) for (const [a, dato] of [[36, '0x24'], [132, '0x84'], [144, null]]) {
+    const { passi } = lab(1, { a, cmd, master: 'ctl' });
+    assert.equal(testo(passi[1], 'qb'), 'ha il turno');
+    assert.equal(testo(passi[4], 'qc'), 'bus libero');
+    assert.equal(testo(passi[4], 'qg'), dato ? (cmd === 'r' ? dato : '0xA5') + ' · ACK' : 'errore di indirizzo');
+  }
+  for (const [t, tot] of [['bus', 400], ['link', 800], ['ddr', 1600]]) {
+    const { passi } = lab(2, { w: 32, f: 100, t });
+    const fine = passi.at(-1);
+    assert.equal(fine.hud[2][1], tot + ' MB/s');
+    for (const id of ['qd0', 'qd1']) assert.equal(testo(fine, id), tot / 2 + ' MB/s');
+  }
+  for (const [n, w] of [[2, 0], [4, 2], [6, 2]]) for (const modo of ['singole', 'raffica']) {
+    const { passi, esito } = lab(3, { n, w, modo });
+    const fine = passi.at(-1);
+    const cicli = fine.els.filter(e => /^c\d+$/.test(e.id)).map(e => e.txt).join('');
+    const richiesta = 'I' + 'A'.repeat(w);
+    assert.equal(cicli, modo === 'singole' ? (richiesta + 'D').repeat(n) : richiesta + 'D'.repeat(n));
+    assert.equal(esito, cicli.length);
+    assert.equal(fine.hud[2][1], String(4 * n));
+    assert.ok(fine.testo.includes(' ' + 10 * esito + ' ns.'));
+  }
+  for (const [pol, ordine] of [['rr', 'CAB'], ['fissa', 'ABC']]) {
+    const { passi, esito } = lab(4, { pol, last: 'B', oss: 'B' });
+    for (let i = 0; i < 3; i++) {
+      const passo = passi[2 + i];
+      if (pol === 'rr') assert.equal(testo(passo, 'ar1'), ordine[i]);
+      for (let j = 0; j < 3; j++) assert.equal(testo(passo, 'r' + ordine[j]), j <= i ? 'servito' : 'in attesa');
+    }
+    assert.equal(esito, pol === 'rr' ? 10 : 5);
+    assert.equal(passi.at(-1).hud[2][1], 'dopo ' + (esito + 5) + ' cicli');
+  }
+  for (const [usc, durata] of [['solo', 29], ['stessa', 37], ['distinta', 29]]) {
+    const { passi, esito } = lab(5, { b: 64, q: 2, usc });
+    assert.equal(esito, durata);
+    assert.equal(testo(passi[3], 'qp'), 'pronto');
+    assert.equal(testo(passi[3], 'qr'), '·');
+    assert.equal(testo(passi[4], 'qr'), 'ricevuto');
+    assert.equal(passi[4].hud[0][1], durata + ' µs');
+    assert.equal(testo(passi[5], 'qq2'), (durata - 13) + ' µs');
+  }
+}
+
 (async () => {
   verificaCapitolo11();
   verificaCapitolo12();
@@ -1642,6 +1691,8 @@ function verificaCapitolo43() {
   verificaCapitolo41();
   verificaCapitolo42();
   verificaCapitolo43();
+  verificaCapitolo44();
+  console.log('Bus, banda, raffiche, turni e coda del ponte verificati in 4.4');
   console.log('Lettura, polling, EOI, gruppi e flag W1C verificati in 4.3');
   console.log('Ingresso, descrittori, trasferimenti, attesa e permessi verificati in 4.2');
   console.log('RIP, IDT, fault precisi, pila e ritorni da interrupt verificati in 4.1');

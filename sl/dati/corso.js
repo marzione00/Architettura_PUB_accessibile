@@ -290,13 +290,13 @@
         ],
         sfide: [['cslez4_3_01_io_interrupts_01', 'Registri di comando, stato e dati'], ['cslez4_3_02_io_interrupts_02', 'Frequenza e costo del polling'], ['cslez4_3_03_io_interrupts_03', 'Consegna e riconoscimento di un interrupt'], ['cslez4_3_04_io_interrupts_04', 'Fronte, livello e priorità'], ['cslez4_3_05_io_interrupts_05', 'Percorso di un evento da tastiera']] },
       { id: '4.4', breve: 'Bus e transazioni', titolo: 'Bus, transazioni e interconnessioni', sim: 'bus', prova: true,
-        guida: 'Processore, memoria e controller comunicano attraverso collegamenti condivisi. Il capitolo tratta una transazione sul bus, ne misura la capacità e la durata, descrive l’ordinamento delle richieste da parte di un arbitro, e giunge alle reti di collegamenti punto a punto.',
+        guida: 'Quando due iniziatori chiedono il bus, l’arbitro decide chi può trasmettere. L’indirizzo determina chi risponde. Il conteggio dei cicli permette di confrontare le prestazioni di un bus condiviso con quelle di più collegamenti indipendenti e di stimare il costo delle attese.',
         unita: [
-          { id: '4.4.1', titolo: 'Regole di comunicazione di un’interconnessione', sim: 'bus', scopo: 'L’iniziatore che ottiene il turno, e il componente che risponde a un indirizzo.' },
-          { id: '4.4.2', titolo: 'Larghezza, clock e topologia', sim: 'clock', scopo: 'Tre fattori che, moltiplicati, forniscono i byte al secondo.' },
-          { id: '4.4.3', titolo: 'Transazioni e semantica del protocollo', sim: 'coda', scopo: 'Le medesime parole in una raffica oppure in transazioni singole.' },
-          { id: '4.4.4', titolo: 'Banda, coordinamento e arbitraggio', sim: 'semaforo', scopo: 'Priorità fissa e round-robin, e l’attesa che ne deriva.' },
-          { id: '4.4.5', titolo: 'Gerarchie e reti punto a punto', sim: 'strati', scopo: 'Il percorso di un pacchetto attraverso un ponte.' }
+          { id: '4.4.1', titolo: 'Regole di comunicazione di un’interconnessione', sim: 'bus', scopo: 'Il turno sul bus e la scelta del destinatario in base all’indirizzo.' },
+          { id: '4.4.2', titolo: 'Larghezza, clock e topologia', sim: 'clock', scopo: 'Dalla banda di un singolo collegamento a quella di due collegamenti indipendenti.' },
+          { id: '4.4.3', titolo: 'Transazioni e semantica del protocollo', sim: 'coda', scopo: 'Quanti cicli occorrono per trasferire le stesse parole con una raffica o con più transazioni singole.' },
+          { id: '4.4.4', titolo: 'Banda, coordinamento e arbitraggio', sim: 'semaforo', scopo: 'L’attesa e il tempo di risposta con priorità fissa e round-robin.' },
+          { id: '4.4.5', titolo: 'Gerarchie e reti punto a punto', sim: 'strati', scopo: 'Il percorso di un pacchetto e l’attesa per l’uscita del ponte.' }
         ],
         sfide: [['cslez4_4_01_buses_01', 'Tempo di trasferimento e banda utile'], ['cslez4_4_02_buses_02', 'Larghezza del bus e cicli di trasferimento'], ['cslez4_4_03_buses_03', 'Arbitraggio e tempi di attesa'], ['cslez4_4_04_buses_04', 'Trasferimenti sincroni, asincroni e a raffica'], ['cslez4_4_05_buses_05', 'Collegamenti bidirezionali, code e latenza']] },
       { id: '4.5', breve: 'Dischi magnetici', titolo: 'Memoria magnetica e analisi dei tempi di accesso', sim: 'disco', prova: true,
