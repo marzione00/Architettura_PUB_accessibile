@@ -90,15 +90,19 @@
       if (!vivo) return;
       const domande = SL.componiProva(cap.id, variante), n = domande.length, dopo = [];
       // Stato di ogni domanda: aperta, tentata, piena (giusta al primo colpo, senza indizi), aiutata.
+      const extra = domande.filter((q) => (SL.trovaUnita(q.u) || {}).oltre).length;
+      const copertura = extra === n ? 'Tutte le domande riguardano unità di approfondimento.'
+        : extra === 1 ? 'Una domanda riguarda un’unità di approfondimento e conta nel totale.'
+        : extra > 1 ? extra + ' domande riguardano unità di approfondimento e contano nel totale.' : '';
       const stati = domande.map(() => 'aperta');
       main.innerHTML = '<div class="pagina">' +
         '<div class="nota briciole"><a href="#/">Rete del corso</a> / <a href="#/m/' + mod.k + '">Modulo ' + E(mod.r) + '</a> / <a href="#/c/' + E(cap.id) + '">Capitolo ' + E(cap.id) + '</a> / Prova</div>' +
         '<header class="testata"><span class="filigrana" style="right:-30px;top:-46px">' + SL.sim('bilancio', 230) + '</span><span class="filigrana" style="right:170px;bottom:-70px">' + SL.sim(cap.sim, 190) + '</span>' +
         '<div class="podio">' + SL.sim('bilancio', 104) + '</div><div class="dx"><div class="occhiello">Capitolo ' + E(cap.id) + ' · Prova di fine capitolo</div><h1>Prova · ' + E(cap.breve) + '</h1>' +
-        '<p style="color:var(--testo2);max-width:640px">' + n + ' domande sugli argomenti del capitolo. Ogni risposta riceve immediatamente un commento, e per le domande a risposta scritta restano disponibili gli indizi e lo svolgimento.</p>' +
+        '<p style="color:var(--testo2);max-width:640px">' + n + ' domande. ' + (copertura ? copertura + ' ' : '') + 'Ogni risposta riceve un commento. Per le domande a risposta scritta sono disponibili anche gli indizi e lo svolgimento.</p>' +
         '<div class="piste"><span class="pista">' + SL.sim('riproduci', 28) + 'Variante ' + variante + '</span><span class="pista">' + SL.sim('tabella', 28) + n + ' domande</span></div></div></header>' +
-        '<section class="pannello colonna" style="gap:8px"><h2 class="occhiello">Funzionamento della prova</h2><p style="color:var(--legenda)">Questa è la variante ' + variante + '. Con il medesimo numero la prova si ripresenta identica, e può quindi essere ripetuta oppure assegnata ad altri. Il pulsante «Un’altra variante» cambia i dati delle domande e lascia invariati gli argomenti.</p>' +
-        '<p style="color:var(--legenda)">Il riepilogo in fondo alla pagina si aggiorna a ogni risposta. Ha valore soltanto per chi svolge la prova: alla chiusura della pagina è eliminato.</p></section>' +
+        '<section class="pannello colonna" style="gap:8px"><h2 class="occhiello">Funzionamento della prova</h2><p style="color:var(--legenda)">Il numero ' + variante + ' identifica questa prova. Aprendo di nuovo lo stesso indirizzo si ritrovano le stesse domande. Il pulsante «Un’altra variante» propone una nuova prova sugli stessi argomenti.</p>' +
+        '<p style="color:var(--legenda)">Il riepilogo in fondo alla pagina si aggiorna a ogni risposta. Alla chiusura della pagina i risultati vengono eliminati.</p></section>' +
         '<h2 class="occhiello c">Domande · variante ' + variante + '</h2>' +
         domande.map((x, k) => '<section class="banco esercizio" data-q="' + k + '"></section>').join('') +
         '<section class="pannello esito colonna" data-r="riepilogo" role="status" aria-live="polite"></section>' +

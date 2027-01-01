@@ -53,11 +53,11 @@
         diagnosi: DIAG(giuste, [
           { se: CI(raff), msg: 'Questa è la durata della raffica. Il risparmio è la differenza con le transazioni singole.' },
           { se: CI(sing), msg: 'Questa è la durata delle transazioni singole. Va sottratta la durata della raffica.' },
-          { se: CI(n * (1 + w)), msg: 'Anche la raffica comprende una volta indirizzo e attesa: le ripetizioni risparmiate sono ' + (n - 1) + '.' }
+          { se: CI(n * (1 + w)), msg: 'Anche la raffica comprende una fase di indirizzo e attesa. ' + (n === 2 ? 'Si risparmia una sola ripetizione.' : 'Si risparmiano ' + (n - 1) + ' ripetizioni.') }
         ]),
         altro: 'Il numero è diverso. Si calcolino le due durate e si sottragga.',
         indizi: ['Singole: ' + n + ' × (1 + ' + w + ' + 1).', 'Raffica: 1 + ' + w + ' + ' + n + '.', sing + ' − ' + raff + ' = ' + v + '.'],
-        svolgimento: ['Transazioni singole: ' + n + ' × ' + (2 + w) + ' = ' + sing + ' cicli.', 'Raffica: 1 + ' + w + ' + ' + n + ' = ' + raff + ' cicli.', 'Risparmio: ' + v + ' cicli.'] }; }
+        svolgimento: ['Transazioni singole: ' + n + ' × ' + (2 + w) + ' = ' + sing + ' cicli.', 'Raffica: 1 + ' + w + ' + ' + n + ' = ' + raff + ' cicli.', 'Risparmio: ' + (v === 1 ? 'un ciclo.' : v + ' cicli.')] }; }
       const R = cosa === 0, v = R ? raff : sing, giuste = CI(v);
       return { u: '4.4.3', d: testa + 'Quanti cicli occorrono complessivamente con ' + (R ? 'una sola raffica?' : n + ' transazioni singole?'), segnaposto: 'Un numero', giuste,
         ok: R ? '1 + ' + w + ' + ' + n + ' = ' + raff + ' cicli.' : 'Ogni transazione dura 1 + ' + w + ' + 1 = ' + (2 + w) + ' cicli, e ' + n + ' × ' + (2 + w) + ' = ' + sing + '.',
@@ -67,8 +67,8 @@
           R ? { se: CI(w + n), msg: 'Manca il ciclo di indirizzo.' } : { se: CI(n * (1 + w)), msg: 'A ogni transazione va aggiunto il ciclo in cui è trasferito il dato.' }
         ]),
         altro: 'Il numero è diverso. Si contino le presentazioni di indirizzo, le attese che le seguono e i cicli di dati.',
-        indizi: R ? ['L’indirizzo si presenta una volta.', 'Indirizzo e attesa: 1 + ' + w + ' cicli.', (1 + w) + ' + ' + n + ' = ' + raff + '.'] : ['Ogni parola ha la propria transazione.', 'Una transazione: 1 + ' + w + ' + 1 = ' + (2 + w) + ' cicli.', n + ' × ' + (2 + w) + ' = ' + sing + '.'],
-        svolgimento: R ? ['Indirizzo: 1 ciclo.', 'Attesa: ' + w + ' cicli.', 'Dati: ' + n + ' cicli.', 'Totale: ' + raff + ' cicli.'] : ['Una transazione: ' + (2 + w) + ' cicli.', 'Transazioni: ' + n + '.', 'Totale: ' + sing + ' cicli.'] };
+        indizi: R ? ['L’indirizzo si presenta una volta.', 'Indirizzo e attesa: 1 + ' + w + ' = ' + (1 + w) + (w === 0 ? ' ciclo.' : ' cicli.'), (1 + w) + ' + ' + n + ' = ' + raff + '.'] : ['Ogni parola ha la propria transazione.', 'Una transazione: 1 + ' + w + ' + 1 = ' + (2 + w) + ' cicli.', n + ' × ' + (2 + w) + ' = ' + sing + '.'],
+        svolgimento: R ? ['Indirizzo: 1 ciclo.', 'Attesa: ' + (w === 1 ? 'un ciclo.' : w + ' cicli.'), 'Dati: ' + n + ' cicli.', 'Totale: ' + raff + ' cicli.'] : ['Una transazione: ' + (2 + w) + ' cicli.', 'Transazioni: ' + n + '.', 'Totale: ' + sing + ' cicli.'] };
     },
     // 4.4.4 · attesa o completamento di un richiedente
     (r) => {

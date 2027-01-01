@@ -6,8 +6,8 @@ SL.registra('0.3', {
   filigrana: ['puntatore', 'bilancio', 'pila'],
   richiami: {
     carte: [
-      { sim: 'input', da: 'Dall’unità 0.1', t: 'I dati', d: 'Ciò che transita fra le parti del calcolatore prende il nome di dato. Gran parte dei dati è costituita da numeri.' },
-      { sim: 'operation', da: 'Dall’unità 0.2', t: 'Esecuzione sequenziale', d: 'Il processore esegue un’istruzione alla volta, e a ogni istruzione una casella può cambiare valore.' }
+      { sim: 'input', da: 'Dall’unità 0.1', t: 'I dati', d: 'La calcolatrice dell’unità 0.1 elabora due dati, i numeri da sommare.' },
+      { sim: 'operation', da: 'Dall’unità 0.2', t: 'Esecuzione sequenziale', d: 'Nei due programmi dell’unità 0.2 il processore esegue le righe in ordine.' }
     ],
     domanda: { d: 'Prima di proseguire: nel numero 507, quanto vale la cifra 5?', o: [
       { t: '5', fb: 'Cinque è la cifra. Poiché occupa il terzo posto da destra, vale cinque centinaia.' },
@@ -19,24 +19,24 @@ SL.registra('0.3', {
     titolo: 'Notazione posizionale e contatore decimale',
     termini: ['cifra', 'riporto', 'posizione', 'peso'],
     testo: [
-      'Si consideri un contatore decimale meccanico, del genere impiegato nei contachilometri. Il contatore è formato da ruote affiancate, su ciascuna delle quali sono riportate le dieci [[cifra|cifre]] da 0 a 9. La ruota più a destra avanza di una cifra a ogni unità contata. Quando ha esaurito le cifre e ritorna a 0, fa avanzare di una cifra la ruota alla propria sinistra. Questo avanzamento indotto prende il nome di [[riporto]].',
-      'Ne consegue che il valore di una cifra cresce con la distanza dal margine destro. Un 3 sulla prima ruota da destra indica tre unità. Sulla seconda indica trenta unità, poiché quella ruota avanza di una cifra ogni dieci unità contate. Sulla terza ne indica trecento.',
-      'Il posto occupato da una cifra è la sua [[posizione]], che si numera da destra a partire da zero: posizione 0, posizione 1, posizione 2. Il valore che una posizione attribuisce alla cifra che la occupa è il [[peso]]. Nel contatore decimale i pesi sono 1, 10, 100, 1000: a ogni posizione verso sinistra il peso si moltiplica per dieci, quante sono le cifre riportate su ogni ruota.',
+      'Un contatore decimale ha più ruote affiancate. Su ogni ruota compaiono le dieci [[cifra|cifre]] da 0 a 9. A ogni avanzamento la ruota di destra si sposta di una cifra. Quando passa da 9 a 0, fa avanzare la ruota alla sua sinistra. Questo passaggio si chiama [[riporto]].',
+      'Per passare da 99 a 100 occorrono due riporti. La ruota delle unità fa avanzare quella delle decine. Anche questa passa da 9 a 0 e fa avanzare la ruota delle centinaia.',
+      'La [[posizione]] di una cifra si conta da destra, a partire da zero. A ogni posizione corrisponde un [[peso]]. La posizione 0 ha peso 1, la posizione 1 ha peso 10 e la posizione 2 ha peso 100. Ogni posizione a sinistra ha un peso dieci volte maggiore di quella alla sua destra.',
       { fig: 'celle', titolo: 'Il numero 352 e i pesi delle sue cifre', nota: 'Ogni cifra è moltiplicata per il peso della propria posizione: 300 + 50 + 2 = 352.', celle: [
         { so: 'peso 100', v: '3', st: 'amb', gi: '300' }, { so: 'peso 10', v: '5', st: 'amb', gi: '50' }, { so: 'peso 1', v: '2', st: 'amb', gi: '2' }] },
-      'La lettura di un numero equivale dunque a una somma: ogni cifra è moltiplicata per il peso della propria posizione, e i prodotti sono sommati. Lo zero ha il compito di occupare una posizione priva di contributo. Nel numero 305 mancano le decine; senza lo zero la cifra 3 verrebbe a trovarsi su un peso errato.',
-      'Questa regola è alla base dell’intero Modulo I. I calcolatori rappresentano i numeri con il medesimo sistema di pesi, impiegando tuttavia due sole cifre. L’unità si limita alle dieci cifre della notazione ordinaria, osservate sul contatore a ruote.'
+      'In 352 il 3 contribuisce per 3 × 100, il 5 per 5 × 10 e il 2 per 2 × 1. In 305 lo zero indica che mancano le decine. Se si omette lo zero si ottiene 35, in cui il 3 vale trenta.',
+      'Il contributo di una cifra è il prodotto della cifra per il peso della sua posizione. Anche lo zero segue questa regola. Qualunque sia il peso, il suo contributo è zero.'
     ]
   },
   esperimento: {
     faremo: [
-      'L’esperimento fa avanzare un contatore decimale a quattro ruote, una unità alla volta. Ogni passaggio di una ruota da 9 a 0 produce l’avanzamento della ruota adiacente.',
-      'Al termine degli avanzamenti il numero raggiunto viene scomposto: una cifra alla volta, moltiplicata per il proprio peso.'
+      'Il contatore ha quattro ruote. A ogni avanzamento il numero aumenta di uno. La previsione riguarda il totale dei riporti durante tutti gli avanzamenti.',
+      'Alla fine il laboratorio mostra il contributo di ciascuna cifra diversa da zero e somma i contributi.'
     ],
     vedrai: [
       ['puntatore', 'Le quattro ruote', 'Ciascuna presenta una cifra. Sopra è indicato il peso della posizione.'],
       ['pila', 'Il riporto', 'La ruota che riceve il riporto è evidenziata in ambra.'],
-      ['bilancio', 'I prodotti', 'Al termine, sotto ogni ruota compare la cifra moltiplicata per il peso.']
+      ['bilancio', 'I prodotti', 'Alla fine il prodotto compare solo sotto le ruote che mostrano una cifra diversa da zero.']
     ]
   },
   lab: {
@@ -49,10 +49,10 @@ SL.registra('0.3', {
       { id: 'k', tipo: 'num', eti: 'Avanzamenti', min: 1, max: 12, salti: [1], valore: 6 }
     ],
     previsione: {
-      domanda: (p) => 'Il contatore parte da ' + p.n + ' e avanza di ' + p.k + (p.k === 1 ? ' unità' : ' unità') + '. Quante volte, in totale, una ruota fa avanzare la ruota adiacente?',
+      domanda: (p) => 'Il contatore parte da ' + p.n + ' e avanza di ' + p.k + ' unità. Quanti riporti si verificano in totale?',
       opzioni: () => [0, 1, 2, 3, 4, 5]
     },
-    confronto: (pred, esito) => 'La previsione indicava ' + pred + (pred === 1 ? ' riporto' : ' riporti') + '. I riporti sono stati ' + esito + '. ' + (pred === esito ? 'La previsione coincide con l’esito.' : 'Un riporto si verifica ogni volta che una ruota passa da 9 a 0, e può propagarsi a più ruote nel medesimo avanzamento.'),
+    confronto: (pred, esito) => 'La previsione indicava ' + pred + (pred === 1 ? ' riporto' : ' riporti') + '. ' + (esito === 1 ? 'Si è verificato un solo riporto. ' : 'Il contatore ha prodotto ' + esito + ' riporti. ') + (pred === esito ? 'La previsione coincide con l’esito.' : 'Un riporto si verifica ogni volta che una ruota passa da 9 a 0, e può propagarsi a più ruote nel medesimo avanzamento.'),
     costruisci(p) {
       const el = SL.el, passi = [], PESI = [1000, 100, 10, 1];
       let d = String(p.n).padStart(4, '0').split('').map(Number), riporti = 0;
@@ -95,12 +95,12 @@ SL.registra('0.3', {
   },
   bilancio: {
     regola: [
-      'La posizione di una cifra si numera da destra a partire da zero. A ogni posizione corrisponde un peso: 1, 10, 100, 1000, con un fattore dieci a ogni posizione verso sinistra.',
-      'Il valore di un numero è la somma delle sue cifre, ciascuna moltiplicata per il peso della posizione. Una posizione che ha esaurito le cifre ritorna a 0 e trasmette un riporto alla posizione adiacente.'
+      'Da destra a sinistra le quattro ruote hanno peso 1, 10, 100 e 1000. Il numero sul contatore è la somma dei prodotti di ogni cifra per il suo peso.',
+      'Quando una ruota passa da 9 a 0, la ruota alla sua sinistra avanza di una cifra. Un solo avanzamento del contatore può quindi produrre più riporti.'
     ],
     errori: [
       ['Numerare le posizioni da sinistra.', 'La posizione 0, di peso 1, è la prima da destra.'],
-      ['Omettere lo zero che occupa una posizione.', '305 e 35 sono numeri diversi perché lo zero occupa una posizione.'],
+      ['Omettere lo zero che occupa una posizione.', 'In 305 il 3 indica tre centinaia. In 35 indica tre decine.'],
       ['Sommare le cifre senza moltiplicarle per i pesi.', 'In 352 la somma 3 + 5 + 2 dà 10; il numero vale 300 + 50 + 2.']
     ],
     saFare: ['Indicare la posizione e il peso di ogni cifra di un numero.', 'Scomporre un numero nella somma dei contributi delle sue cifre.', 'Prevedere quando un avanzamento produce un riporto, e fino a quale posizione esso si propaga.'],

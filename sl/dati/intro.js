@@ -10,14 +10,14 @@ SL.introduzione = [
     eti: 'Presentazione', titolo: 'Il laboratorio del corso di architettura dei sistemi', rotta: null, bersaglio: null,
     testo: [
       'SistemiLab accompagna il corso di architettura dei sistemi e la dispensa «Architecture of Computer Systems». Il materiale comprende {MODULI} moduli, {CAPITOLI} capitoli e {UNITA} unità, {PROVE} prove di fine capitolo e un glossario di {TERMINI} termini.',
-      'Le {SCHEDE} schede di questa introduzione presentano l’organizzazione del sito, il percorso di studio consigliato e l’impiego del laboratorio; ciascuna illumina l’elemento della pagina al quale si riferisce. Il comando «Salta intro» la chiude immediatamente, mentre nelle schede successive la chiusura è affidata al pulsante posto nell’angolo superiore e al tasto Esc. L’introduzione resta disponibile dal riquadro «Percorso di studio» e dalla pagina «Guida».'
+      'Le {SCHEDE} schede dell’introduzione mostrano come orientarsi e come usare il laboratorio. «Salta intro» chiude la presentazione. Nelle schede successive si può usare il tasto Esc o il pulsante in alto. Per riaprirla sono disponibili i collegamenti in «Percorso di studio» e nella guida.'
     ]
   },
   {
     eti: 'Metodo', titolo: 'Un argomento, un esperimento', rotta: null, bersaglio: null,
     testo: [
-      'Ogni argomento del corso è trattato in un’unità dedicata, costruita attorno a un esperimento eseguibile un passo alla volta. Prima dell’esecuzione è richiesta una previsione sull’esito, e al termine la previsione è confrontata con il risultato.',
-      'Una previsione corretta conferma la comprensione dell’argomento. Una previsione errata individua il punto in cui il ragionamento si discosta dal comportamento della macchina, e la sua origine è discussa nel bilancio dell’unità. Il metodo è il medesimo in tutte le {UNITA} unità del corso.'
+      'Prima dell’esperimento si sceglie il risultato atteso. Durante l’esecuzione si può seguire il calcolo un passo alla volta e tornare sui passaggi meno chiari.',
+      'Se la previsione e il risultato differiscono, conviene individuare il primo passo in cui la macchina si comporta diversamente da quanto previsto. Lo stesso metodo si può applicare alle {UNITA} unità del corso.'
     ]
   },
   {
@@ -115,7 +115,7 @@ SL.introduzione = [
     eti: 'Bilancio', titolo: 'Il bilancio e gli esercizi', rotta: '#/u/0.4/5', bersaglio: '[data-es="0"]', finale: true,
     testo: [
       'La quinta fase conclude l’unità. Dopo un’esecuzione completa riporta il confronto fra previsione ed esito; espone quindi la regola, gli errori frequenti e le competenze da verificare.',
-      'Seguono gli esercizi. Una risposta errata riceve un commento riferito all’errore commesso, e gli esercizi a risposta scritta dispongono di tre indizi progressivi e dello svolgimento completo. Con questa scheda l’introduzione è conclusa, e il comando finale apre l’unità 0.1.'
+      'Ogni esercizio a scelta commenta la risposta selezionata. Per le risposte scritte sono disponibili tre indizi e lo svolgimento. Il comando finale apre l’unità 0.1.'
     ]
   }
 ];

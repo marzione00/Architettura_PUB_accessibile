@@ -6,9 +6,9 @@ SL.registra('1.1.1', {
   filigrana: ['terminale', 'char', 'gate'],
   richiami: {
     carte: [
-      { sim: 'operation', da: 'Dall’unità 0.2', t: 'Programma e istruzioni', d: 'Un programma è una sequenza ordinata di istruzioni, che il processore esegue una alla volta.' },
+      { sim: 'operation', da: 'Dall’unità 0.2', t: 'Programma e istruzioni', d: 'Un programma specifica le istruzioni da eseguire sui dati.' },
       { sim: 'dispositivo', da: 'Dall’unità 0.1', t: 'I dispositivi di uscita', d: 'Un risultato è reso disponibile all’esterno attraverso un dispositivo di uscita, per esempio lo schermo.' },
-      { sim: 'memory', da: 'Dall’unità 0.1', t: 'La memoria', d: 'I dati sono conservati in memoria prima e dopo ogni operazione.' }
+      { sim: 'memory', da: 'Dall’unità 0.1', t: 'La memoria', d: 'Nella calcolatrice dell’unità 0.1, la memoria conserva sia gli addendi sia il risultato.' }
     ],
     domanda: { d: 'Prima di proseguire: attraverso quale parte del calcolatore un risultato è reso disponibile all’esterno?', o: [
       { t: 'Dal processore', fb: 'Il processore produce il risultato e lo deposita in memoria. La presentazione all’esterno spetta a un dispositivo di uscita.' },

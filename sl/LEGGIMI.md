@@ -89,6 +89,10 @@ Le varianti sono numerate da 1 a 999 e il numero compare nell'indirizzo: la stes
 
 ## Controlli
 
+Il [piano di revisione delle due edizioni](https://github.com/marzione00/Archittetura_PUB_/blob/main/REVISIONE.md) raccoglie i criteri di lettura e i casi da verificare per capitolo.
+
+Il comando `node sl/strumenti/controlli_transizioni.js` verifica il passaggio dall’esperimento al bilancio dopo il cambio dei dati. Controlla inoltre la disponibilità del modo guidato al variare delle impostazioni in 4.5.3, 5.1.2 e 6.7.2. Usa una simulazione minima degli elementi della pagina. Il controllo di tastiera e presentazione si esegue nel browser.
+
 ```
 node sl/strumenti/controlli.js
 node sl/strumenti/controlli.js --tutto

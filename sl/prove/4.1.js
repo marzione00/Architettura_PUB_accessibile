@@ -66,7 +66,7 @@
       const n = r.int(6, 10), k = r.int(2, n), c = r.int(1, 3), reg = r.int(5, 60), base = r.scegli([0x1000, 0x2000, 0x3000]), cosa = r.int(0, 2), val = reg + c * (k - 1), ind = base + 4 * (k - 1);
       const testa = ORD[n] ? n + ' istruzioni consecutive di 4 byte hanno inizio a ' + H(base) + '. Ciascuna somma ' + c + ' a un registro che vale ' + reg + '. Sono tutte nella pipeline quando la ' + ORD[k] + ' incontra un fault. ' : '';
       if (cosa === 0) { const giuste = I(val); return { u: '4.1.4', d: testa + 'Quale valore del registro trova il gestore?', segnaposto: 'Un numero', giuste,
-        ok: 'Le ' + (k - 1) + ' istruzioni che precedono il fault sono ritirate: ' + reg + ' + ' + (k - 1) + ' × ' + c + ' = ' + val + '.',
+        ok: (k === 2 ? 'Solo la prima istruzione ha modificato il registro. ' : 'Le prime ' + (k - 1) + ' istruzioni hanno modificato il registro. ') + reg + ' + ' + (k - 1) + ' × ' + c + ' = ' + val + '.',
         diagnosi: DIAG(giuste, [
           { se: I(reg + c * k), msg: 'L’istruzione con il fault è incompiuta, e il suo contributo manca.' },
           { se: I(reg + c * n), msg: 'Le istruzioni successive sono scartate insieme ai loro risultati provvisori.' },
@@ -74,21 +74,21 @@
           { se: I(reg + (k - 1)), msg: 'Ogni istruzione somma ' + c + '.' }
         ]),
         altro: 'Il numero è diverso. Si contino soltanto le istruzioni che precedono quella con il fault.',
-        indizi: ['Le istruzioni ritirate sono ' + (k - 1) + '.', 'Ciascuna somma ' + c + '.', reg + ' + ' + (k - 1) + ' × ' + c + '.'],
+        indizi: [(k === 2 ? 'È stata ritirata solo la prima istruzione.' : 'Le istruzioni ritirate sono ' + (k - 1) + '.'), 'Ciascuna somma ' + c + '.', reg + ' + ' + (k - 1) + ' × ' + c + '.'],
         svolgimento: ['Istruzioni ritirate: ' + (k - 1) + '.', 'Incremento: ' + (k - 1) + ' × ' + c + ' = ' + (c * (k - 1)) + '.', 'Registro: ' + reg + ' + ' + (c * (k - 1)) + ' = ' + val + '.'] }; }
       if (cosa === 1) { const giuste = ESA(ind, 4); return { u: '4.1.4', d: testa + 'Quale indirizzo è salvato? Si risponda in esadecimale.', segnaposto: 'Per esempio 0x1A0', giuste,
-        ok: 'La ' + ORD[k] + ' è preceduta da ' + (k - 1) + ' istruzioni: ' + (k - 1) + ' × 4 = ' + (4 * (k - 1)) + ' byte, e l’indirizzo è ' + H(ind) + '.',
+        ok: 'La ' + ORD[k] + ' istruzione si trova a ' + (k - 1) + ' × 4 = ' + (4 * (k - 1)) + ' byte dall’inizio. Il suo indirizzo è ' + H(ind) + '.',
         diagnosi: DIAG(giuste, [
           { se: ESA(ind + 4, 4), msg: 'Questo è l’indirizzo dell’istruzione seguente. Dopo un fault il programma riparte da quella che ha fallito.' },
           { se: ESA(base, 4), msg: 'Le istruzioni ritirate hanno effetti definitivi, e la loro ripetizione li raddoppierebbe.' },
           { se: ESA(base + k - 1, 4), msg: 'Ogni istruzione occupa 4 byte.' }
         ]),
         altro: 'Il valore è diverso. Occorre l’indirizzo della ' + ORD[k] + ' istruzione.',
-        indizi: ['La ' + ORD[k] + ' è preceduta da ' + (k - 1) + ' istruzioni.', (k - 1) + ' × 4 = ' + (4 * (k - 1)) + ', cioè ' + H(4 * (k - 1)) + '.', H(base) + ' + ' + H(4 * (k - 1)) + '.'],
+        indizi: [(k === 2 ? 'Prima dell’istruzione con il fault c’è solo la prima.' : 'La ' + ORD[k] + ' istruzione è preceduta da ' + (k - 1) + ' istruzioni.'), (k - 1) + ' × 4 = ' + (4 * (k - 1)) + ', cioè ' + H(4 * (k - 1)) + '.', H(base) + ' + ' + H(4 * (k - 1)) + '.'],
         svolgimento: ['Istruzioni che precedono il fault: ' + (k - 1) + '.', 'Distanza: ' + (4 * (k - 1)) + ' byte = ' + H(4 * (k - 1)) + '.', 'Indirizzo salvato: ' + H(ind) + '.'] }; }
       const giuste = I(n - k).concat(n === k ? ['nessuna', 'zero'] : []);
       return { u: '4.1.4', d: testa + 'Quante istruzioni successive a quella con il fault sono scartate?', segnaposto: 'Un numero', giuste,
-        ok: 'Dopo la ' + ORD[k] + ' ne restano ' + n + ' − ' + k + ' = ' + (n - k) + ', tutte scartate.',
+        ok: n === k ? 'Il fault riguarda l’ultima istruzione. Nessuna istruzione la segue.' : n === k + 1 ? 'Dopo la ' + ORD[k] + ' resta solo l’ultima istruzione, che viene scartata.' : 'Dopo la ' + ORD[k] + ' ne restano ' + n + ' − ' + k + ' = ' + (n - k) + ', tutte scartate.',
         diagnosi: DIAG(giuste, [
           { se: I(k - 1), msg: 'Queste sono le istruzioni precedenti, che sono ritirate.' },
           { se: I(n - k + 1), msg: 'La domanda riguarda soltanto le successive, esclusa quella con il fault.' },

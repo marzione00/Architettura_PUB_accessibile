@@ -5,13 +5,13 @@
   SL.corso = [
     { k: '0', r: '0', breve: 'Introduzione', nome: 'Introduzione', sim: 'esperimento',
       intro: {
-        tema: 'Il modulo fornisce le nozioni minime richieste dal resto del corso: le quattro parti di un calcolatore e il tragitto di un dato dall’ingresso all’uscita, la distinzione fra una sequenza di istruzioni e i valori sui quali esse operano, la dipendenza del valore di una cifra dalla posizione occupata. L’ultima unità presenta, su un caso elementare, le cinque fasi di ogni unità e i comandi degli esperimenti.',
+        tema: 'Una calcolatrice mostra il percorso dei dati dalla tastiera allo schermo. Due programmi permettono di confrontare gli effetti dell’ordine delle istruzioni. Un contatore a ruote illustra il valore delle cifre. L’ultima unità presenta i comandi del laboratorio.',
         premesse: 'Il modulo è privo di prerequisiti e costituisce il punto di ingresso del corso.',
         esiti: ['Individuazione delle quattro parti di un calcolatore e del tragitto di un dato', 'Distinzione fra un programma e i dati sui quali esso opera', 'Calcolo del valore di una cifra in base alla posizione occupata', 'Impiego dei comandi del laboratorio nelle cinque fasi di un’unità']
       },
       capitoli: [
       { id: '0.1', breve: 'Struttura di un calcolatore', titolo: 'Struttura di un calcolatore', sim: 'cpu', diretta: true,
-        scopo: 'Le quattro parti di ogni calcolatore e il tragitto di un dato dall’ingresso all’uscita.' },
+        scopo: 'Il percorso dei dati dalla tastiera della calcolatrice allo schermo.' },
       { id: '0.2', breve: 'Programmi e dati', titolo: 'Programmi e dati', sim: 'operation', diretta: true,
         scopo: 'Distinzione fra una sequenza di istruzioni e i valori sui quali esse operano.' },
       { id: '0.3', breve: 'Cifre e posizioni', titolo: 'Cifre e posizioni', sim: 'puntatore', diretta: true,

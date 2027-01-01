@@ -33,11 +33,10 @@
   SL.laboratorio = (ospite, unita, ctx, alFine) => {
     const lab = unita.lab;
     let costr = lab.costruisci(ctx.p), i = 0, raggiunto = 0, modo = 'osserva', timer = null, msg = '';
-    const haDomande = costr.passi.some((s) => s.chiedi);
 
     ospite.innerHTML =
       '<div class="comandi" data-r="comandi"></div>' +
-      (haDomande ? '<div class="riga-bottoni" role="group" aria-label="Modo d’uso"><button type="button" class="bottone" data-modo="osserva">Osserva</button><button type="button" class="bottone" data-modo="guidato">Guidato</button><span class="nota" data-r="notamodo" style="flex:1 1 320px"></span></div>' : '') +
+      '<div data-r="modi" class="riga-bottoni" role="group" aria-label="Modo d’uso"><button type="button" class="bottone" data-modo="osserva">Osserva</button><button type="button" class="bottone" data-modo="guidato">Guidato</button><span class="nota" data-r="notamodo" style="flex:1 1 320px"></span></div>' +
       '<div class="banco" tabindex="0" aria-label="Banco dell’esperimento. Le frecce sinistra e destra spostano la posizione fra i passi.">' +
         '<div class="hud" data-r="hud"></div>' +
         '<div data-r="scena"></div>' +
@@ -59,9 +58,13 @@
     const ultimo = () => costr.passi.length - 1;
     const domandaAttiva = () => modo === 'guidato' && costr.passi[i].chiedi && i < ultimo();
     const vai = (k) => { i = Math.max(0, Math.min(ultimo(), k)); raggiunto = Math.max(raggiunto, i); msg = ''; aggiorna(); };
-    const ricostruisci = () => { ferma(); costr = lab.costruisci(ctx.p); i = 0; raggiunto = 0; msg = ''; ctx.pred = null; ctx.esito = null; comandi(); aggiorna(); };
+    const ricostruisci = () => { ferma(); costr = lab.costruisci(ctx.p); i = 0; raggiunto = 0; msg = ''; ctx.pred = null; ctx.esito = null; ctx.fatto = false; comandi(); aggiorna(); };
 
     function comandi() {
+      // Alcune configurazioni dello stesso esperimento hanno domande e altre no.
+      const haDomande = costr.passi.some((s) => s.chiedi);
+      R('modi').hidden = !haDomande;
+      if (!haDomande) modo = 'osserva';
       const blocchi = (lab.controlli || []).map((c) => {
         let h = '<div class="gruppo"><span class="eti">' + E(c.eti) + '</span>';
         if (c.tipo === 'num') {

@@ -20,8 +20,8 @@ SL.registra('2.2.6', {
     titolo: 'Quattro flag per una sottrazione',
     termini: ['prestito', 'flag di segno'],
     testo: [
-      'I flag principali sono quattro, e ogni operazione aritmetica li scrive tutti insieme. Nelle unità precedenti essi sono stati introdotti uno alla volta. In questa unità sono esaminati insieme nel caso della sottrazione, l’operazione su cui si fondano tutti i confronti.',
-      'SUB calcola destinazione meno sorgente su w bit. Come per la somma, i bit del risultato sono i medesimi nelle due letture, e i flag indicano in quale lettura il risultato sia affidabile.',
+      'Per seguire una sottrazione si esaminano insieme quattro flag. CF e OF indicano se la differenza è rappresentabile nelle due letture. ZF e SF descrivono il risultato conservato.',
+      'L’istruzione SUB sottrae la sorgente dalla destinazione e conserva i w bit più bassi del risultato. Gli stessi bit si possono leggere con segno o senza segno.',
       'Nella lettura senza segno una sottrazione fornisce un risultato errato quando il minuendo è minore del sottraendo. Nel calcolo manuale, in tale caso, si ricorre a un [[prestito]] dalla colonna a sinistra. Quando occorre un prestito oltre l’ultimo bit, il processore lo segnala con CF = 1. Dopo una sottrazione, pertanto, CF = 1 significa che il primo operando, letto senza segno, è minore del secondo.',
       'Nella lettura con segno il flag pertinente è ancora OF, che vale 1 quando la differenza esatta è esterna all’intervallo del complemento a due. L’esempio di riferimento su otto bit è −128 − 1. La differenza esatta, −129, è inferiore al minimo dell’intervallo, e i bit conservati, letti con segno, valgono +127.',
       { fig: 'celle', titolo: '0x80 − 0x01 su otto bit', nota: 'Il risultato è 0x7F. Senza segno 128 − 1 = 127, valore corretto: CF = 0. Con segno −128 − 1 dovrebbe dare −129: OF = 1.', celle: [
@@ -50,7 +50,7 @@ SL.registra('2.2.6', {
     errori: [
       ['Interpretare SF come «il risultato esatto è negativo».', 'SF descrive i bit conservati. Quando OF vale 1, il segno dei bit conservati è l’opposto di quello del risultato esatto.'],
       ['Impiegare CF per confrontare numeri con segno.', 'CF risponde alla domanda «minore» nella lettura senza segno. Per i numeri con segno occorrono SF e OF insieme.'],
-      ['Trascurare la larghezza.', 'Il valore 128 è negativo su otto bit e positivo su sedici. Il medesimo calcolo può portare a 1 flag diversi.']
+      ['Trascurare la larghezza.', 'Con segno, 0x80 su 8 bit vale −128 e 0x0080 su 16 bit vale 128. Sottraendo 1 si ottiene OF = 1 nel primo caso e OF = 0 nel secondo.']
     ],
     saFare: ['Ricavare CF, OF, SF e ZF dopo una sottrazione su 8 e su 16 bit.', 'Collegare CF = 1 al confronto «minore» fra numeri senza segno.', 'Spiegare perché un flag cambia quando cambia la larghezza.'],
     esercizi: [

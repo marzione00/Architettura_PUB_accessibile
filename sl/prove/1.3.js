@@ -13,12 +13,12 @@
         ok: 'Il pixel è preceduto da ' + riga + ' × ' + W + ' + ' + col + ' = ' + pixel + ' pixel, ciascuno dei quali occupa tre byte: 3 × ' + pixel + ' = ' + giusto + '.',
         diagnosi: [
           { se: I(pixel), msg: 'Questo è il numero dei pixel che precedono. Ogni pixel occupa tre byte.' },
-          { se: I(3 * (col * W + riga)), msg: 'Riga e colonna sono state scambiate. Le righe intere che precedono sono ' + riga + ', ciascuna di ' + W + ' pixel.' },
-          { se: I(3 * ((riga - 1) * W + (col - 1))), msg: 'Righe e colonne si contano da zero: la riga ' + riga + ' è preceduta da ' + riga + ' righe intere.' },
+          { se: I(3 * (col * W + riga)), msg: 'Si ottiene questo valore scambiando riga e colonna. Per contare i pixel nelle righe precedenti si calcola ' + riga + ' × ' + W + '.' },
+          { se: I(3 * ((riga - 1) * W + (col - 1))), msg: 'Righe e colonne si contano da zero. Prima della riga ' + riga + (riga === 1 ? ' c’è solo la riga 0.' : ' ci sono ' + riga + ' righe intere.') },
           { se: I(3 * riga * W), msg: 'Questo è lo spostamento del primo pixel della riga. Mancano i pixel che precedono nella stessa riga.' }
         ],
         altro: 'Lo spostamento è diverso. Si contino i pixel che precedono, riga per riga, e si moltiplichi per tre.',
-        indizi: ['I pixel sono scritti una riga dopo l’altra.', 'Prima della riga ' + riga + ' ci sono ' + riga + ' righe intere, cioè ' + riga * W + ' pixel.', 'I pixel che precedono sono ' + riga * W + ' + ' + col + ' = ' + pixel + '.'],
+        indizi: ['I pixel sono scritti una riga dopo l’altra.', (riga === 1 ? 'Prima della riga 1 c’è solo la riga 0, con ' + W + ' pixel.' : 'Prima della riga ' + riga + ' ci sono ' + riga + ' righe intere, cioè ' + riga * W + ' pixel.'), 'I pixel che precedono sono ' + riga * W + ' + ' + col + ' = ' + pixel + '.'],
         svolgimento: ['Pixel nelle righe precedenti: ' + riga + ' × ' + W + ' = ' + riga * W + '.', 'Pixel precedenti nella stessa riga: ' + col + '.', 'Pixel che precedono: ' + pixel + '.', 'Spostamento: 3 × ' + pixel + ' = ' + giusto + '.'] };
     },
     // 1.3.2 · il primo byte annuncia la lunghezza

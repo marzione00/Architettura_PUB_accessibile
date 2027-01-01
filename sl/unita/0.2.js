@@ -6,8 +6,8 @@ SL.registra('0.2', {
   filigrana: ['operation', 'richiami', 'memory'],
   richiami: {
     carte: [
-      { sim: 'cpu', da: 'Dall’unità 0.1', t: 'Il processore', d: 'È la sola parte del calcolatore che esegue operazioni sui dati.' },
-      { sim: 'memory', da: 'Dall’unità 0.1', t: 'La memoria', d: 'Insieme ordinato di caselle nelle quali i dati sono conservati. Ogni casella conserva un valore.' }
+      { sim: 'cpu', da: 'Dall’unità 0.1', t: 'Il processore', d: 'Nella calcolatrice il processore legge i due numeri e li somma.' },
+      { sim: 'memory', da: 'Dall’unità 0.1', t: 'La memoria', d: 'La memoria è suddivisa in caselle. Ciascuna contiene un valore.' }
     ],
     domanda: { d: 'Prima di proseguire: quale parte del calcolatore esegue le operazioni?', o: [
       { t: 'La memoria', fb: 'La memoria conserva i dati. Le operazioni sono eseguite dal processore.' },
@@ -19,23 +19,23 @@ SL.registra('0.2', {
     titolo: 'Istruzioni, programma ed esecuzione',
     termini: ['istruzione', 'programma', 'esecuzione'],
     testo: [
-      'Il processore dispone di un repertorio ridotto di operazioni elementari: copiare un dato da una casella a un’altra, sommare due numeri, confrontarli. La sua utilità deriva dalla rapidità e dalla regolarità con cui le compie. Per ottenere un risultato occorre pertanto specificare quali operazioni eseguire, e in quale ordine.',
-      'Ciascuna operazione richiesta al processore prende il nome di [[istruzione]]. Una sequenza ordinata di istruzioni costituisce un [[programma]]. Il programma è indipendente dai valori sui quali opera: resta identico a ogni utilizzo, mentre i dati possono cambiare da un utilizzo all’altro.',
-      'Il processore esegue le istruzioni una alla volta, nell’ordine in cui sono scritte, e tiene traccia della riga raggiunta. Questo procedimento prende il nome di [[esecuzione]]. Durante l’esecuzione il programma resta invariato, mentre i dati contenuti nelle caselle della memoria possono assumere un valore nuovo a ogni istruzione.',
+      'La casella A contiene 4. Raddoppiando 4 e aggiungendo 3 si ottiene 11. Se invece si aggiunge prima 3, il numero da raddoppiare è 7 e il risultato diventa 14.',
+      'Ogni operazione richiesta al processore è un’[[istruzione]]. Le istruzioni, disposte in un ordine preciso, formano un [[programma]].',
+      'L’[[esecuzione]] di un programma consiste nello svolgimento delle sue istruzioni. Negli esempi di questa unità il processore parte dalla prima riga e passa ogni volta alla riga successiva.',
       { fig: 'scena', w: 700, h: 190, titolo: 'Un programma di tre righe e la casella sulla quale opera', nota: 'Al termine della terza riga la casella A contiene 11: prima 4, poi 8, infine 11.', els: [
         SL.el.box('r1', 20, 10, 400, 50, 'riga 1', 'porre 4 nella casella A', 'on', { riga: true }),
         SL.el.box('r2', 20, 70, 400, 50, 'riga 2', 'raddoppiare A', 'on', { riga: true }),
         SL.el.box('r3', 20, 130, 400, 50, 'riga 3', 'sommare 3 ad A', 'att', { riga: true }),
         SL.el.linea('l', 420, 155, 520, 100, 'att'),
         SL.el.cella('a', 520, 60, 150, 80, '11', 'att', { so: 'casella A' })] },
-      'Anche il programma è conservato in memoria, accanto ai dati: le istruzioni occupano caselle, al pari dei numeri sui quali operano. La distinzione fra istruzioni e dati dipende esclusivamente dall’uso che ne fa il processore, il quale esegue le prime ed elabora i secondi.',
-      'Lo stesso programma applicato a dati diversi produce risultati diversi, e lo stesso vale per programmi diversi applicati agli stessi dati. L’esperimento esegue due programmi sugli stessi numeri, e mette in evidenza ciò che resta invariato e ciò che cambia.'
+      'Anche le istruzioni occupano caselle di memoria. Nella figura il processore legge le istruzioni sulla sinistra. A destra si vede il contenuto di A dopo la terza istruzione.',
+      'Dati diversi possono dare lo stesso risultato. Per esempio, 4 + 3 e 5 + 2 valgono entrambi 7. Per ricostruire il calcolo occorre seguire le istruzioni e i valori nelle caselle.'
     ]
   },
   esperimento: {
     faremo: [
-      'L’esperimento esegue manualmente un programma di sei righe, una riga alla volta, secondo il procedimento seguito dal processore. Ogni riga comporta due momenti: la lettura dell’istruzione e la sua esecuzione.',
-      'Sono disponibili due programmi, composti dalle stesse istruzioni disposte in ordine diverso. I due numeri di partenza sono modificabili.'
+      'Il laboratorio propone due programmi di sei righe. Per ogni riga il processore legge l’istruzione e poi la esegue.',
+      'I programmi eseguono le stesse operazioni in ordine diverso. Per confrontarli si possono lasciare invariati i due numeri di partenza.'
     ],
     vedrai: [
       ['richiami', 'Il programma', 'A sinistra, le sei righe. La riga evidenziata in ambra è quella raggiunta dal processore.'],
@@ -82,7 +82,7 @@ SL.registra('0.2', {
       prog.forEach((r, k) => {
         const atto = r.carica ? 1 : r.mostra ? 3 : 2;
         passi.push({ atto, titolo: 'Lettura della riga ' + (k + 1), hud: hud(k), els: quadro(k, 'leggi'),
-          testo: 'Il processore legge l’istruzione «' + r.t + '». Nessun dato è stato ancora modificato.' });
+          testo: 'Il processore legge l’istruzione «' + r.t + '». La lettura di questa riga lascia invariati i dati.' });
         const prima = st.A;
         if (!r.carica && !r.mostra) {
           const copia = { A: st.A, B: st.B }; r.f(copia);
@@ -93,7 +93,7 @@ SL.registra('0.2', {
         }
         if (r.mostra) st.schermo = st.A; else r.f(st);
         passi.push({ atto, titolo: 'Esecuzione della riga ' + (k + 1), calc: r.c(prima, { B: st.B }), hud: hud(k), els: quadro(k, 'esegui', r.mostra ? 's' : k === 1 ? 'B' : 'A'),
-          testo: r.carica ? 'La casella ' + (k === 0 ? 'A' : 'B') + ' riceve il primo valore.' : r.mostra ? 'Lo schermo riceve una copia del contenuto di A. La casella conserva il proprio valore.' : 'La casella A riceve il valore nuovo, ' + st.A + '. Il valore precedente, ' + prima + ', è stato sostituito ed è andato perduto.' });
+          testo: r.carica ? 'La casella ' + (k === 0 ? 'A' : 'B') + ' riceve il valore ' + (k === 0 ? st.A : st.B) + '.' : r.mostra ? 'Lo schermo riceve una copia del contenuto di A. La casella conserva il proprio valore.' : 'La casella A riceve il valore nuovo, ' + st.A + '. Il valore precedente, ' + prima + ', è stato sostituito ed è andato perduto.' });
       });
       passi.push({ atto: 3, titolo: 'Il programma è terminato', calc: 'schermo = ' + st.schermo, hud: hud(null), els: quadro(prog.length, null, 's'),
         testo: 'Tutte le righe sono state eseguite. Il programma è rimasto invariato dall’inizio alla fine, mentre la casella A ha cambiato valore più volte. Con l’altro programma le stesse istruzioni, disposte in ordine diverso, conducono a un risultato differente.' });
@@ -102,8 +102,8 @@ SL.registra('0.2', {
   },
   bilancio: {
     regola: [
-      'Un programma è una sequenza ordinata di istruzioni. Il processore le esegue una alla volta, dalla prima all’ultima.',
-      'Durante l’esecuzione il programma resta invariato, mentre i dati cambiano. Una diversa disposizione delle istruzioni può modificare il risultato.'
+      'Un programma specifica le operazioni da eseguire. Nei due esempi il processore percorre le sei righe in ordine.',
+      'Il risultato dipende sia dai dati di partenza sia dall’ordine delle operazioni. Due esecuzioni possono dare lo stesso risultato anche se i dati iniziali sono diversi.'
     ],
     errori: [
       ['Eseguire le righe in un ordine diverso da quello scritto.', 'L’ordine è parte del programma: «sommare e poi raddoppiare» e «raddoppiare e poi sommare» sono due programmi distinti.'],
@@ -115,17 +115,17 @@ SL.registra('0.2', {
       { d: 'Un programma è composto dalle istruzioni: porre 4 in A; raddoppiare A; sommare 3 ad A; raddoppiare A. Quale valore contiene A al termine?', segnaposto: 'Un numero', giuste: ['22'],
         ok: 'I valori di A sono, nell’ordine, 4, 8, 11 e 22.',
         diagnosi: [
-          { se: ['28'], msg: 'Il valore 3 è stato sommato prima del primo raddoppio. Le istruzioni vanno eseguite nell’ordine in cui sono scritte: prima il raddoppio, poi la somma.' },
-          { se: ['19'], msg: 'I due raddoppi sono stati eseguiti di seguito, e la somma soltanto alla fine. La somma precede il secondo raddoppio.' },
-          { se: ['11'], msg: 'L’esecuzione è stata interrotta alla terza istruzione. Manca l’ultimo raddoppio.' },
-          { se: ['14'], msg: 'È stato omesso il primo raddoppio, che segue immediatamente «porre 4 in A».' }
+          { se: ['28'], msg: 'Si ottiene 28 se si aggiunge 3 prima di entrambi i raddoppi. La seconda istruzione richiede di raddoppiare 4.' },
+          { se: ['19'], msg: 'Si ottiene 19 eseguendo i due raddoppi di seguito. Il programma aggiunge 3 fra il primo e il secondo.' },
+          { se: ['11'], msg: 'Dopo la terza istruzione A vale 11. Rimane da eseguire l’ultimo raddoppio.' },
+          { se: ['14'], msg: 'Il calcolo (4 + 3) × 2 dà 14. La seconda istruzione porta A a 8 prima della somma.' }
         ],
         altro: 'Il valore è diverso. Si scriva il contenuto di A dopo ogni istruzione, una riga alla volta.',
         indizi: ['Dopo la seconda istruzione A vale 8.', 'Dopo la terza istruzione A vale 11.', 'L’ultima istruzione raddoppia 11.'],
         svolgimento: ['Porre 4 in A: A vale 4.', 'Raddoppiare A: A vale 8. Sommare 3 ad A: A vale 11.', 'Raddoppiare A: A vale 22.'] },
-      { d: 'Lo stesso programma viene eseguito due volte, la seconda con numeri di partenza diversi. Che cosa cambia fra le due esecuzioni?', guida: 'Si indichi che cosa cambia.', o: [
-        { t: 'Le istruzioni', fb: 'Il programma è lo stesso: le istruzioni sono identiche, e operano su numeri diversi.' },
-        { t: 'I valori nelle caselle', ok: true, fb: 'Il programma resta identico e opera su dati diversi: cambiano pertanto i valori nelle caselle e il risultato.' },
+      { d: 'Si esegue due volte lo stesso calcolo con numeri iniziali diversi. Che cosa cambia dopo le prime due righe?', guida: 'Si indichi che cosa cambia.', o: [
+        { t: 'Le operazioni richieste', fb: 'Le operazioni richieste restano le stesse. Cambiano i numeri iniziali.' },
+        { t: 'I valori nelle caselle', ok: true, fb: 'Le istruzioni restano le stesse. Cambiano i valori iniziali delle caselle. Il risultato può anche rimanere uguale.' },
         { t: 'L’ordine delle righe', fb: 'L’ordine è parte del programma, e resta invariato. Cambiano i dati.' }] }
     ]
   }

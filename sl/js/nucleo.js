@@ -95,7 +95,7 @@ window.SL = (() => {
   document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') chiudi(); });
   // Collegamento «Vai al contenuto»: sposta il fuoco senza cambiare l'indirizzo.
   document.addEventListener('click', (ev) => {
-    const a = ev.target.closest && ev.target.closest('a.salta');
+    const a = ev.target.closest && ev.target.closest('a.salta[href="#contenuto"]');
     if (!a) return;
     ev.preventDefault();
     const main = document.getElementById('contenuto');

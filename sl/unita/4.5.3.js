@@ -37,14 +37,14 @@ SL.registra('4.5.3', {
     ] }
   },
   idea: {
-    titolo: 'Il medesimo lavoro, due percorsi',
+    titolo: 'L’ordine delle letture e il cammino della testina',
     termini: ['fcfs', 'sstf', 'cache'],
     testo: [
-      'Un disco riceve spesso più richieste di quante ne possa servire immediatamente, e quelle in attesa formano una coda. I dati da leggere sono i medesimi qualunque sia l’ordine. Il cammino del braccio invece varia, e con esso il tempo impiegato nei seek.',
-      'La regola più semplice è [[fcfs|FCFS]], dall’inglese «first come, first served»: le richieste sono servite nell’ordine di arrivo. Si consideri la testina sul cilindro 40 e tre richieste giunte nell’ordine 80, 15, 55. La testina percorre 40 cilindri fino a 80, poi 65 per tornare a 15, poi altri 40 fino a 55: complessivamente 145.',
-      'La regola [[sstf|SSTF]], «shortest seek time first», seleziona ogni volta la richiesta più vicina alla posizione attuale. Da 40 la più vicina è 55. Da 55 la più vicina fra le restanti è 80, e per ultima resta 15. Il cammino è 15 + 25 + 65 = 105 cilindri. La selezione è ripetuta dopo ogni lettura, a partire dalla nuova posizione.',
+      'Quando più richieste di lettura sono in coda, l’ordine in cui il disco le serve determina il cammino della testina. A ogni spostamento fra due cilindri corrisponde un tempo di seek.',
+      'La regola [[fcfs|FCFS]], dall’inglese «first come, first served», segue l’ordine di arrivo. La testina parte dal cilindro 40 e in coda ci sono tre richieste per i cilindri 80, 15 e 55. Per raggiungerli in quest’ordine la testina percorre 40 + 65 + 40 = 145 cilindri.',
+      'Con [[sstf|SSTF]], dall’inglese «shortest seek time first», il disco sceglie la richiesta più vicina alla posizione attuale della testina. Da 40 la testina raggiunge prima 55. A questo punto 80 dista 25 cilindri e 15 ne dista 40. La testina raggiunge quindi 80 e infine 15. In tutto percorre 15 + 25 + 65 = 105 cilindri.',
       { fig: 'scena', w: 720, h: 152, titolo: 'Da 40, con la regola SSTF: 55, poi 80, poi 15', nota: 'T è la testina. Ogni tratto orizzontale è uno spostamento: 15, 25 e 65 cilindri.', els: [SL.el.nota('gt', 10, 0, 'CILINDRI', 'mono')].concat(SL.unita453.asse('g', { pos: 40, disc: 'sstf', cache: 'vuota' }, SL.unita453.percorso({ pos: 40, disc: 'sstf', cache: 'vuota' }), 3, { x: 10, y: 24, w: 31 })) },
-      'SSTF riduce il cammino, e presenta il difetto già osservato nella priorità fissa: una richiesta lontana può essere preceduta a lungo, se ne giungono di continuo altre più vicine. Esiste inoltre un modo di evitare del tutto lo spostamento. Una [[cache]] è una memoria più veloce che conserva una copia dei dati impiegati di recente. Se il blocco richiesto sul cilindro 80 si trova già nella cache, la richiesta è soddisfatta dalla copia, e il cilindro 80 è escluso dal percorso del braccio.'
+      'In questo esempio SSTF risparmia 40 cilindri di cammino. Se però continuano ad arrivare richieste più vicine, una richiesta lontana può restare a lungo in coda. Anche la [[cache]] influisce sul cammino della testina. Se contiene già una copia del blocco richiesto sul cilindro 80, il sistema legge la copia e la testina può passare direttamente da 55 a 15.'
     ]
   },
   esperimento: {

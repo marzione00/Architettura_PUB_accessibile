@@ -1,15 +1,15 @@
 'use strict';
 SL.registra('0.1', {
   titolo: 'Struttura di un calcolatore',
-  obiettivo: 'Obiettivo: indicare le quattro parti che compongono ogni calcolatore e descrivere il tragitto di un dato dall’ingresso all’uscita.',
+  obiettivo: 'Obiettivo: descrivere i compiti di tastiera, memoria, processore e schermo durante una somma.',
   concetti: [['dispositivo', 'Ingresso'], ['memory', 'Memoria'], ['cpu', 'Processore'], ['terminale', 'Uscita']],
   filigrana: ['cpu', 'memory', 'dispositivo'],
   richiami: {
     guida: 'L’unità apre il corso e non richiede conoscenze preliminari.',
     carte: [],
-    domanda: { d: 'Domanda preliminare: quale dei seguenti oggetti contiene un calcolatore?', o: [
-      { t: 'Un telefono', fb: 'L’affermazione è corretta, e vale anche per la lavatrice moderna: la risposta completa è «entrambi».' },
-      { t: 'Una lavatrice moderna', fb: 'L’affermazione è corretta, e vale anche per il telefono: la risposta completa è «entrambi».' },
+    domanda: { d: 'Uno smartphone e una lavatrice con controllo elettronico sono due apparecchi di uso comune. Quali dei due contengono un calcolatore?', o: [
+      { t: 'Solo lo smartphone', fb: 'Anche una lavatrice con controllo elettronico elabora i dati dei sensori per regolare il lavaggio.' },
+      { t: 'Solo la lavatrice', fb: 'Anche lo smartphone elabora dati, per esempio quando visualizza una fotografia.' },
       { t: 'Entrambi', ok: true, fb: 'Entrambi contengono una macchina che riceve dati, li elabora e restituisce un risultato.' }
     ] }
   },
@@ -17,23 +17,23 @@ SL.registra('0.1', {
     titolo: 'Le quattro parti e i rispettivi compiti',
     termini: ['calcolatore', 'dispositivo', 'memoria', 'processore', 'dato'],
     testo: [
-      'Un telefono, un elaboratore portatile, la strumentazione di un’automobile e un registratore di cassa svolgono compiti molto diversi. All’interno di ciascuno opera tuttavia la medesima macchina, il [[calcolatore]], il cui compito si riassume in tre azioni: ricevere dati, elaborarli, restituire un risultato.',
-      'Ogni calcolatore è composto da quattro parti. I [[dispositivo|dispositivi di ingresso]] acquisiscono i dati dall’esterno: una tastiera, uno schermo tattile, un microfono, un sensore. La [[memoria]] è un insieme ordinato di caselle, nelle quali i dati sono conservati in attesa di essere utilizzati. Il [[processore]] è la sola parte che esegue operazioni sui dati, quali il confronto, la somma e il trasferimento. I [[dispositivo|dispositivi di uscita]] rendono disponibile il risultato all’esterno: uno schermo, un altoparlante, una stampante.',
-      'Le quattro parti hanno compiti distinti, e nessuna può sostituirne un’altra. I dispositivi di ingresso e di uscita mettono il calcolatore in comunicazione con l’esterno. La memoria conserva i dati senza modificarli, mentre il processore li modifica senza conservarli.',
-      { fig: 'scena', w: 700, h: 230, titolo: 'Le quattro parti e i collegamenti fra di esse', nota: 'Ingresso e uscita sono privi di un collegamento diretto. Ogni dato transita dalla memoria.', els: [
+      'Quando si digita 2 + 3 su una calcolatrice, lo schermo mostra 5. Il modello di [[calcolatore]] proposto distingue quattro compiti.',
+      'La tastiera è un [[dispositivo]] di ingresso. Trasmette i due numeri alla [[memoria]], che li conserva in due caselle. Il [[processore]] legge i numeri, li somma e scrive il risultato in una terza casella. Lo schermo è il dispositivo di uscita e mostra il risultato.',
+      'Uno stesso dispositivo può svolgere più compiti. Lo schermo tattile di un telefono riceve i tocchi e mostra le immagini.',
+      { fig: 'scena', w: 700, h: 230, titolo: 'Le quattro parti e i collegamenti fra di esse', nota: 'In questa calcolatrice i due addendi e il risultato passano per la memoria.', els: [
         SL.el.linea('l1', 170, 60, 270, 60, 'on'), SL.el.linea('l2', 430, 60, 530, 60, 'on'), SL.el.linea('l3', 350, 100, 350, 140, 'att'),
         SL.el.box('i', 20, 20, 150, 80, 'ingresso', 'tastiera', '', { sim: 'dispositivo' }),
         SL.el.box('m', 270, 20, 160, 80, 'memoria', 'caselle', '', { sim: 'memory' }),
         SL.el.box('u', 530, 20, 150, 80, 'uscita', 'schermo', '', { sim: 'terminale' }),
         SL.el.box('p', 270, 140, 160, 80, 'processore', 'operazioni', '', { sim: 'cpu' })] },
-      'Ciò che transita fra le quattro parti prende il nome di [[dato]]: un numero, una lettera, un punto di un’immagine. Nel tragitto dall’ingresso all’uscita ogni dato transita dalla memoria, poiché il processore opera esclusivamente sui dati che vi sono conservati, e in memoria deposita il risultato prima che questo venga presentato in uscita.',
-      'Si consideri una calcolatrice sulla quale viene premuto il tasto 2. Il tasto trasmette il numero alla memoria, il processore lo legge e ne dispone la visualizzazione, e lo schermo lo riceve. L’intera sequenza si compie in un tempo troppo breve per essere percepita. L’esperimento la riproduce a velocità ridotta, seguendo una somma un passaggio alla volta.'
+      'Ogni numero della somma è un [[dato]]. Anche una lettera o un punto di un’immagine sono dati. Nella calcolatrice della figura, la tastiera e lo schermo comunicano con la memoria.',
+      'Il laboratorio mostra separatamente la lettura degli addendi, il calcolo della somma e la scrittura del risultato. Si può così osservare in quale momento cambia il contenuto di ciascuna casella.'
     ]
   },
   esperimento: {
     faremo: [
-      'L’esperimento impiega una calcolatrice ridotta alle operazioni essenziali per sommare due numeri di una cifra. Ogni dato è seguito dal momento in cui viene digitato fino alla comparsa del risultato sullo schermo.',
-      'A ogni passo si sposta un solo dato, da una parte a quella adiacente. Le caselle della memoria meritano particolare attenzione, poiché costituiscono il punto di passaggio comune a tutti i collegamenti.'
+      'La calcolatrice somma due numeri di una cifra. La tastiera invia il primo alla casella A e il secondo alla casella B.',
+      'Quando si preme il tasto +, il processore legge A e B. La casella R riceve la somma. Il passaggio successivo porta il risultato sullo schermo.'
     ],
     vedrai: [
       ['dispositivo', 'L’ingresso', 'A sinistra, la tastiera dalla quale entrano i due numeri e il comando di somma.'],
@@ -52,7 +52,7 @@ SL.registra('0.1', {
       { id: 'b', tipo: 'num', eti: 'Secondo numero', min: 0, max: 9, salti: [1], valore: 3 }
     ],
     previsione: {
-      domanda: (p) => 'Vengono sommati ' + p.a + ' e ' + p.b + '. Da quale parte transita il risultato immediatamente prima di raggiungere lo schermo?',
+      domanda: (p) => 'Vengono sommati ' + p.a + ' e ' + p.b + '. Da quale parte della calcolatrice lo schermo riceve il risultato?',
       opzioni: () => [['ingresso', 'Dalla tastiera'], ['memoria', 'Dalla memoria'], ['processore', 'Dal processore']]
     },
     confronto: (pred, esito) => { const n = { ingresso: 'dalla tastiera', memoria: 'dalla memoria', processore: 'dal processore' }; return 'La previsione indicava che il risultato raggiungesse lo schermo ' + n[pred] + '. Nell’esperimento lo ha raggiunto ' + n[esito] + '. ' + (pred === esito ? 'La previsione coincide con l’esito.' : 'Il processore deposita il risultato in una casella, e lo schermo lo riceve da questa.'); },
@@ -63,7 +63,7 @@ SL.registra('0.1', {
         o = o || {};
         const els = [
           el.linea('l1', 190, 150, 270, 96, o.via === 'im' ? 'on' : ''), el.linea('l2', 430, 118, 430, 190, o.via === 'mp' ? 'on' : ''), el.linea('l3', 590, 96, 670, 150, o.via === 'mu' ? 'on' : ''),
-          el.box('i', 20, 100, 170, 100, 'ingresso', o.tasto ? 'tasto ' + o.tasto : 'tastiera', o.att === 'i' ? 'att' : '', { sim: 'dispositivo' }),
+          el.box('i', 20, 100, 170, 100, 'ingresso', o.tasto != null ? 'tasto ' + o.tasto : 'tastiera', o.att === 'i' ? 'att' : '', { sim: 'dispositivo' }),
           el.zona('z', 250, 6, 360, 112, 'memoria', o.att === 'm' ? 'att' : ''),
           el.box('p', 330, 190, 200, 96, 'processore', o.op || 'in attesa', o.att === 'p' ? 'att' : '', { sim: 'cpu' }),
           el.box('u', 670, 100, 170, 100, 'uscita', o.schermo == null ? 'schermo vuoto' : 'schermo: ' + o.schermo, o.att === 'u' ? 'on' : '', { sim: 'terminale' })
@@ -93,7 +93,7 @@ SL.registra('0.1', {
       passi.push({ atto: 2, titolo: 'Il processore legge la casella B', hud: hud('in transito', p.b), els: quadro({ via: 'mp', att: 'p', cella: 'B', op: 'lettura di B', pacco: [440, 136, String(p.b)] }),
         testo: 'Analogamente, il processore riceve dalla casella B una copia del numero ' + p.b + '. Entrambi gli addendi sono ora disponibili.' });
       passi.push({ atto: 2, titolo: 'La somma', calc: p.a + ' + ' + p.b + ' = ' + s, hud: hud('processore', s), els: quadro({ att: 'p', op: p.a + ' + ' + p.b + ' = ' + s }),
-        testo: 'Il processore esegue l’operazione. È il solo passo in cui viene prodotto un dato nuovo: fino a questo momento il numero ' + s + ' era assente da ogni parte della macchina.',
+        testo: 'Il processore somma ' + p.a + ' e ' + p.b + '. Il risultato è ' + s + (p.a === 0 || p.b === 0 ? '. Aggiungere zero a un numero ne lascia invariato il valore.' : '. Le caselle A e B conservano i due addendi.'),
         chiedi: { d: 'Qual è la destinazione del risultato ' + s + '?', o: ['Direttamente lo schermo', 'Una casella della memoria', 'La tastiera'], g: 1, no: 'Dal processore parte un solo collegamento, diretto alla memoria. Il risultato viene depositato in una casella, dalla quale l’uscita lo preleva.' } });
       passi.push({ atto: 3, titolo: 'Deposito del risultato in memoria', hud: hud('in transito', s), els: quadro({ via: 'mp', cella: 'R', pacco: [524, 136, String(s)] }),
         testo: 'Il processore trasmette il risultato alla memoria, che lo colloca nella casella R.' });
@@ -103,28 +103,28 @@ SL.registra('0.1', {
       passi.push({ atto: 3, titolo: 'Trasferimento del risultato allo schermo', hud: hud('in transito', s), els: quadro({ via: 'mu', cella: 'R', pacco: [620, 76, String(s)] }),
         testo: 'Una copia del contenuto della casella R viene trasmessa al dispositivo di uscita.' });
       passi.push({ atto: 3, titolo: 'Lo schermo mostra ' + s, calc: p.a + ' + ' + p.b + ' = ' + s, hud: hud('uscita', s), els: quadro({ att: 'u', schermo: s }),
-        testo: 'Il risultato ha raggiunto la destinazione. La memoria è stata attraversata due volte: dai numeri provenienti dalla tastiera, e dal risultato diretto allo schermo.' });
+        testo: 'Lo schermo mostra il numero che ha ricevuto dalla casella R. Nelle caselle A e B si possono ancora leggere i due addendi.' });
       return { passi, esito: 'memoria' };
     }
   },
   bilancio: {
     regola: [
-      'Ogni calcolatore è composto da quattro parti: i dispositivi di ingresso, la memoria, il processore e i dispositivi di uscita.',
-      'I dati entrano dai dispositivi di ingresso e sono conservati in memoria. Il processore li legge, li elabora e deposita il risultato in memoria, da dove i dispositivi di uscita lo prelevano.'
+      'Nel modello della calcolatrice, la tastiera riceve i numeri, la memoria li conserva, il processore li somma e lo schermo mostra il risultato.',
+      'Quando il processore legge A e B, i due numeri rimangono nelle rispettive caselle. Solo la scrittura in R cambia il contenuto della memoria durante il calcolo.'
     ],
     errori: [
-      ['Attribuire al processore la conservazione dei dati.', 'Il processore trattiene un dato per la durata di una sola operazione. La conservazione spetta alla memoria.'],
-      ['Trascurare il passaggio dalla memoria.', 'Un numero digitato raggiunge lo schermo soltanto dopo essere transitato dalle caselle.'],
+      ['Confondere il calcolo con la scrittura del risultato.', 'Il processore calcola la somma. Solo al passo successivo il risultato arriva alla casella R.'],
+      ['Trascurare il passaggio dalla memoria.', 'Nella figura, lo schermo riceve il risultato dalla casella R.'],
       ['Considerare ingresso e uscita come dispositivi sempre distinti.', 'Uno schermo tattile svolge entrambi i compiti: acquisisce i tocchi e presenta le immagini.']
     ],
     saFare: ['Indicare le quattro parti di un calcolatore e il compito di ciascuna.', 'Descrivere il tragitto di un dato dall’ingresso all’uscita.', 'Individuare in un oggetto di uso comune ingresso, memoria, processore e uscita.'],
     esercizi: [
       { d: 'In quale parte del calcolatore viene eseguita la somma di due numeri?', guida: 'Si scelga la parte.', o: [
         { t: 'Nella memoria', fb: 'La memoria conserva i due numeri e il risultato. L’operazione è eseguita da un’altra parte.' },
-        { t: 'Nel processore', ok: true, fb: 'Il processore è la sola parte che esegue operazioni sui dati.' },
+        { t: 'Nel processore', ok: true, fb: 'Il processore legge i due addendi ed esegue la somma.' },
         { t: 'Nello schermo', fb: 'Lo schermo è un dispositivo di uscita: presenta il risultato che riceve.' }] },
-      { d: 'Un numero è stato appena digitato, e nessun altro tasto è stato premuto. In quale parte si trova?', guida: 'Si scelga la parte.', o: [
-        { t: 'Nella tastiera', fb: 'La tastiera lo ha già trasmesso: un dispositivo di ingresso è privo della capacità di trattenere i dati.' },
+      { d: 'La tastiera ha finito di trasmettere il primo numero. Il tasto + deve ancora essere premuto. Dove si trova il numero nella calcolatrice?', guida: 'Si scelga la parte.', o: [
+        { t: 'Nella tastiera', fb: 'La tastiera ha completato il trasferimento. La casella A contiene il primo numero.' },
         { t: 'Nella memoria', ok: true, fb: 'Il numero resta in una casella, in attesa di essere utilizzato dal processore.' },
         { t: 'Nel processore', fb: 'Il processore lo leggerà soltanto quando dovrà eseguire un’operazione. Fino ad allora il numero resta in memoria.' }] }
     ]

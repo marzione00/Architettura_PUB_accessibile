@@ -20,12 +20,12 @@ SL.registra('3.5.1', {
     titolo: 'Istruzioni sovrapposte nel tempo',
     termini: ['pipeline', 'stadio', 'latenza', 'throughput'],
     testo: [
-      'La CPU multiciclo suddivide il lavoro in passi e li percorre con un’istruzione alla volta. Mentre l’istruzione si trova al terzo passo, i circuiti dei primi due restano in attesa. La [[pipeline]] elimina tale attesa: non appena un’istruzione lascia il primo passo, vi entra la successiva. Più istruzioni sono così in esecuzione contemporaneamente, ciascuna in un passo diverso.',
-      'Ogni passo prende il nome di [[stadio]]. Fra uno stadio e il successivo sono posti dei registri, che a ogni fronte del clock trasferiscono in avanti il lavoro compiuto. In ogni ciclo, ogni stadio ospita un’istruzione diversa.',
+      'Nella CPU multiciclo la seconda istruzione attende che la prima abbia finito tutti i passi. In una [[pipeline]] può iniziare prima. Nel secondo ciclo, per esempio, la prima istruzione passa alla decodifica mentre la CPU preleva la seconda.',
+      'Ciascun passo è uno [[stadio]]. I registri fra due stadi consecutivi trasmettono i risultati al fronte attivo del clock. Se entra un’istruzione indipendente a ogni ciclo e il flusso prosegue senza arresti, la pipeline si riempie. A quel punto ogni stadio ospita un’istruzione diversa.',
       { fig: 'scena', w: 720, h: 150, titolo: 'Tre istruzioni in una pipeline di cinque stadi', nota: 'Le colonne sono i cicli. In ogni casella, lo stadio in cui l’istruzione si trova.', els:
         SL.pipe.diagramma('g', [{ n: 'I1', da: 1, s: ['1', '2', '3', '4', '5'] }, { n: 'I2', da: 2, s: ['1', '2', '3', '4', '5'] }, { n: 'I3', da: 3, s: ['1', '2', '3', '4', '5'] }], { x: 110, y: 6, passo: 84, cicli: 7, py: 38, h: 30 }) },
-      'Due misure descrivono una pipeline, e sono facilmente confuse. La [[latenza]] è il tempo che una singola istruzione impiega per attraversare tutti gli stadi: con k stadi e un periodo T vale k × T. Il [[throughput]] è il numero di istruzioni completate nell’unità di tempo, cioè la frequenza con cui esse escono dall’ultimo stadio: a regime vale un’istruzione per ciclo.',
-      'La singola istruzione impiega sempre k cicli, e la pipeline lascia invariata tale latenza. Il vantaggio riguarda le uscite, che divengono più frequenti: una ogni T, a fronte di una ogni k × T nella macchina che procede con un’istruzione alla volta.',
+      'Nella figura la prima istruzione entra al ciclo 1 ed esce alla fine del ciclo 5. Il tempo che impiega ad attraversare la pipeline è la [[latenza]]. Con k stadi di durata T, in assenza di arresti, vale k × T.',
+      'Il [[throughput]] misura quante istruzioni si completano nell’unità di tempo. Nella figura le tre istruzioni terminano alla fine dei cicli 5, 6 e 7. Ciascuna richiede cinque cicli, ma le uscite distano un solo ciclo. Per un flusso continuo di istruzioni indipendenti, a regime si completa un’istruzione ogni T.',
       'Quando N istruzioni entrano una per ciclo in una pipeline vuota, la prima esce alla fine del ciclo k, e l’ultima N − 1 cicli più tardi. Occorrono complessivamente k + N − 1 cicli. I primi k − 1, durante i quali nessuna istruzione esce, costituiscono il riempimento.'
     ]
   },

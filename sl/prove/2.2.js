@@ -37,14 +37,14 @@
       const b = r.int(3, 12); let a = r.int(20, 200); if (a % b === 0) a += 1;
       const q = Math.floor(a / b), resto = a % b, chiede = r.scegli(['rax', 'rdx']), giusto = chiede === 'rax' ? q : resto;
       return { u: '2.2.3', d: 'RDX contiene 0, RAX contiene ' + a + ' e RCX contiene ' + b + '. Quanto vale ' + chiede.toUpperCase() + ' dopo `div rcx`?', segnaposto: 'Un numero', giuste: I(giusto),
-        ok: 'Il divisore ' + b + ' è contenuto ' + q + ' volte in ' + a + ', con il resto di ' + resto + '. Il quoziente è scritto in RAX e il resto in RDX.',
+        ok: a + ' = ' + q + ' × ' + b + ' + ' + resto + '. RAX contiene il quoziente ' + q + ' e RDX il resto ' + resto + '.',
         diagnosi: [
           { se: I(chiede === 'rax' ? resto : q), msg: chiede === 'rax' ? 'Il valore indicato è il resto, scritto in RDX. RAX riceve il quoziente.' : 'Il valore indicato è il quoziente, scritto in RAX. RDX riceve il resto.' },
           { se: I(a), msg: 'Il valore indicato è il dividendo. Dopo DIV, RAX contiene il quoziente e RDX il resto.' },
           { se: chiede === 'rdx' ? ['0'] : I(q + 1), msg: chiede === 'rdx' ? 'Zero era il contenuto di RDX prima della divisione. DIV vi scrive il resto.' : 'Il quoziente è intero ed è inferiore: ' + (q + 1) + ' × ' + b + ' supera ' + a + '.' }
         ],
         altro: 'Il valore è diverso. Si calcoli quante volte ' + b + ' è contenuto in ' + a + ' e quale resto si ottiene.',
-        indizi: ['DIV scrive il quoziente in RAX e il resto in RDX.', b + ' è contenuto ' + q + ' volte in ' + a + '.', q + ' × ' + b + ' dà ' + q * b + '.'],
+        indizi: ['DIV scrive il quoziente in RAX e il resto in RDX.', 'Il quoziente intero di ' + a + ' diviso per ' + b + ' è ' + q + '.', q + ' × ' + b + ' dà ' + q * b + '.'],
         svolgimento: ['Dividendo: RDX:RAX = ' + a + '.', 'Quoziente: ' + a + ' ÷ ' + b + ' = ' + q + ', scritto in RAX.', 'Resto: ' + a + ' − ' + q * b + ' = ' + resto + ', scritto in RDX.', 'Riscontro: ' + q + ' × ' + b + ' + ' + resto + ' = ' + a + '.'] };
     },
     // 2.2.4 · il valore scritto da una LEA

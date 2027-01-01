@@ -29,7 +29,7 @@
         ]),
         altro: 'Il numero è diverso. Si sottragga il ciclo in cui il dato è pronto dal ciclo della lettura.',
         indizi: ['Il dato è pronto dal ciclo ' + fine + '.', 'Il driver lo legge al ciclo ' + t + '.', t + ' − ' + fine + '.'],
-        svolgimento: ['Dato pronto: ciclo ' + fine + '.', 'Lettura: ciclo ' + t + '.', 'Ritardo: ' + (t - fine) + ' cicli.'] };
+        svolgimento: ['Dato pronto: ciclo ' + fine + '.', 'Lettura: ciclo ' + t + '.', 'Ritardo: ' + (t - fine === 1 ? 'un ciclo.' : (t - fine) + ' cicli.')] };
     },
     // 4.3.2 · ritardo e lavoro del polling
     (r) => {
@@ -84,7 +84,7 @@
         const b = r.scegli([2, 4, 5, 8, 10, 16]), n = r.int(b + 1, 6 * b), fisso = r.scegli([30, 40, 50]), dato = r.scegli([2, 3, 4]), irq = Math.ceil(n / b), cosa = r.int(0, 1), v = cosa ? irq * fisso + n * dato : irq, giuste = I(v);
         const testa = 'Un controller riceve ' + n + ' campioni e invia un interrupt ogni ' + b + ', più uno per i campioni residui alla fine. ';
         return { u: '4.3.4', d: testa + (cosa ? 'Un ingresso nel gestore costa ' + fisso + ' cicli, la lettura di un campione ' + dato + '. Quanti cicli occorrono complessivamente?' : 'Quanti interrupt sono prodotti?'), segnaposto: 'Un numero', giuste,
-          ok: cosa ? 'Gli interrupt sono ' + irq + ': ' + irq + ' × ' + fisso + ' + ' + n + ' × ' + dato + ' = ' + v + '.' : (n % b ? Math.floor(n / b) + ' gruppi pieni, più uno per i campioni residui: ' + irq + '.' : n + ' diviso ' + b + ' dà ' + irq + ', senza resto.'),
+          ok: cosa ? 'Gli interrupt sono ' + irq + ': ' + irq + ' × ' + fisso + ' + ' + n + ' × ' + dato + ' = ' + v + '.' : (n % b ? (Math.floor(n / b) === 1 ? 'Un gruppo completo' : Math.floor(n / b) + ' gruppi completi') + ' e un gruppo con i campioni rimasti richiedono in tutto ' + irq + ' interrupt.' : n + ' diviso ' + b + ' dà ' + irq + ', senza resto.'),
           diagnosi: DIAG(giuste, [
             n % b ? { se: I(cosa ? Math.floor(n / b) * fisso + n * dato : Math.floor(n / b)), msg: 'I campioni residui alla fine richiedono un interrupt ulteriore.' } : null,
             cosa ? { se: I(irq * fisso), msg: 'Mancano le letture dei campioni, ' + dato + ' cicli ciascuna.' } : { se: I(n), msg: 'Questo sarebbe il numero con un interrupt per campione.' },

@@ -5,13 +5,13 @@ SL.registra('0.4', {
   concetti: [['richiami', 'Richiami'], ['idea', 'Idea'], ['esperimento', 'Esperimento'], ['riproduci', 'Esecuzione'], ['bilancio', 'Bilancio']],
   filigrana: ['riproduci', 'esperimento', 'idea'],
   richiami: {
-    guida: 'L’unità ha per argomento il sito stesso. I tre richiami che seguono mostrano la forma in cui, in ogni unità, sono riproposti gli argomenti già trattati.',
+    guida: 'I tre riquadri riprendono le unità precedenti. In ciascuno è indicata l’unità in cui è stata introdotta la nozione.',
     carte: [
-      { sim: 'cpu', da: 'Dall’unità 0.1', t: 'Le quattro parti', d: 'Ingresso, memoria, processore e uscita: ogni calcolatore è composto da queste quattro parti.' },
+      { sim: 'cpu', da: 'Dall’unità 0.1', t: 'Le quattro parti', d: 'La calcolatrice mostra come collaborano tastiera, memoria, processore e schermo.' },
       { sim: 'operation', da: 'Dall’unità 0.2', t: 'Programma e dati', d: 'Un programma è una sequenza ordinata di istruzioni. Durante l’esecuzione resta invariato, mentre i dati cambiano.' },
       { sim: 'puntatore', da: 'Dall’unità 0.3', t: 'Posizione e peso', d: 'Il valore di una cifra è il prodotto fra la cifra e il peso della posizione occupata.' }
     ],
-    domanda: { d: 'Ogni richiamo si conclude con una breve domanda, come la seguente. Quante fasi compaiono nella barra posta sotto il titolo?', o: [
+    domanda: { d: 'Quante fasi compaiono nella barra sotto il titolo?', o: [
       { t: '3', fb: 'Le caselle della barra posta sotto il titolo sono cinque.' },
       { t: '5', ok: true, fb: 'Richiami, esposizione, esperimento, esecuzione guidata e bilancio.' },
       { t: '7', fb: 'Le caselle della barra posta sotto il titolo sono cinque.' }
@@ -21,22 +21,22 @@ SL.registra('0.4', {
     titolo: 'Le cinque fasi di un’unità',
     termini: ['esperimento', 'previsione', 'passo'],
     testo: [
-      'Ogni unità del sito è organizzata nello stesso modo, in cinque fasi disposte da sinistra a destra. La barra posta sotto il titolo le presenta tutte: la fase corrente è evidenziata in ambra, e ogni altra fase è raggiungibile con un clic. Tutte le fasi sono sempre accessibili, e il sito non conserva traccia del punto raggiunto. L’ordine indicato è quello consigliato a chi affronta l’argomento per la prima volta.',
-      'La prima fase, i richiami, riunisce i prerequisiti necessari. La seconda, l’esposizione, tratta l’argomento nuovo; i termini tecnici vi compaiono evidenziati, e un clic ne mostra la definizione. La terza fase introduce l’[[esperimento]]: ne descrive lo svolgimento, elenca gli elementi presenti sulla scena e richiede una [[previsione]].',
-      'La previsione precede l’osservazione dell’esito, e consiste nel dichiarare il risultato atteso. Una previsione corretta conferma la comprensione dell’argomento. Una previsione errata è ancora più utile, poiché individua il punto preciso in cui il ragionamento si discosta dal comportamento della macchina.',
-      'La quarta fase è l’esecuzione guidata. La scena avanza di un [[passo]] alla volta, e ogni passo è accompagnato da una descrizione. È possibile procedere in avanti e all’indietro, avviare l’avanzamento automatico, oppure selezionare il modo guidato, nel quale alcuni passi richiedono una risposta. I dati di partenza sono modificabili, e l’esperimento può essere ripetuto su un caso diverso.',
-      'La quinta fase, il bilancio, confronta la previsione con l’esito, enuncia la regola, elenca gli errori più frequenti e propone alcuni esercizi. La correzione riconosce gli errori tipici e risponde a ciascuno con un commento specifico. Sono disponibili fino a tre indizi, via via più dettagliati.'
+      'La barra sotto il titolo mostra le cinque fasi dell’unità. La fase in corso è evidenziata in ambra. Si può passare da una fase all’altra in qualsiasi momento.',
+      'I richiami riprendono le nozioni già incontrate. L’esposizione introduce l’argomento e permette di consultare le definizioni dei termini evidenziati. La terza fase presenta l’[[esperimento]] e chiede una [[previsione]] sul risultato.',
+      'Per esempio, una lampada spenta cambia stato due volte. Per prevedere lo stato finale si può seguire mentalmente ogni cambiamento e poi confrontarlo con la scena.',
+      'Nella quarta fase ogni [[passo]] mostra che cosa è cambiato. Nel modo «Osserva» si può avanzare, tornare indietro o avviare la riproduzione automatica. Nel modo «Guidato» alcune domande richiedono una risposta prima di continuare.',
+      'Il bilancio riassume la regola e propone esercizi. Dopo un’esecuzione completa mostra anche il confronto fra previsione ed esito. Gli esercizi a risposta scritta offrono tre indizi e uno svolgimento.'
     ]
   },
   esperimento: {
     faremo: [
-      'I comandi sono presentati su un esperimento elementare. Tre lampade sono spente, e una sequenza di comandi le accende o le spegne, una alla volta.',
-      'Ogni comando inverte lo stato di una lampada: una lampada spenta si accende, una lampada accesa si spegne. Si selezioni il numero di comandi da eseguire, si indichi la previsione nel riquadro a fianco e si passi alla fase 4.'
+      'All’inizio le tre lampade sono spente. Ogni comando agisce su una sola lampada. Se è spenta si accende. Se è accesa si spegne.',
+      'Per la previsione si consideri il numero di comandi indicato nella domanda. Nella fase 4 si potrà modificare il numero di comandi e formulare una nuova previsione.'
     ],
     vedrai: [
       ['idea', 'Le tre lampade', 'In alto. Una lampada accesa è azzurra, una spenta è grigia.'],
       ['richiami', 'La sequenza dei comandi', 'In basso. Il comando in esecuzione è evidenziato in ambra.'],
-      ['riproduci', 'I pulsanti', '«Passo successivo» avanza di un passo, «Riproduzione» avvia l’avanzamento automatico, la barra consente di raggiungere un passo qualsiasi.']
+      ['riproduci', 'I pulsanti', '«Passo successivo» avanza di un passo, «Riproduzione» avvia l’avanzamento automatico, nel modo «Osserva» la barra permette di raggiungere un passo qualsiasi.']
     ]
   },
   lab: {
@@ -49,7 +49,7 @@ SL.registra('0.4', {
       domanda: (p) => 'Vengono eseguiti i primi ' + p.n + ' comandi della sequenza 1, 2, 1, 3, 2, 2, 1, 3. Ogni numero indica la lampada da invertire. Quante lampade risultano accese al termine?',
       opzioni: () => [0, 1, 2, 3]
     },
-    confronto: (pred, esito) => 'La previsione indicava ' + pred + (pred === 1 ? ' lampada accesa' : ' lampade accese') + '. Al termine sono ' + esito + '. ' + (pred === esito ? 'La previsione coincide con l’esito.' : 'Una lampada invertita un numero pari di volte ritorna spenta: occorre contare le occorrenze di ciascun numero nella sequenza.'),
+    confronto: (pred, esito) => 'La previsione indicava ' + pred + (pred === 1 ? ' lampada accesa' : ' lampade accese') + '. ' + (esito === 1 ? 'Alla fine resta accesa una lampada. ' : 'Alla fine restano accese ' + esito + ' lampade. ') + (pred === esito ? 'La previsione coincide con l’esito.' : 'Una lampada invertita un numero pari di volte ritorna spenta: occorre contare le occorrenze di ciascun numero nella sequenza.'),
     costruisci(p) {
       const el = SL.el, SEQ = [1, 2, 1, 3, 2, 2, 1, 3].slice(0, p.n), passi = [];
       const on = [false, false, false];
@@ -70,7 +70,7 @@ SL.registra('0.4', {
         if (passi.length) passi[passi.length - 1].chiedi = chiedi;
         on[c - 1] = !prima;
         passi.push({ atto: 1, titolo: 'Comando ' + (k + 1) + ': inversione della lampada ' + c, calc: 'lampada ' + c + ': ' + (prima ? 'accesa → spenta' : 'spenta → accesa'), hud: hud(k), els: quadro(k),
-          testo: 'La lampada ' + c + ' era ' + (prima ? 'accesa e si spegne' : 'spenta e si accende') + '. Le lampade accese sono ora ' + accese() + '.' + (k === 1 ? ' «Passo precedente» consente di tornare indietro in qualsiasi momento.' : k === 2 ? ' La barra posta sotto la scena consente di raggiungere direttamente un altro passo.' : '') });
+          testo: 'La lampada ' + c + ' era ' + (prima ? 'accesa e si spegne' : 'spenta e si accende') + '. ' + (accese() === 1 ? 'Ora è accesa una sola lampada.' : 'Lampade accese in totale: ' + accese() + '.') + (k === 1 ? ' «Passo precedente» consente di tornare indietro in qualsiasi momento.' : k === 2 ? ' Nel modo «Osserva» la barra permette di raggiungere direttamente un altro passo.' : '') });
       });
       passi.push({ atto: 2, titolo: 'Sequenza terminata', calc: 'lampade accese = ' + accese(), hud: hud(null), els: quadro(SEQ.length),
         testo: 'Tutti i comandi sono stati eseguiti. Sotto la scena compare il confronto fra la previsione e l’esito. Modificando il numero di comandi, in alto, l’esperimento si ripete su un caso diverso.' });
@@ -79,26 +79,26 @@ SL.registra('0.4', {
   },
   bilancio: {
     regola: [
-      'Ogni unità comprende cinque fasi: richiami, esposizione, esperimento, esecuzione guidata e bilancio. L’ordine di consultazione è libero.',
-      'Negli esperimenti la previsione precede l’esecuzione. Il confronto fra il risultato atteso e quello osservato è il momento di maggiore efficacia didattica.'
+      'La terza fase richiede una previsione. Nella quarta si può seguire ogni comando e nella quinta si ritrovano il risultato e gli esercizi.',
+      'Per spiegare una differenza fra previsione ed esito si può tornare al primo comando che ha prodotto un effetto inatteso.'
     ],
     errori: [
-      ['Formulare la previsione a caso.', 'Una previsione ragionata, anche se errata, indica il punto in cui il ragionamento va corretto.'],
+      ['Formulare la previsione a caso.', 'Per controllare la previsione si può annotare lo stato di ciascuna lampada dopo ogni comando.'],
       ['Osservare la scena senza leggere la descrizione.', 'Ogni passo motiva il cambiamento avvenuto sulla scena.'],
-      ['Limitarsi al caso proposto.', 'La modifica dei dati mostra se la regola è stata compresa, oppure soltanto memorizzata.']
+      ['Limitarsi al caso proposto.', 'Dopo cinque comandi resta accesa una lampada. Si può prevedere che cosa accadrà aggiungendo il sesto comando, poi verificarlo.']
     ],
     saFare: ['Passare da una fase all’altra mediante la barra posta sotto il titolo.', 'Formulare una previsione e confrontarla con l’esito.', 'Impiegare i modi «Osserva» e «Guidato», e modificare i dati di un esperimento.'],
     esercizi: [
       { d: 'Esercizio dimostrativo sul funzionamento della correzione: quanto vale 6 + 7? Prima della risposta corretta è utile inserire 67 oppure 42, e leggere i commenti.', segnaposto: 'Un numero', giuste: ['13'],
-        ok: 'La somma è 13. Negli esercizi delle altre unità il commento motiva anche la correttezza della risposta.',
+        ok: 'La somma è 13. Aggiungendo prima 4 a 6 si ottiene 10. Rimane da aggiungere 3.',
         diagnosi: [
-          { se: ['67'], msg: 'Le due cifre sono state accostate. La correzione ha riconosciuto questo errore specifico: lo stesso meccanismo opera in tutti gli esercizi.' },
-          { se: ['42'], msg: 'I due numeri sono stati moltiplicati. Anche questo errore è fra quelli riconosciuti.' },
-          { se: ['1'], msg: 'È stata eseguita una sottrazione. La domanda richiede una somma.' }
+          { se: ['67'], msg: 'Si ottiene 67 scrivendo le due cifre una accanto all’altra. Il segno + richiede di sommare i due numeri.' },
+          { se: ['42'], msg: '42 è il prodotto di 6 e 7. Qui è richiesta la somma.' },
+          { se: ['1'], msg: '1 è la differenza fra 7 e 6. Qui è richiesta la somma.' }
         ],
-        altro: 'La risposta è diversa. Per gli errori estranei all’elenco di quelli tipici la correzione fornisce comunque un’indicazione: qui occorre sommare 6 e 7.',
+        altro: 'Per arrivare da 6 a 10 occorre aggiungere 4. Si calcoli quanto resta da aggiungere per completare la somma.',
         indizi: ['Il primo indizio è generico: si tratta di una somma.', 'Il secondo indizio è più preciso: 6 + 7 è uguale a 6 + 4 + 3.', 'Il terzo indizio conduce in prossimità della risposta: 10 + 3.'],
-        svolgimento: ['6 + 7 = 13.', 'Negli esercizi delle altre unità lo svolgimento diventa disponibile dopo due tentativi, e riporta tutti i passaggi.'] },
+        svolgimento: ['6 + 7 = 13.', 'Lo svolgimento è disponibile dopo due tentativi oppure appena si dà la risposta corretta.'] },
       { d: 'Secondo esercizio dimostrativo, a scelta. Una lampada spenta riceve tre volte di seguito il comando che ne inverte lo stato. In quale stato si trova al termine?', guida: 'Si scelga la risposta. Ogni opzione dispone di un proprio commento.', o: [
         { t: 'Accesa', ok: true, fb: 'Dopo la prima inversione è accesa, dopo la seconda è spenta, dopo la terza è di nuovo accesa.' },
         { t: 'Spenta', fb: 'Sarebbe spenta dopo due inversioni. La terza la riaccende.' },

@@ -58,12 +58,12 @@
       if (cosa === 1) { const v = l * b, giuste = CON(v, ['byte']); return { u: '4.5.2', d: 'I blocchi di un disco contengono ' + b + ' byte e sono numerati da 0. A quale byte ha inizio il blocco ' + l + '?', segnaposto: 'Un numero', giuste,
         ok: l + ' × ' + b + ' = ' + v + '.',
         diagnosi: DIAG(giuste, [
-          { se: I((l + 1) * b), msg: 'Il blocco ' + l + ' è preceduto da ' + l + ' blocchi, dal numero 0 al numero ' + (l - 1) + '.' },
-          { se: I((l - 1) * b), msg: 'Il blocco ' + l + ' è preceduto da ' + l + ' blocchi interi: la numerazione ha inizio da 0.' },
+          { se: I((l + 1) * b), msg: l === 1 ? 'Prima del blocco 1 c’è soltanto il blocco 0.' : 'Prima del blocco ' + l + ' ci sono ' + l + ' blocchi, dal numero 0 al numero ' + (l - 1) + '.' },
+          { se: I((l - 1) * b), msg: 'La numerazione inizia da 0. Prima del blocco ' + l + (l === 1 ? ' c’è un blocco intero.' : ' ci sono ' + l + ' blocchi interi.') },
           { se: I(l + b), msg: 'Numero del blocco e dimensione vanno moltiplicati.' }
         ]),
         altro: 'Il numero è diverso. Si moltiplichi il numero del blocco per la dimensione.',
-        indizi: ['Il blocco ' + l + ' è preceduto da ' + l + ' blocchi.', 'Ognuno occupa ' + b + ' byte.', l + ' × ' + b + ' = ' + v + '.'],
+        indizi: [(l === 1 ? 'Il blocco 0 precede il blocco 1.' : 'Il blocco ' + l + ' è preceduto da ' + l + ' blocchi.'), 'Ogni blocco occupa ' + b + ' byte.', l + ' × ' + b + ' = ' + v + '.'],
         svolgimento: ['Blocchi precedenti: ' + l + '.', 'Byte: ' + l + ' × ' + b + ' = ' + v + '.'] }; }
       const s = r.int(2, 9), rot = r.int(1, 5), byte = n * b, tras = byte / 128, v = (s + rot) * 1000 + tras, giuste = US(v);
       return { u: '4.5.2', d: 'Un disco legge ' + n + ' blocchi consecutivi da ' + b + ' byte. Il seek dura ' + s + ' ms, la rotazione ' + rot + ' ms, e il trasferimento procede a 128 byte per microsecondo. Qual è il tempo di servizio, in microsecondi?', segnaposto: 'Un numero', giuste,

@@ -92,7 +92,7 @@
         svolgimento: lista.map((x, j) => 'Aggiornamento ' + (j + 1) + ': ' + x + '.').concat(['Valore corrente: P' + ultima + '.']) }; }
       const giuste = I(k);
       return { u: '4.6.3', d: testa + 'Quante pagine fisiche contengono alla fine versioni superate di quel dato?', segnaposto: 'Un numero', giuste,
-        ok: 'Sono invalide P' + s + ' e le prime ' + (k - 1) + ' pagine impiegate. Soltanto P' + ultima + ' è valida.',
+        ok: 'Sono invalide ' + ['P' + s].concat(lista.slice(0, -2)).join(', ') + ' e ' + lista[k - 2] + '. Solo P' + ultima + ' contiene la versione corrente.',
         diagnosi: DIAG(giuste, [
           { se: I(k - 1), msg: 'Anche la pagina di partenza, P' + s + ', contiene una versione superata.' },
           { se: I(k + 1), msg: 'L’ultima pagina scritta, P' + ultima + ', contiene la versione corrente.' },
@@ -106,7 +106,7 @@
     (r) => {
       const v = r.int(1, 7), tr = r.scegli([25, 50]), tp = r.scegli([200, 250, 300]), te = r.scegli([1500, 2000, 3000]), cosa = r.int(0, 3);
       const testa = 'In un’unità a stato solido la lettura di una pagina richiede ' + tr + ' µs, la programmazione ' + tp + ' µs, la cancellazione di un blocco ' + te + ' µs. ';
-      if (cosa === 3) { const giuste = US(tp); return { u: '4.6.4', d: testa + 'Il computer richiede la scrittura di una pagina, e il controller dispone già di una pagina libera. Un altro blocco contiene ' + v + ' pagine valide. Quanto dura la scrittura, in microsecondi?', segnaposto: 'Un numero', giuste,
+      if (cosa === 3) { const giuste = US(tp); return { u: '4.6.4', d: testa + 'Il computer richiede la scrittura di una pagina, e il controller dispone già di una pagina libera. Un altro blocco contiene ' + (v === 1 ? 'una pagina valida' : v + ' pagine valide') + '. Quanto dura la scrittura, in microsecondi?', segnaposto: 'Un numero', giuste,
         ok: 'Con una pagina già libera è sufficiente la programmazione richiesta: ' + tp + ' µs.',
         diagnosi: DIAG(giuste, [
           { se: US(v * (tr + tp) + te + tp), msg: 'Nessun blocco va recuperato: la pagina libera è già disponibile.' },
@@ -122,8 +122,8 @@
           { se: I(v), msg: 'Alle copie va aggiunta la pagina di cui il computer aveva richiesto la scrittura.' },
           { se: I(1), msg: 'Varrebbe 1 se nessun recupero fosse necessario.' }
         ]),
-        altro: 'Il numero è diverso. Si contino tutte le pagine programmate e si divida per quelle richieste, che sono una.',
-        indizi: ['Le pagine copiate sono ' + v + '.', 'A queste si aggiunge la pagina richiesta.', (v + 1) + ' ÷ 1 = ' + (v + 1) + '.'],
+        altro: 'Il computer richiede una sola scrittura. Al totale delle pagine copiate va aggiunta la pagina richiesta.',
+        indizi: [(v === 1 ? 'Si copia una pagina.' : 'Si copiano ' + v + ' pagine.'), 'Si scrive anche la pagina richiesta.', (v + 1) + ' ÷ 1 = ' + (v + 1) + '.'],
         svolgimento: ['Programmazioni per le copie: ' + v + '.', 'Programmazione richiesta: 1.', 'Amplificazione: ' + (v + 1) + '.'] }; }
       const tot = v * (tr + tp) + te + tp, giuste = US(tot);
       return { u: '4.6.4', d: testa + coda + 'Quanto dura la scrittura, in microsecondi?', segnaposto: 'Un numero', giuste,
