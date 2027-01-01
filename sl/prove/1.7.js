@@ -14,17 +14,17 @@
       const k = r.int(2, tot - 1);
       let j = 0; while (j < 5 && confini[j + 1] <= k) j++;
       const giusto = confini[j];
-      return { u: '1.7.1', d: 'Di un record TLM1 con un nome di ' + n + ' byte sono arrivati i primi ' + k + ' byte. Su quale byte si arresta il cursore del lettore?', segnaposto: 'Il numero di un byte', giuste: I(giusto),
+      return { u: '1.7.1', d: 'Di un record TLM1 con un nome di ' + n + ' byte sono arrivati i primi ' + k + ' byte. In quale posizione si arresta il cursore del lettore, contando da zero?', segnaposto: 'Una posizione', giuste: I(giusto),
         ok: 'Il primo campo incompleto è ' + nomi[j] + ', che comincia al byte ' + giusto + ' e finirebbe al byte ' + (confini[j + 1] - 1) + '. Il cursore resta al suo inizio.',
         diagnosi: [
-          { se: I(k), msg: 'Il cursore avanza soltanto di campi interi. I byte ricevuti dopo l’inizio di un campo incompleto restano inutilizzati.' },
-          { se: I(k - 1), msg: 'Il cursore indica il primo byte ancora da leggere, e si arresta all’inizio del campo incompleto.' },
+          { se: k === giusto ? [] : I(k), msg: 'Il cursore avanza soltanto di campi interi. I byte ricevuti dopo l’inizio di un campo incompleto restano inutilizzati.' },
+          { se: k - 1 === giusto ? [] : I(k - 1), msg: 'Il cursore indica il primo byte ancora da leggere, e si arresta all’inizio del campo incompleto.' },
           { se: I(confini[j + 1]), msg: 'Quel campo è incompleto: finirebbe al byte ' + (confini[j + 1] - 1) + ', e l’ultimo byte ricevuto è il numero ' + (k - 1) + '.' },
           { se: j > 0 ? I(confini[j - 1]) : [], msg: 'Il campo che comincia in quel punto è stato ricevuto per intero, e il cursore lo supera quindi.' }
         ],
         altro: 'La posizione è diversa. Si elenchino i campi con il byte in cui cominciano e si determini il primo che i byte ricevuti lasciano incompleto.',
         indizi: ['Con un nome di ' + n + ' byte i campi cominciano ai byte 0, 4, 5, ' + (5 + n) + ' e ' + (7 + n) + '.', 'Sono stati ricevuti i byte da 0 a ' + (k - 1) + '.', 'Il primo campo incompleto è ' + nomi[j] + '.'],
-        svolgimento: ['Firma: byte da 0 a 3. Lunghezza: byte 4. Nome: byte da 5 a ' + (4 + n) + '.', 'Temperatura: byte ' + (5 + n) + ' e ' + (6 + n) + '. Tensione: byte da ' + (7 + n) + ' a ' + (tot - 1) + '.', 'Byte ricevuti: da 0 a ' + (k - 1) + '.', 'Il primo campo incompleto è ' + nomi[j] + ': il cursore si arresta sul byte ' + giusto + '.'] };
+        svolgimento: ['Firma: byte da 0 a 3. Lunghezza: byte 4. Nome: byte da 5 a ' + (4 + n) + '.', 'Temperatura: byte ' + (5 + n) + ' e ' + (6 + n) + '. Tensione: byte da ' + (7 + n) + ' a ' + (tot - 1) + '.', 'Byte ricevuti: da 0 a ' + (k - 1) + '.', 'Il primo campo incompleto è ' + nomi[j] + ': il cursore si arresta in posizione ' + giusto + '.'] };
     },
     // 1.7.2 · i due byte della temperatura
     (r) => {
@@ -36,7 +36,7 @@
         diagnosi: [
           { se: I(d), msg: 'L’intero è corretto. Manca il fattore di scala: l’intero conta decimi di grado.' },
           { se: d < 0 ? risposteGradi(w).concat(I(w)) : [], msg: 'La parola è stata letta come intero senza segno. Il bit di segno vale 1, e va quindi sottratto 65 536.' },
-          { se: risposteGradi(be).concat(I(be)), msg: 'I byte sono stati letti nell’ordine di ricezione. Il campo è little-endian, e la parola è quindi ' + HW + '.' },
+          { se: be === d ? [] : risposteGradi(be).concat(I(be)), msg: 'I byte sono stati letti nell’ordine di ricezione. Il campo è little-endian, e la parola è quindi ' + HW + '.' },
           { se: d < 0 ? risposteGradi(-d) : [], msg: 'Il valore assoluto è corretto. Va riesaminato il bit di segno della parola ' + HW + '.' }
         ],
         altro: 'Il valore è diverso. Si proceda in tre passaggi: ordine dei byte, segno, fattore di scala.',
@@ -68,7 +68,7 @@
       const esito = ris ? 'forma' : pol ? 'ok' : 'politica';
       const FORMA = 'Il byte AND 0xF8 dà 0x' + H(ris) + (ris ? ', diverso da zero: un bit riservato è acceso.' : ', cioè zero: i bit riservati sono spenti.');
       const POL = 'I tre bit di destra valgono W = ' + W + ', O = ' + O + ', A = ' + A + ', e la regola W AND (O OR A) dà ' + pol + '.';
-      return { u: '1.7.4', d: 'Nel formato dell’unità 1.7.4 il bit 0 è W, il bit 1 è O, il bit 2 è A, e gli altri cinque bit sono riservati. Giunge il byte `0x' + H(v) + '`, in binario ' + BIN(v) + '. Quale azione compie il programma?', o: [
+      return { u: '1.7.4', d: 'Nel formato dell’unità 1.7.4 il bit 0 è W, il bit 1 è O, il bit 2 è A, mentre gli altri cinque bit devono valere zero. La politica richiede W AND (O OR A). La stazione legge il byte `0x' + H(v) + '`, in binario ' + BIN(v) + '. Quale azione compie il programma?', o: [
         { t: 'Consente la modifica', ok: esito === 'ok', fb: esito === 'ok' ? FORMA + ' ' + POL : esito === 'forma' ? FORMA + ' La forma va controllata per prima, e arresta la richiesta.' : FORMA + ' ' + POL },
         { t: 'Rifiuta: byte malformato', ok: esito === 'forma', fb: esito === 'forma' ? FORMA + ' La politica non viene consultata.' : FORMA + ' Il byte rispetta il formato, e la decisione spetta quindi alla politica.' },
         { t: 'Rifiuta: accesso negato', ok: esito === 'politica', fb: esito === 'politica' ? FORMA + ' ' + POL : esito === 'forma' ? FORMA + ' Il rifiuto precede la politica, e dipende dalla forma del byte.' : FORMA + ' ' + POL }] };
@@ -81,7 +81,7 @@
       const giusta = r.scegli([250, 500, 750, 125, 375, 1500, 2250, 625]);
       const [e1, e2] = r.mescola([100, 200, 300, 400, 600, 700, 800, 900, 50, 150, 350, 10, 1100, 2200]).slice(0, 2);
       const fb = (mill) => { const f = fraz(mill); return E(mill).replace(' €', ' euro') + ' sono la frazione ' + f[0] + '/' + f[1] + '. Il denominatore ' + (f[1] & (f[1] - 1) ? 'contiene il fattore 5, quindi la scrittura binaria è periodica.' : 'è una potenza di due, e la scrittura binaria è quindi finita.'); };
-      return { u: '1.7.5', d: 'Quale di questi importi è conservato esattamente in un numero in virgola mobile?', o: [
+      return { u: '1.7.5', d: 'Quale importo in euro si può rappresentare esattamente in binary32?', o: [
         { t: E(giusta), ok: true, fb: fb(giusta) }, { t: E(e1), fb: fb(e1) }, { t: E(e2), fb: fb(e2) }] };
     },
     // 1.7.6 · il lavoro della shell e quello del programma
@@ -89,14 +89,14 @@
       const f = r.scegli(['misura.bin', 'dati.bin', 'record.bin', 'nord.bin']);
       return r.scegli([
         { u: '1.7.6', d: 'Dopo il comando `./lettore < ' + f + '` sul terminale compare «bash: ' + f + ': File o directory non esistente». Quale affermazione è vera?', o: [
-          { t: 'Il programma lettore è rimasto sul disco', ok: true, fb: 'Il messaggio comincia con il nome della shell. L’apertura del file è fallita prima dell’avvio, e nessuna istruzione di lettore è stata eseguita.' },
+          { t: 'Il programma lettore non è stato avviato', ok: true, fb: 'Il messaggio comincia con il nome della shell. L’apertura del file è fallita prima dell’avvio, e nessuna istruzione di lettore è stata eseguita.' },
           { t: 'Il programma ha letto una firma errata', fb: 'Una firma errata sarebbe segnalata dal programma, con un proprio messaggio.' },
           { t: 'Il programma ha trovato il file vuoto', fb: 'Un file vuoto esiste, e la shell lo collega senza errori. In questo caso il file manca.' }] },
-        { u: '1.7.6', d: 'Il file ' + f + ' esiste ed è vuoto. Che cosa accade con il comando `./lettore < ' + f + '`?', o: [
+        { u: '1.7.6', d: 'Il file ' + f + ' è leggibile e vuoto. Che cosa accade con il comando `./lettore < ' + f + '`?', o: [
           { t: 'Il programma viene avviato, riceve zero byte e segnala un record incompleto', ok: true, fb: 'L’apertura riesce. Alla prima lettura il programma richiede i quattro byte della firma e ne riceve zero.' },
           { t: 'La shell segnala un errore e il programma resta sul disco', fb: 'Per la shell un file vuoto si apre come qualunque altro. Il contenuto è estraneo al suo controllo.' },
           { t: 'Il programma viene avviato e stampa una misura con i valori a zero', fb: 'Senza byte da leggere il primo campo è incompleto, e il programma si arresta a quel punto.' }] },
-        { u: '1.7.6', d: 'Nel comando `./lettore < ' + f + '`, in quale momento viene aperto il file ' + f + '?', o: [
+        { u: '1.7.6', d: 'Nel modello dell’unità 1.7.6, con `./lettore < ' + f + '`, in quale momento viene aperto il file ' + f + '?', o: [
           { t: 'Prima che lettore venga caricato, nel processo figlio della shell', ok: true, fb: 'La redirezione è una richiesta rivolta alla shell, che la prepara prima di sostituire il programma del figlio con lettore.' },
           { t: 'Quando lettore richiede i primi byte', fb: 'Alla prima lettura il collegamento esiste già, preparato dalla shell.' },
           { t: 'Quando lettore termina', fb: 'A quel punto il file è già stato letto. L’apertura precede l’avvio del programma.' }] },
@@ -115,7 +115,7 @@
         return { u: '1.7.7', d: 'Si codifichi la temperatura di ' + T.gradi(d) + ' gradi per un record TLM1. Si scrivano i due byte nell’ordine in cui compaiono nel record.', segnaposto: 'Due byte, per esempio 1A 2B', giuste: scritte(g),
           ok: T.gradi(d) + ' gradi sono ' + T.virgola(d) + ' decimi. Su sedici bit' + (d < 0 ? ': 65 536 − ' + piu + ' = ' + N(w) + ', cioè' : ' l’intero è') + ' 0x' + H(b1) + H(b0) + '. In ordine little-endian: ' + H(b0) + ' ' + H(b1) + '.',
           diagnosi: [
-            { se: scritte(inv).concat(['0x' + inv]), msg: 'La parola è corretta. Nel record i byte sono disposti in ordine little-endian, a partire dal meno significativo.' },
+            { se: g === inv ? [] : scritte(inv).concat(['0x' + inv]), msg: 'La parola è corretta. Nel record i byte sono disposti in ordine little-endian, a partire dal meno significativo.' },
             { se: d < 0 ? scritte(pos) : [], msg: 'Sono stati codificati +' + piu + ' decimi. La temperatura è inferiore a zero, e occorre quindi il complemento a due.' }
           ],
           altro: 'I byte sono diversi. Si proceda in tre passaggi: fattore di scala, ' + (d < 0 ? 'complemento a due su sedici bit, ' : 'scrittura su sedici bit, ') + 'ordine dei byte.',
@@ -125,11 +125,14 @@
       const [byte, parola, valore, esito, perche] = r.scegli([
         ['00 00 00 C0', '0xC0000000', '−2 volt', 'dominio', 'un valore negativo, esterno al dominio che va da 0 a 5 volt'],
         ['00 00 40 41', '0x41400000', '12 volt', 'dominio', 'un valore oltre il massimo del dominio, che va da 0 a 5 volt'],
-        ['00 00 C0 7F', '0x7FC00000', 'un NaN', 'dominio', 'una parola che non corrisponde ad alcun numero, ed è esterna a qualunque dominio'],
+        ['00 00 C0 7F', '0x7FC00000', 'un NaN', 'dominio', 'un dato escluso dal dominio delle tensioni finite'],
+        ['00 00 80 7F', '0x7F800000', 'un infinito positivo', 'dominio', 'un dato escluso dal dominio delle tensioni finite'],
+        ['00 00 00 00', '0x00000000', '0 volt', 'ok', 'l’estremo inferiore del dominio, incluso'],
+        ['00 00 A0 40', '0x40A00000', '5 volt', 'ok', 'l’estremo superiore del dominio, incluso'],
         ['00 00 50 40', '0x40500000', '3,25 volt', 'ok', 'un valore che rientra nel dominio, da 0 a 5 volt'],
         ['00 00 00 3F', '0x3F000000', '0,5 volt', 'ok', 'un valore che rientra nel dominio, da 0 a 5 volt']]);
       const CODA = 'la parola ' + parola + ', che in virgola mobile è ' + valore + ': ' + perche + '.', SPIEGA = 'I quattro byte formano ' + CODA;
-      return { u: '1.7.7', d: 'Una copia di un record TLM1 ha la firma corretta, un nome formato da caratteri ASCII e tutti i byte previsti. La temperatura è nel dominio. Gli ultimi quattro byte sono `' + byte + '`. Quale azione compie un lettore completo?', o: [
+      return { u: '1.7.7', d: 'Il messaggio contiene un solo record TLM1 completo. Firma, lunghezza del nome, caratteri ASCII e temperatura hanno superato i controlli. Gli ultimi quattro byte sono `' + byte + '`. Quale azione compie un lettore completo?', o: [
         { t: 'Accetta il record', ok: esito === 'ok', fb: SPIEGA },
         { t: 'Lo rifiuta al controllo sui byte disponibili', fb: 'I quattro byte della tensione sono stati tutti ricevuti, e tale controllo è quindi superato. Formano ' + CODA },
         { t: 'Lo rifiuta al controllo sul dominio della tensione', ok: esito === 'dominio', fb: SPIEGA }] };

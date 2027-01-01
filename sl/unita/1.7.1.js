@@ -17,24 +17,24 @@ SL.registra('1.7.1', {
     ] }
   },
   idea: {
-    titolo: 'Le medesime domande per ogni campo',
+    titolo: 'Dove comincia e dove finisce un campo',
     termini: ['record'],
     testo: [
-      'I capitoli precedenti hanno trattato una regola alla volta: i caratteri, l’ordine dei byte, gli interi con segno, la virgola mobile. I dati che un programma riceve nella pratica combinano tutte queste regole in una sola sequenza di byte. Il capitolo le applica congiuntamente, su un unico esempio sviluppato fino all’ultima unità.',
-      'L’esempio è una stazione meteorologica. Un sensore misura una temperatura e la tensione della propria batteria, e trasmette le due misure insieme al proprio nome. L’insieme dei campi che descrive una misura prende il nome di [[record]]. Trasmettitore e lettore condividono un formato, qui denominato TLM1 dalle iniziali di telemetria, cioè la trasmissione a distanza di misure.',
+      'Il sensore «Nord» invia alla stazione meteorologica il proprio nome, la temperatura dell’aria e la tensione della batteria. Al lettore arrivano quindici byte. Per ricavarne le due misure deve prima separare i caratteri del nome dai numeri.',
+      'Il gruppo di campi che descrive questa rilevazione costituisce un [[record]]. Per la telemetria, cioè la trasmissione a distanza delle misure, il sensore e la stazione usano un formato comune che in questo esempio prende il nome di TLM1.',
       'Il formato TLM1 prevede cinque campi, sempre nello stesso ordine. Il primo è la [[firma]], formata dai quattro caratteri ASCII «TLM1». Il secondo è un byte che dichiara la lunghezza del nome. Il terzo è il nome del sensore, con un carattere ASCII per byte. Il quarto è la temperatura, in due byte. Il quinto è la tensione, in quattro byte.',
       { fig: 'scena', w: 790, h: 124, titolo: 'Il record del sensore «Nord»', nota: 'Quindici byte complessivi. Sopra ogni cella è indicato il numero del relativo posto, contato da zero.',
         els: SL.tlm.striscia('g', SL.tlm.codifica('Nord', -35, 1.5), { x: 20, y: 30, cur: 15 }).concat(SL.tlm.nomi('n', 4, { x: 20, y: 92, cur: 15 })) },
-      'Quattro campi hanno larghezza fissa. Il nome varia da sensore a sensore, ed è pertanto preceduto dalla propria lunghezza. Ne discende una conseguenza ricorrente nel capitolo: la posizione della temperatura e della tensione dipende dal nome. Con un nome di quattro byte la temperatura comincia al byte 9, mentre con un nome di sei byte comincia al byte 11.',
-      'La lettura di un record applica a ogni campo le cinque domande dell’unità 1.3.5. La prima riguarda il punto in cui il campo comincia, e la risposta è il cursore. La seconda riguarda la larghezza, che è fissata dal formato oppure da un campo letto in precedenza. La terza accerta se i byte necessari sono stati tutti ricevuti, e si risolve confrontando la larghezza con i byte rimasti. Le ultime due riguardano l’ordine in cui i byte vanno considerati e il loro significato, entrambi fissati dal formato.',
-      'L’ordine delle domande è vincolante. La terza va risolta prima delle ultime due, poiché un campo ricevuto in parte è privo di valore. Una trasmissione può interrompersi in qualunque punto, anche all’interno dei quattro byte della tensione. Un lettore che interpretasse i tre byte ricevuti, completandoli con il contenuto delle celle successive, fornirebbe al resto del programma una misura priva di fondamento.',
-      'Questa unità tratta le prime tre domande. Le altre due, cioè la regola di lettura di ciascun campo, sono oggetto dell’unità successiva.'
+      'Le posizioni si contano da zero. La firma e il byte della lunghezza occupano le prime cinque posizioni. Con un nome di quattro byte la temperatura comincia in posizione 9, con un nome di sei in posizione 11. La tensione comincia due posizioni più avanti.',
+      'Il cursore indica la posizione iniziale del prossimo campo. Per stabilirne la larghezza si consulta il formato oppure, nel caso del nome, il byte appena letto. I byte disponibili sono quelli ricevuti meno quelli già consumati.',
+      'Prima di interpretare un campo il lettore verifica di averne ricevuto tutti i byte. Se la trasmissione si interrompe dopo il terzo byte della tensione, il quarto manca. Completarlo con uno zero introdurrebbe un dato che il sensore non ha inviato.',
+      'Questi tre passaggi riprendono il metodo dell’unità 1.3.5. Nell’unità successiva si esaminano l’ordine dei byte e il significato di ciascun campo.'
     ]
   },
   esperimento: {
     faremo: [
       'Un lettore riceve il record del sensore «Nord», lungo quindici byte. Un controllo fissa quanti di tali byte giungono a destinazione: tutti, oppure soltanto i primi.',
-      'Il cursore è seguito un campo alla volta. Per ogni campo il lettore confronta la larghezza richiesta con i byte rimasti, e si arresta al primo campo incompleto. Dopo il caso proposto, è istruttivo interrompere la trasmissione all’interno del nome.'
+      'Con dieci byte ricevuti il nome è completo e la temperatura è ancora incompleta. Con undici il lettore può avanzare fino all’inizio della tensione. Il cursore mostra la differenza.'
     ],
     vedrai: [
       ['memory', 'Il record', 'In alto: i quindici posti del record. Quelli rimasti vuoti sono spenti.'],
@@ -51,69 +51,74 @@ SL.registra('1.7.1', {
       { id: 'n', tipo: 'num', eti: 'Byte ricevuti', min: 0, max: 15, salti: [1], valore: 14 }
     ],
     previsione: {
-      domanda: (p) => 'Il record completo è lungo 15 byte e ' + (p.n === 1 ? 'ne è giunto 1' : 'ne sono giunti ' + p.n) + '. Su quale byte si troverà il cursore al termine della lettura?',
+      domanda: (p) => 'Il record completo è lungo 15 byte e ' + (p.n === 1 ? 'ne è giunto 1' : 'ne sono giunti ' + p.n) + '. A quale posizione si fermerà il cursore, contando da zero?',
       opzioni: (p) => Array.from(new Set([0, 4, 5, 9, 11, 15, p.n])).sort((a, b) => a - b)
     },
-    confronto: (pred, esito, p) => 'La previsione indicava il cursore sul byte ' + pred + '. Si è fermato sul byte ' + esito + '. ' + (pred === esito ? 'La previsione coincide con l’esito.' : esito === 15 ? 'I cinque campi erano completi, e il cursore ha quindi raggiunto la fine del record.' : 'Il cursore avanza soltanto di campi interi. Il campo che comincia al byte ' + esito + ' è incompleto' + (p.n > esito ? ', e i byte ricevuti oltre tale punto restano inutilizzati.' : '.')),
+    confronto: (pred, esito, p) => 'La previsione indicava la posizione ' + pred + '. Il cursore si è fermato in posizione ' + esito + '. ' + (pred === esito ? 'La previsione coincide con l’esito.' : esito === 15 ? 'I cinque campi erano completi, e il cursore ha quindi raggiunto la fine del record.' : 'Il cursore avanza soltanto di campi interi. Il campo che comincia al byte ' + esito + ' è incompleto' + (p.n > esito ? ', e i byte ricevuti oltre tale punto restano inutilizzati.' : '.')),
     costruisci(p) {
       const el = SL.el, T = SL.tlm, passi = [];
-      const B = T.codifica('Nord', -35, 1.5), campi = T.campi(4), n = p.n, arr = B.slice(0, n);
-      const esa = (da, a) => B.slice(da, a).map(T.esa).join(' ');
-      let cur = 0, letti = 0;
+      const n = p.n, arr = T.codifica('Nord', -35, 1.5).slice(0, n);
+      const esa = (da, a) => arr.slice(da, a).map(T.esa).join(' ');
+      let cur = 0, letti = 0, lung;
       const quadro = (o) => {
         o = o || {};
-        const els = [el.nota('t1', 40, 0, 'IL RECORD DEL SENSORE «NORD» · ARRIVATI ' + n + ' BYTE SU 15', 'mono')];
+        const els = [el.nota('t1', 40, 0, 'IL RECORD DEL SENSORE «NORD» · RICEZIONE ' + n + ' BYTE SU 15', 'mono')];
         T.striscia('m', arr, { y: 46, tot: 15, cur, att: o.att, err: o.err }).forEach((e) => els.push(e));
-        T.nomi('f', 4, { y: 116, campo: o.campo, cur }).forEach((e) => els.push(e));
+        T.nomi('f', lung, { y: 116, campo: o.campo, cur }).forEach((e) => els.push(e));
         els.push(el.cursore('cu', 40 + cur * 50, 104, 44));
+        if (el.testo) els.push(el.testo('pos', 'Cursore in posizione ' + cur + '. Byte disponibili da questa posizione in poi: ' + (n - cur) + '.'));
         els.push(el.box('b1', 40, 170, 300, 76, 'campo richiesto', o.chiede || '·', o.box === 1 ? 'att' : '', { sim: 'tabella', riga: true, cls: 'stretta' }));
         els.push(el.box('b2', 360, 170, 190, 76, 'byte rimasti', String(n - cur), o.box === 2 ? 'att' : '', { sim: 'memory', riga: true }));
         els.push(el.box('b3', 570, 170, 260, 76, 'esito', o.esito || '·', o.esito ? (o.male ? 'err' : 'on') : '', { sim: 'scudo', riga: true, cls: 'stretta' }));
         return els;
       };
-      const hud = () => [['Cursore', 'byte ' + cur, 'a'], ['Byte rimasti', n - cur], ['Campi letti', letti, 'c']];
+      const hud = () => [['Cursore', cur, 'a'], ['Byte rimasti', n - cur], ['Campi letti', letti, 'c']];
       const P = (o, atto, titolo, testo, extra) => passi.push(Object.assign({ atto, titolo, testo, hud: hud(), els: quadro(o) }, extra));
       const ATTO = { firma: 1, lung: 1, nome: 2, temp: 3, tens: 3 };
       const IL = { firma: 'La firma', lung: 'La lunghezza del nome', nome: 'Il nome', temp: 'La temperatura', tens: 'La tensione' };
       const DOVE = { firma: 'Il formato stabilisce che la firma è larga quattro byte.', lung: 'Il formato stabilisce che la lunghezza del nome occupa un byte.', nome: 'La larghezza del nome è il numero appena letto nel campo precedente.', temp: 'Il formato stabilisce che la temperatura è larga due byte.', tens: 'Il formato stabilisce che la tensione è larga quattro byte.' };
       const LETTO = {
-        firma: 'I quattro byte sono ' + esa(0, 4) + ', cioè i caratteri «TLM1». Il formato è quello atteso.',
-        lung: 'Il byte vale 04: il nome che segue è lungo quattro byte. Da questo momento il lettore conosce la posizione dei campi successivi. Il nome occupa i byte da 5 a 8, la temperatura comincia al byte 9 e la tensione al byte 11.',
-        nome: 'I quattro byte sono ' + esa(5, 9) + ', cioè i caratteri «Nord».',
-        temp: 'I due byte sono ' + esa(9, 11) + '. Sono stati ricevuti entrambi, e il campo possiede quindi un valore. La regola per ricavarlo è oggetto dell’unità successiva.',
-        tens: 'I quattro byte sono ' + esa(11, 15) + '. Il campo è completo e il lettore può interpretarlo.'
+        firma: () => 'I quattro byte ' + esa(0, 4) + ' corrispondono alla firma «TLM1».',
+        lung: () => 'Il byte ' + esa(4, 5) + ' indica un nome di ' + lung + ' byte. Ora si conoscono le posizioni iniziali della temperatura e della tensione, rispettivamente ' + (5 + lung) + ' e ' + (7 + lung) + '.',
+        nome: () => 'I byte ' + esa(5, cur) + ' corrispondono al nome «' + String.fromCharCode(...arr.slice(5, cur)) + '».',
+        temp: () => 'I due byte ' + esa(cur - 2, cur) + ' formano il campo della temperatura. L’unità successiva ne ricava il valore in gradi.',
+        tens: () => 'I quattro byte ' + esa(cur - 4, cur) + ' formano il campo della tensione.'
       };
-      const resto = (r) => (r === 0 ? 'byte esauriti' : r === 1 ? 'ne resta 1' : 'ne restano ' + r);
-
-      P({}, 0, 'Ricezione del record', (n === 0 ? 'Il lettore ha ricevuto un messaggio vuoto.' : n === 1 ? 'Il lettore ha ricevuto 1 byte.' : 'Il lettore ha ricevuto ' + n + ' byte.') + ' Del formato TLM1 conosce l’ordine dei campi e le larghezze fisse. Il cursore è sul byte 0.' + (n < 15 ? ' Le celle spente sono i posti del record rimasti vuoti.' : ''));
+      const resto = (r) => r === 0 ? 'non resta alcun byte' : r === 1 ? 'resta un byte' : 'restano ' + r + ' byte';
+      P({}, 0, 'Ricezione del record', 'Il cursore parte dalla posizione 0 e il lettore dispone di ' + n + ' byte. Le celle vuote indicano eventuali byte mancanti.',
+        { chiedi: { d: 'La firma richiede quattro byte. È già possibile leggerla per intero?', o: ['Sì', 'No'], g: n >= 4 ? 0 : 1, no: 'Byte ricevuti: ' + n + '. Per cominciare ne occorrono almeno quattro.' } });
       let fermo = false;
-      for (const c of campi) {
+      for (let i = 0; i < 5; i++) {
+        const c = T.campi(lung ?? 0)[i];
         const rim = n - cur, ok = c.larghezza <= rim, fine = c.da + c.larghezza;
         const chiede = (c.id === 'lung' ? 'lunghezza' : c.nome) + ' · ' + c.larghezza + ' byte';
-        const prossimo = campi[campi.indexOf(c) + 1];
-        P({ box: 2, campo: c.id, chiede, esito: ok ? 'campo completo' : 'campo incompleto', male: !ok }, ATTO[c.id], IL[c.id] + ' chiede ' + c.larghezza + ' byte',
-          'Il cursore è sul byte ' + cur + '. ' + DOVE[c.id] + ' Dopo il cursore ' + resto(rim) + ', quindi il campo ' + (ok ? 'può essere letto per intero.' : 'è incompleto.'),
+        P({ box: 2, campo: c.id, chiede, esito: ok ? 'campo completo' : 'campo incompleto', male: !ok }, ATTO[c.id], IL[c.id] + ' richiede ' + c.larghezza + ' byte',
+          'Il cursore è in posizione ' + cur + '. ' + DOVE[c.id] + ' Da qui ' + resto(rim) + '. Il campo ' + (ok ? 'è completo.' : 'è incompleto.'),
           { calc: c.larghezza + ' ≤ ' + rim + ' ?', esito: [ok ? 'sì' : 'no', ok ? 'si' : 'no'] });
         if (!ok) {
           const manca = c.larghezza - rim;
-          P({ campo: c.id, chiede, esito: 'campo incompleto', male: true, att: [c.da, n], err: [Math.max(n, c.da), fine] }, 4, 'Un lettore privo di controllo',
-            'Un lettore privo di controllo leggerebbe ' + c.larghezza + ' byte a partire dal cursore. ' + (manca === 1 ? 'L’ultimo cadrebbe' : c.larghezza === manca ? 'Cadrebbero tutti' : 'Gli ultimi ' + manca + ' cadrebbero') + ' oltre la fine dei dati ricevuti, su celle di memoria che contengono altri dati. Il valore ottenuto sarebbe privo di fondamento.',
+          P({ campo: c.id, chiede, esito: 'campo incompleto', male: true, att: [c.da, n], err: [Math.max(n, c.da), fine] }, 4, 'I byte mancanti',
+            'La lettura richiederebbe i byte dalla posizione ' + c.da + ' alla posizione ' + (fine - 1) + '. ' + (manca === 1 ? 'Manca l’ultimo byte.' : 'Mancano ' + manca + ' byte.') + ' Il lettore verifica la disponibilità prima di accedere ai dati.',
             { calc: 'byte mancanti: ' + c.larghezza + ' − ' + rim + ' = ' + manca });
           P({ campo: c.id, chiede, esito: 'lettura interrotta', male: true }, 4, 'Il lettore con controllo si arresta',
-            'Il campo viene rifiutato e il cursore resta sul byte ' + cur + '. ' + (rim === 0 ? 'Oltre tale punto nulla è stato ricevuto.' : rim === 1 ? 'Il byte ricevuto oltre tale punto è insufficiente a formare il campo e resta inutilizzato.' : 'I ' + rim + ' byte ricevuti oltre tale punto sono insufficienti a formare il campo e restano inutilizzati.') + ' Il lettore segnala che il record è incompleto.',
+            'Il cursore resta in posizione ' + cur + ', all’inizio del campo incompleto. Il lettore segnala l’interruzione senza consumare altri byte.',
             { calc: 'cursore finale = ' + cur });
           fermo = true;
           break;
         }
         const prima = cur;
+        if (c.id === 'lung') lung = arr[cur];
         cur = fine; letti++;
         P({ campo: c.id, chiede, esito: 'campo letto', att: [c.da, fine] }, ATTO[c.id], IL[c.id] + (c.id === 'nome' ? ' è stato letto' : ' è stata letta'),
-          LETTO[c.id] + ' Il cursore avanza di ' + c.larghezza + '.',
+          LETTO[c.id]() + ' Il cursore avanza di ' + c.larghezza + '.',
           Object.assign({ calc: 'cursore: ' + prima + ' + ' + c.larghezza + ' = ' + cur },
-            c.id === 'lung' ? { chiedi: { d: 'Il nome dichiara 4 byte. Dopo il cursore ' + resto(n - cur) + '. Il lettore può leggere il nome?', o: ['Sì, i byte sono tutti disponibili', 'No, ne mancano'], g: n - cur >= 4 ? 0 : 1, no: n - cur >= 4 ? 'Ne occorrono 4 e ' + resto(n - cur) + ': bastano.' : 'Ne occorrono 4 e ' + resto(n - cur) + ': ne mancano ' + (4 - (n - cur)) + '.' } } : null,
-            prossimo && c.id === 'temp' ? { chiedi: { d: 'Resta la tensione, larga 4 byte. Dopo il cursore ' + resto(n - cur) + '. Che cosa farà il lettore?', o: ['Leggerà la tensione', 'Si arresterà sul byte 11'], g: n - cur >= 4 ? 0 : 1, no: n - cur >= 4 ? 'Ne occorrono 4 e ' + resto(n - cur) + ': il campo è completo.' : 'Ne occorrono 4 e ' + resto(n - cur) + ': il campo è incompleto e il cursore resta invariato.' } } : null));
+            c.id === 'lung' || c.id === 'temp' ? { chiedi: {
+              d: 'Per ' + (c.id === 'lung' ? 'il nome' : 'la tensione') + ' servono quattro byte. Dalla posizione ' + cur + ' ' + resto(n - cur) + '. La lettura può proseguire?',
+              o: ['Sì', 'No'], g: n - cur >= 4 ? 0 : 1,
+              no: 'Il lettore confronta la larghezza del campo con i byte disponibili. ' + (n - cur >= 4 ? 'Quattro byte sono disponibili.' : 'Il campo è incompleto.')
+            } } : null));
       }
-      if (!fermo) P({ esito: 'record completo' }, 4, 'Il record è completo', 'Il cursore è sul byte 15, che coincide con il numero di byte ricevuti. Il lettore ha consumato cinque campi interi e dopo l’ultimo nessun byte è residuo.', { calc: 'cursore finale = 15 = byte ricevuti' });
+      if (!fermo) P({ esito: 'record completo' }, 4, 'Il record è completo', 'I cinque campi occupano i byte da 0 a 14. La posizione 15 indica la fine del record. Restano zero byte da leggere.', { calc: 'cursore finale = 15 = byte ricevuti' });
       return { passi, esito: cur };
     }
   },
@@ -123,7 +128,7 @@ SL.registra('1.7.1', {
       'Il cursore avanza di campi interi. Al primo campo incompleto la lettura si arresta, e il cursore resta all’inizio di tale campo.'
     ],
     errori: [
-      ['Interpretare un campo ricevuto in parte.', 'Tre byte su quattro non formano una tensione. I byte mancanti sarebbero prelevati da celle estranee al record.'],
+      ['Interpretare un campo ricevuto in parte.', 'Tre byte su quattro non formano una tensione. Attribuire un valore al quarto byte cambierebbe i dati ricevuti.'],
       ['Calcolare le posizioni prima di leggere la lunghezza del nome.', 'La temperatura e la tensione cominciano dopo il nome, e la loro posizione è quindi nota soltanto dopo la lettura del byte di lunghezza.'],
       ['Arrestare il cursore sull’ultimo byte ricevuto.', 'Il cursore segna l’inizio del primo campo incompleto. I byte ricevuti oltre tale punto appartengono a un campo che resta illeggibile.']
     ],

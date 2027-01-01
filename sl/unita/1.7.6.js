@@ -7,10 +7,10 @@ SL.registra('1.7.6', {
   richiami: {
     carte: [
       { sim: 'terminale', da: 'Dall’unità 1.1.6', t: 'La redirezione dell’uscita', d: 'Con il segno > la shell collega l’uscita standard a un file, prima dell’avvio del programma.' },
-      { sim: 'process', da: 'Dall’unità 1.1.5', t: 'Il processo figlio', d: 'Per avviare un programma la shell crea un processo figlio, che poi sostituisce il proprio programma con quello richiesto.' },
+      { sim: 'process', da: 'Dall’unità 1.1.5', t: 'Il processo figlio', d: 'Nel modello dell’unità 1.1.5 la shell crea un figlio per avviare un programma esterno. Il figlio carica il programma richiesto.' },
       { sim: 'scudo', da: 'Dall’unità 1.7.1', t: 'La firma per prima', d: 'Un lettore TLM1 richiede anzitutto quattro byte e li confronta con i caratteri «TLM1».' }
     ],
-    domanda: { d: 'Prima di proseguire: nel comando ./hello > esito, chi crea il file esito quando manca?', o: [
+    domanda: { d: 'Prima di proseguire: con ./hello > esito, se il file esito manca e la redirezione riesce, chi lo crea?', o: [
       { t: 'Il programma hello', fb: 'Il programma scrive nella propria uscita standard e ignora la destinazione.' },
       { t: 'La shell', ok: true, fb: 'La shell prepara la redirezione nel processo figlio, prima di caricare hello.' },
       { t: 'Nessuno, e il comando fallisce', fb: 'Con il segno > un file mancante viene creato.' }
@@ -20,23 +20,23 @@ SL.registra('1.7.6', {
     titolo: 'Apertura e lettura del file',
     termini: ['ingresso standard'],
     testo: [
-      'Nelle unità precedenti il record TLM1 era una sequenza di byte già ricevuta dal lettore. Resta da esaminare il tragitto con cui essa gli giunge. Il lettore è un programma, denominato lettore, e il record si trova in un file, denominato misura.bin. Il loro collegamento spetta alla shell.',
-      'L’unità 1.1.6 ha mostrato che un programma scrive nella propria uscita standard senza conoscerne la destinazione. Per la lettura vale la regola simmetrica. Ogni programma dispone di un [[ingresso standard]], cioè di un canale dal quale legge i dati senza conoscerne la provenienza. Di norma la shell lo collega alla tastiera del terminale.',
-      'Il comando `./lettore < misura.bin` richiede un collegamento diverso. Il segno `<` è una [[redirezione]] dell’ingresso. La shell apre il file misura.bin in lettura e lo collega all’ingresso standard del processo figlio, prima che lettore venga caricato. Il programma legge poi dal proprio ingresso standard come farebbe dalla tastiera, e riceve i byte del file.',
-      { fig: 'scena', w: 760, h: 112, titolo: 'Il collegamento preparato dalla shell', nota: 'Il programma conosce soltanto il proprio ingresso standard. Il nome del file è noto soltanto alla shell.', els: [
+      'Il file `misura.bin` contiene un record TLM1. Il programma `lettore` è in grado di interpretarlo. Il comando `./lettore < misura.bin` indica alla shell da dove far arrivare i byte al programma.',
+      'Il programma legge dal proprio [[ingresso standard]], il canale di ingresso predefinito del processo. Con una shell interattiva questo canale è di solito collegato al terminale.',
+      'Il segno `<` richiede una [[redirezione]] dell’ingresso. La shell apre `misura.bin` in lettura e lo collega all’ingresso standard prima di avviare `lettore`. Il programma riceve i byte attraverso lo stesso canale che userebbe per leggere dal terminale.',
+      { fig: 'scena', w: 760, h: 112, titolo: 'Il collegamento preparato dalla shell', nota: 'La shell usa il nome del file per la redirezione. Il programma non lo riceve come argomento.', els: [
         SL.el.box('a', 10, 8, 210, 88, 'file', 'misura.bin', 'on', { sim: 'file', riga: true }), SL.el.linea('l1', 220, 52, 270, 52, 'on'),
         SL.el.box('b', 270, 8, 230, 88, 'canale', 'ingresso standard', 'att', { sim: 'input', riga: true, cls: 'stretta' }), SL.el.linea('l2', 500, 52, 550, 52, 'on'),
         SL.el.box('c', 550, 8, 200, 88, 'processo', 'lettore', '', { sim: 'process', riga: true })] },
-      'Da questa ripartizione dei compiti discende una conseguenza pratica: gli errori possono verificarsi in due momenti, e sono segnalati da due soggetti diversi.',
-      'Il primo momento è l’apertura. Se misura.bin manca, l’apertura fallisce. Il processo figlio, che sta ancora eseguendo il codice della shell, stampa un messaggio di errore e termina con codice di uscita 1. Il programma lettore resta sul disco, e nessuna delle sue istruzioni viene eseguita.',
-      'Il secondo momento è la lettura. Se il file esiste l’apertura riesce, qualunque ne sia il contenuto. Il contenuto è estraneo al controllo della shell, che collega allo stesso modo un file vuoto o un file di contenuto arbitrario. Il programma viene avviato ed esegue la lettura: a esso spetta rilevare la mancanza di byte o una firma errata, con la validazione delle unità precedenti.',
-      'La distinzione fra i due momenti abbrevia la ricerca delle cause di un errore. Un messaggio che comincia con il nome della shell riguarda il comando, cioè il nome del file o i permessi. Un messaggio scritto dal programma riguarda i dati.'
+      'L’esperimento segue il modello dell’unità 1.1.6. Una shell Bash interattiva crea un processo figlio per eseguire un programma esterno. Si suppone che `lettore` sia eseguibile e che il terminale riceva sia i risultati sia i messaggi di errore.',
+      'Se il file manca o il processo non ha il permesso di leggerlo, l’apertura fallisce. Il figlio esegue ancora il codice della shell, segnala l’errore e termina. Il comando ha un codice di uscita diverso da zero, qui 1. Nessuna istruzione di `lettore` è stata eseguita.',
+      'Anche un file vuoto può essere aperto in lettura. Se l’apertura riesce, il figlio carica `lettore`. Il programma cerca i quattro byte della firma e trova subito la fine del file. Segnala quindi un record incompleto.',
+      'Per distinguere i due errori si segue l’ordine delle operazioni. La shell prepara la redirezione. Solo dopo l’avvio il programma controlla il contenuto. In questa simulazione `lettore` restituisce 2 per dati non validi e 0 per una misura accettata.'
     ]
   },
   esperimento: {
     faremo: [
-      'L’esperimento segue il comando `./lettore < misura.bin` dalla pressione del tasto Invio. Un controllo fissa lo stato del file: assente, vuoto, con una firma errata oppure con un record valido.',
-      'La scena comprende la shell, il file, l’ingresso standard e il programma. Vanno osservati il momento in cui il programma viene caricato e il soggetto che scrive sul terminale. Dopo il caso proposto, sono istruttivi gli altri tre.'
+      'Il comando è sempre `./lettore < misura.bin`. Cambiano l’esistenza del file, il permesso di lettura e il contenuto.',
+      'Con un file inaccessibile e con un file vuoto il numero di byte letti resta zero. Lo stato del programma e il messaggio sul terminale permettono di distinguere i due casi.'
     ],
     vedrai: [
       ['terminale', 'La shell', 'A sinistra: la shell, che legge il comando e prepara il collegamento.'],
@@ -50,21 +50,21 @@ SL.registra('1.7.6', {
     atti: ['Il comando', 'Le operazioni della shell', 'Le operazioni del programma', 'Il bilancio'],
     nota: 'Il numero di passi dipende dai dati: se il file manca, il programma non viene mai caricato.',
     controlli: [
-      { id: 'caso', tipo: 'scelta', eti: 'Il file misura.bin', opzioni: [['assente', 'non esiste'], ['vuoto', 'esiste ed è vuoto'], ['firma', 'comincia con «XLM1»'], ['valido', 'contiene un record valido']], valore: 'assente' }
+      { id: 'caso', tipo: 'scelta', eti: 'Il file misura.bin', opzioni: [['assente', 'non esiste'], ['permesso', 'esiste e la lettura è vietata'], ['vuoto', 'è leggibile e vuoto'], ['firma', 'comincia con «XLM1»'], ['valido', 'contiene un record valido']], valore: 'assente' }
     ],
     previsione: {
-      domanda: (p) => 'Il comando è ./lettore < misura.bin, e il file misura.bin ' + { assente: 'non esiste', vuoto: 'esiste ed è vuoto', firma: 'comincia con i caratteri «XLM1»', valido: 'contiene un record valido' }[p.caso] + '. Chi scriverà sul terminale?',
+      domanda: (p) => 'Il comando è ./lettore < misura.bin, e il file misura.bin ' + { assente: 'non esiste', permesso: 'esiste e il processo non ha il permesso di leggerlo', vuoto: 'è leggibile e vuoto', firma: 'comincia con i caratteri «XLM1»', valido: 'contiene un record valido' }[p.caso] + '. Chi scriverà sul terminale?',
       opzioni: () => [['shell', 'La shell, e il programma non viene avviato'], ['programma', 'Il programma, con un messaggio di errore'], ['dati', 'Il programma, con la misura letta']]
     },
     confronto: (pred, esito) => {
       const N = { shell: 'scrive la shell, e il programma non viene avviato', programma: 'scrive il programma, con un messaggio di errore', dati: 'scrive il programma, con la misura letta' };
-      return 'La previsione indicava: ' + N[pred] + '. Esito: ' + N[esito] + '. ' + (pred === esito ? 'La previsione coincide con l’esito.' : esito === 'shell' ? 'Il file viene aperto dalla shell prima dell’avvio. Se l’apertura fallisce, il programma resta sul disco.' : esito === 'programma' ? 'Il file esiste, e la shell lo collega quindi senza esaminarne il contenuto. Il difetto risiede nei dati, ed è rilevato dal programma.' : 'Il file esiste e contiene un record ben formato, e nessuno dei due ha quindi errori da segnalare.');
+      return 'La previsione indicava: ' + N[pred] + '. Esito: ' + N[esito] + '. ' + (pred === esito ? 'La previsione coincide con l’esito.' : esito === 'shell' ? 'Il file viene aperto dalla shell prima dell’avvio. Se l’apertura fallisce, il programma resta sul disco.' : esito === 'programma' ? 'L’apertura è riuscita. Il programma ha rilevato un errore nei dati.' : 'Il programma ha letto una misura valida e ne ha scritto i valori sul terminale.');
     },
     costruisci(p) {
       const el = SL.el, T = SL.tlm, passi = [];
       const caso = p.caso, B = T.codifica('Nord', -35, 1.5);
       const FILE = caso === 'firma' ? [0x58].concat(B.slice(1)) : caso === 'valido' ? B : [];
-      const s = { shell: 'legge il comando', file: { assente: 'non esiste', vuoto: '0 byte', firma: '15 byte', valido: '15 byte' }[caso], canale: 'tastiera', prog: 'sul disco', letti: null, uscita: '·', term: '·', termSt: '' };
+      const s = { shell: 'legge il comando', file: { assente: 'non esiste', permesso: 'lettura vietata', vuoto: '0 byte', firma: '15 byte', valido: '15 byte' }[caso], canale: 'tastiera', prog: 'sul disco', letti: null, uscita: '·', term: '·', termSt: '' };
       const quadro = (o) => {
         o = o || {};
         const st = (k) => (o.err === k ? 'err' : o.att === k ? 'att' : '');
@@ -77,7 +77,7 @@ SL.registra('1.7.6', {
           el.box('ca', 460, 78, 180, 100, 'ingresso standard', s.canale, st('ca'), { sim: 'input', cls: 'stretta' }),
           el.linea('l3', 640, 128, 680, 128, o.l3 || 'off'),
           el.box('pr', 680, 78, 150, 100, 'lettore', s.prog, st('pr') || (s.prog === 'sul disco' ? 'off' : ''), { sim: 'process', cls: 'stretta' }),
-          el.nota('t2', 40, 196, 'BYTE RICEVUTI DAL PROGRAMMA', 'mono'),
+          el.nota('t2', 40, 196, 'PRIMI QUATTRO BYTE LETTI', 'mono'),
           el.nota('t3', 330, 196, 'FIRMA ATTESA', 'mono')
         ];
         for (let k = 0; k < 4; k++) {
@@ -93,56 +93,61 @@ SL.registra('1.7.6', {
 
       P({ att: 'cmd' }, 0, 'Il comando', 'Il comando è stato digitato ed è stato premuto Invio. La shell legge l’intera riga prima di ogni altra operazione.');
       s.shell = 'divide la riga';
-      P({ att: 'sh' }, 0, 'La shell divide la riga', 'La shell riconosce due parti. La prima, ./lettore, è il programma da avviare. La seconda, < misura.bin, è una richiesta rivolta alla shell stessa: collegare il file all’ingresso standard. Al programma resteranno ignoti sia il segno < sia il nome del file.',
+      P({ att: 'sh' }, 0, 'La shell divide la riga', 'La shell riconosce due parti. La prima, ./lettore, è il programma da avviare. La seconda, < misura.bin, è una richiesta rivolta alla shell stessa: collegare il file all’ingresso standard. Né il segno < né il nome del file fanno parte degli argomenti di lettore.',
         { calc: './lettore   |   < misura.bin', chiedi: { d: 'Chi aprirà il file misura.bin?', o: ['La shell, prima di avviare il programma', 'Il programma, dopo l’avvio'], g: 0, no: 'La redirezione è una richiesta rivolta alla shell, che la esegue nel processo figlio prima di caricare il programma.' } });
       s.shell = 'crea il figlio';
-      P({ att: 'sh' }, 1, 'Il processo figlio', 'Come per ogni comando, la shell richiede al sistema operativo un processo figlio. Il figlio esegue per il momento il codice della shell, e prepara la redirezione.');
+      P({ att: 'sh' }, 1, 'Il processo figlio', 'Per avviare questo programma esterno la shell crea un processo figlio. Il figlio esegue per il momento il codice della shell, e prepara la redirezione.');
       s.shell = 'apre il file';
-      if (caso === 'assente') {
-        P({ att: 'sh', err: 'fi', l1: 'att' }, 1, 'L’apertura fallisce', 'Il figlio richiede al sistema operativo l’apertura di misura.bin in lettura. Nella directory corrente tale nome è assente, e il sistema operativo risponde con un errore.', { calc: 'apertura di misura.bin', esito: ['fallita', 'no'] });
-        s.shell = 'segnala l’errore'; s.uscita = '1'; s.term = 'bash: misura.bin: File o directory non esistente'; s.termSt = 'err';
-        P({ att: 'sh', err: 'fi' }, 1, 'La shell segnala l’errore', 'Il figlio stampa sul terminale un messaggio che comincia con il nome della shell, qui bash, e termina con codice di uscita 1. Il programma lettore è rimasto sul disco, e nessuna delle sue istruzioni è stata eseguita.', { calc: 'codice di uscita = 1' });
+      if (caso === 'assente' || caso === 'permesso') {
+        const manca = caso === 'assente';
+        P({ att: 'sh', err: 'fi', l1: 'att' }, 1, 'L’apertura fallisce', 'Il figlio chiede di aprire misura.bin in lettura. ' + (manca ? 'Nella directory corrente manca il file richiesto.' : 'Il file esiste. Il sistema operativo nega al processo il permesso di leggerlo.'), { calc: 'apertura di misura.bin', esito: ['fallita', 'no'] });
+        s.shell = 'segnala l’errore'; s.uscita = '1';
+        s.term = 'bash: misura.bin: ' + (manca ? 'File o directory non esistente' : 'Permesso negato'); s.termSt = 'err';
+        P({ att: 'sh', err: 'fi' }, 1, 'La shell segnala l’errore', 'Il figlio esegue ancora il codice di Bash. Segnala il fallimento della redirezione e termina con codice 1 in questo esempio. Il programma lettore non è stato avviato.', { calc: 'codice di uscita = 1' });
         s.shell = 'mostra il prompt';
-        P({ err: 'fi' }, 3, 'Un errore del comando', 'L’errore riguarda il comando, e i dati ne sono estranei. La correzione richiede di verificare il nome del file e la directory corrente. La ricerca del difetto all’interno del programma sarebbe infruttuosa.', { calc: 'ha scritto: la shell' });
+        P({ err: 'fi' }, 3, 'Un errore di apertura', manca ? 'L’errore riguarda il percorso. Occorre verificare il nome del file e la directory corrente.' : 'L’errore riguarda il permesso di lettura. Il contenuto del file resta sconosciuto al programma.', { calc: 'ha scritto: la shell' });
         return { passi, esito: 'shell' };
       }
-      P({ att: 'sh', l1: 'att' }, 1, 'L’apertura riesce', 'Il figlio richiede al sistema operativo l’apertura di misura.bin in lettura. Il file esiste e l’apertura riesce. Il controllo della shell termina a questo punto: il contenuto, lunghezza compresa, le resta estraneo.', { calc: 'apertura di misura.bin', esito: ['riuscita', 'si'] });
+      P({ att: 'sh', l1: 'att' }, 1, 'L’apertura riesce', 'Il figlio richiede al sistema operativo l’apertura di misura.bin in lettura. Il file è leggibile e l’apertura riesce. La shell può collegarlo senza esaminarne il contenuto.', { calc: 'apertura di misura.bin', esito: ['riuscita', 'si'] });
       s.shell = 'collega il file'; s.canale = 'misura.bin';
-      P({ att: 'ca', l1: 'on', l2: 'att' }, 1, 'Il collegamento', 'Il figlio collega il file aperto al proprio ingresso standard, in luogo della tastiera. Da questo momento ogni lettura dall’ingresso standard riceve i byte di misura.bin.');
+      P({ att: 'ca', l1: 'on', l2: 'att' }, 1, 'Il collegamento', 'Il figlio collega il file aperto al proprio ingresso standard, in luogo della tastiera. Le letture dall’ingresso standard faranno riferimento a misura.bin.');
       s.shell = 'aspetta'; s.prog = 'in esecuzione';
-      P({ att: 'pr', l1: 'on', l2: 'on', l3: 'att' }, 1, 'Il programma viene caricato', 'Il figlio richiede al sistema operativo la sostituzione del proprio programma con lettore, come nell’unità 1.1.5. Il collegamento predisposto resta in essere, e lettore lo trova già attivo.');
+      P({ att: 'pr', l1: 'on', l2: 'on', l3: 'att' }, 1, 'Il programma viene caricato', 'Il figlio richiede al sistema operativo la sostituzione del proprio programma con lettore, come nell’unità 1.1.5. Il programma trova già il file collegato all’ingresso standard.');
       s.letti = FILE.slice(0, 4);
       const L = { l1: 'on', l2: 'on', l3: 'on' };
-      if (caso === 'vuoto') {
+      if (s.letti.length < 4) {
         P(Object.assign({ att: 'pr', err: 'ca' }, L), 2, 'La prima lettura', 'Il programma richiede al proprio ingresso standard i quattro byte della firma. Il file è vuoto, e la lettura restituisce zero byte.', { calc: 'byte richiesti: 4 · byte ricevuti: 0' });
         s.prog = 'terminato'; s.uscita = '2'; s.term = 'lettore: record incompleto'; s.termSt = 'err';
         P(Object.assign({ err: 'pr' }, L), 2, 'Il programma segnala l’errore', 'Occorrevano quattro byte e ne sono stati ricevuti zero: il campo della firma è incompleto, come nell’unità 1.7.1. Il programma scrive il proprio messaggio e termina con codice di uscita 2, il valore scelto dai suoi autori per i dati rifiutati.', { calc: '4 ≤ 0 ?', esito: ['no', 'no'] });
         s.shell = 'mostra il prompt';
-        P(L, 3, 'Un errore dei dati', 'La shell ha eseguito correttamente le proprie operazioni: il file esisteva ed è stato collegato. Il difetto risiede nei dati, ed è stato rilevato dal programma con il proprio controllo.', { calc: 'ha scritto: il programma' });
+        P(L, 3, 'Un errore dei dati', 'La redirezione è riuscita. Il messaggio proviene dal programma, che ha esaminato la firma e rifiutato il record.', { calc: 'ha scritto: il programma' });
         return { passi, esito: 'programma' };
       }
-      const giusta = caso === 'valido';
+      const giusta = String.fromCharCode(...s.letti) === 'TLM1';
       P(Object.assign({ att: 'pr' }, L), 2, 'La prima lettura', 'Il programma richiede al proprio ingresso standard i quattro byte della firma, e li riceve: ' + s.letti.map(T.esa).join(' ') + '.',
         { calc: 'byte richiesti: 4 · byte ricevuti: 4', chiedi: { d: 'I byte ricevuti sono ' + s.letti.map(T.esa).join(' ') + '. La firma attesa è 54 4C 4D 31. Il programma proseguirà con gli altri campi?', o: ['Sì', 'No'], g: giusta ? 0 : 1, no: giusta ? 'I quattro byte coincidono con la firma, uno per uno.' : 'Il primo byte vale 58 e la firma comincia con 54.' } });
       if (!giusta) {
         s.prog = 'terminato'; s.uscita = '2'; s.term = 'lettore: firma non riconosciuta'; s.termSt = 'err';
         P(Object.assign({ err: 'pr', cfr: true }, L), 2, 'Il programma segnala l’errore', 'Il primo byte vale 58, il codice della X, mentre la firma comincia con 54, il codice della T. Il programma scrive il proprio messaggio e termina con codice di uscita 2, il valore scelto dai suoi autori per i dati rifiutati.', { calc: '58 4C 4D 31 ≠ 54 4C 4D 31' });
         s.shell = 'mostra il prompt';
-        P(Object.assign({ cfr: true }, L), 3, 'Un errore dei dati', 'La shell ha eseguito correttamente le proprie operazioni: il file esisteva ed è stato collegato. Il difetto risiede nei dati, ed è stato rilevato dal programma con il proprio controllo.', { calc: 'ha scritto: il programma' });
+        P(Object.assign({ cfr: true }, L), 3, 'Un errore dei dati', 'La redirezione è riuscita. Il messaggio proviene dal programma, che ha esaminato la firma e rifiutato il record.', { calc: 'ha scritto: il programma' });
         return { passi, esito: 'programma' };
       }
-      P(Object.assign({ att: 'pr', cfr: true }, L), 2, 'La firma è quella attesa', 'I quattro byte coincidono con la firma, uno per uno. Il programma dispone di un record TLM1 e può proseguire.', { calc: '54 4C 4D 31 = 54 4C 4D 31' });
-      s.prog = 'terminato'; s.uscita = '0'; s.term = 'Nord   −3,5 °C   1,5 V'; s.termSt = 'on';
-      P(Object.assign({ att: 'pr', cfr: true }, L), 2, 'Il resto del record', 'Il programma legge gli altri campi con il metodo delle unità 1.7.1 e 1.7.2: la lunghezza, il nome, la temperatura, la tensione. Scrive la misura sulla propria uscita standard, che la shell ha lasciato collegata al terminale, e termina con codice di uscita 0.', { calc: 'codice di uscita = 0' });
+      P(Object.assign({ att: 'pr', cfr: true }, L), 2, 'La firma è quella attesa', 'I quattro byte coincidono con la firma, uno per uno. Il programma può ora verificare gli altri campi.', { calc: '54 4C 4D 31 = 54 4C 4D 31' });
+      s.letti = FILE.slice();
+      const { valori } = T.leggi(s.letti);
+      s.prog = 'terminato'; s.uscita = '0';
+      s.term = valori.nome + '   ' + T.gradi(valori.temp) + ' °C   ' + T.virgola(valori.tens) + ' V'; s.termSt = 'on';
+      P(Object.assign({ att: 'pr', cfr: true }, L), 2, 'Il resto del record', 'Il programma legge un byte per la lunghezza, quattro per il nome, due per la temperatura e quattro per la tensione. Insieme alla firma sono 15 byte. Scrive la misura sulla propria uscita standard, che la shell ha lasciato collegata al terminale, e termina con codice di uscita 0.', { calc: 'codice di uscita = 0' });
       s.shell = 'mostra il prompt';
-      P(Object.assign({ cfr: true }, L), 3, 'Compiti distinti', 'La shell ha aperto il file e lo ha collegato. Il programma ha letto i byte e li ha interpretati. Nessuno dei due ha dovuto conoscere le operazioni dell’altro.', { calc: 'ha scritto: il programma' });
+      P(Object.assign({ cfr: true }, L), 3, 'Compiti distinti', 'La shell ha predisposto l’ingresso standard. Il programma ha letto tutti i 15 byte e ha scritto la misura sul terminale. Le quattro celle mostrano i soli byte della firma.', { calc: 'ha scritto: il programma' });
       return { passi, esito: 'dati' };
     }
   },
   bilancio: {
     regola: [
       'In un comando con il segno <, la shell apre il file e lo collega all’ingresso standard prima di avviare il programma. Il programma legge dal proprio ingresso standard senza conoscere il nome del file.',
-      'Gli errori hanno due origini. Se il file manca, il messaggio proviene dalla shell e il programma resta sul disco. Se il file esiste e i dati sono errati, il programma viene avviato e li rifiuta con la propria validazione.'
+      'Se l’apertura fallisce, la shell segnala l’errore e il programma non parte. Se la redirezione riesce e il programma viene avviato, spetta a quest’ultimo riconoscere e segnalare un errore nei dati.'
     ],
     errori: [
       ['Cercare nel programma un errore della shell.', 'Un messaggio che comincia con il nome della shell riguarda il comando: il nome del file, la directory corrente, i permessi.'],
@@ -155,7 +160,7 @@ SL.registra('1.7.6', {
         { t: 'Il file dati.bin non esiste', fb: 'Se il file mancasse, il messaggio proverrebbe dalla shell e il programma resterebbe sul disco.' },
         { t: 'Il file esiste e il programma ne ha letto l’inizio', ok: true, fb: 'Il messaggio proviene dal programma, che è stato quindi avviato. Per confrontare la firma ha dovuto ricevere i primi byte.' },
         { t: 'Il file dati.bin è vuoto', fb: 'Da un file vuoto il programma riceverebbe zero byte, e segnalerebbe un record incompleto.' }] },
-      { d: 'Il file misura.bin contiene 15 byte. Dopo il comando `./lettore < misura.bin` il programma legge dal proprio ingresso standard prima 4 byte, poi 1, poi 4. Quanti byte gli restano da leggere?', segnaposto: 'Un numero di byte', giuste: ['6', 'sei'],
+      { d: 'Il file misura.bin contiene un record TLM1 valido di 15 byte con un nome di 4 byte. Dopo il comando `./lettore < misura.bin` il programma legge dal proprio ingresso standard prima 4 byte, poi 1, poi 4. Quanti byte gli restano da leggere?', segnaposto: 'Un numero di byte', giuste: ['6', 'sei'],
         ok: 'Il programma ha consumato 4 + 1 + 4 = 9 byte. Ne restano 15 − 9 = 6: i due della temperatura e i quattro della tensione.',
         diagnosi: [
           { se: ['9', 'nove'], msg: 'Nove sono i byte già letti. Quelli che restano sono 15 − 9.' },

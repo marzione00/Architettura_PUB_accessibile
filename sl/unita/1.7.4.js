@@ -20,22 +20,22 @@ SL.registra('1.7.4', {
     titolo: 'La forma precede la decisione',
     termini: ['bit riservato', 'politica di accesso'],
     testo: [
-      'Finora i byte hanno descritto misure. I medesimi strumenti si applicano quando i byte descrivono i diritti di chi invia una richiesta. La stazione meteorologica accetta anche richieste di modifica, per esempio del nome di un sensore, e deve stabilire se il richiedente ne abbia il diritto.',
-      'Nel formato in esame ogni richiesta è accompagnata da un byte di autorizzazione, costruito come i bit di stato dell’unità 1.5.6. Il bit 0, indicato con W, vale 1 se il richiedente possiede il permesso di scrittura. Il bit 1, indicato con O, vale 1 se il richiedente è il proprietario del sensore. Il bit 2, indicato con A, vale 1 se è un amministratore.',
+      'Un utente chiede di cambiare il nome di un sensore. La stazione ha già verificato la sua identità. Per decidere se ammettere la modifica consulta i permessi che ha registrato per quell’utente e per quel sensore.',
+      'La stazione ricava dai propri dati un byte di autorizzazione, organizzato come i bit di stato dell’unità 1.5.6. Il bit 0, indicato con W, vale 1 se il richiedente possiede il permesso di scrittura. Il bit 1, indicato con O, vale 1 se il richiedente è il proprietario del sensore. Il bit 2, indicato con A, vale 1 se è un amministratore.',
       { fig: 'celle', titolo: 'Il byte di un amministratore con il permesso di scrittura', nota: 'Il byte vale 0x05. I cinque bit di sinistra sono riservati.', celle: [
         { so: 'bit 7', v: '0', gi: 'ris.' }, { so: 'bit 6', v: '0', gi: 'ris.' }, { so: 'bit 5', v: '0', gi: 'ris.' }, { so: 'bit 4', v: '0', gi: 'ris.' }, { so: 'bit 3', v: '0', gi: 'ris.' },
         { so: 'bit 2', v: '1', st: 'on', gi: 'A' }, { so: 'bit 1', v: '0', st: 'amb', gi: 'O' }, { so: 'bit 0', v: '1', st: 'on', gi: 'W' }] },
-      'Per gli altri cinque bit il formato lascia indefinito il significato. Essi sono destinati a usi futuri, e il formato stabilisce che per il momento valgano zero. Un bit di questo tipo prende il nome di [[bit riservato]].',
-      'La regola che stabilisce chi può eseguire una modifica prende il nome di [[politica di accesso]]. Quella in esame richiede il permesso di scrittura e, inoltre, il ruolo di proprietario oppure di amministratore. Scritta con gli operatori del capitolo 1.5 essa diventa W AND (O OR A), una funzione booleana di tre ingressi.',
-      'Prima di applicare la politica il programma deve accertare che il byte sia ben formato. Un byte con un bit riservato acceso può provenire da una versione più recente del formato, nella quale tale bit ha un significato ignoto al programma; può derivare da un guasto di trasmissione; può essere stato inviato da chi tenta valori arbitrari confidando in un errore. In tutti e tre i casi i tre bit di destra perdono la propria affidabilità.',
-      'Per questa ragione la verifica della forma precede la decisione. La [[maschera]] 0xF8 ha un 1 in ciascuna posizione riservata, e un solo AND isola i cinque bit. Se il risultato è diverso da zero il byte è malformato, e la richiesta viene rifiutata senza consultare la politica.',
-      'I due rifiuti hanno significati diversi, ed è opportuno mantenerli distinti anche nei messaggi di errore. «Byte malformato» segnala un difetto nei dati. «Accesso negato» segnala una richiesta ben formata alla quale la regola dà esito negativo.'
+      'I bit da 3 a 7 sono destinati a usi futuri. Ciascuno è un [[bit riservato]]. In questa versione del formato tutti e cinque devono valere zero.',
+      'La [[politica di accesso]] stabilisce chi può eseguire la modifica. La stazione richiede il permesso di scrittura e almeno uno dei due ruoli, proprietario o amministratore. La regola si esprime con la funzione booleana W AND (O OR A).',
+      'Il controllo del formato verifica la disposizione dei bit. Per esempio, un byte 0x05 sarebbe ben formato anche se lo avesse fornito il richiedente stesso. Per stabilire i diritti effettivi occorrono i dati della stazione.',
+      'La [[maschera]] 0xF8 contiene cinque 1 nelle posizioni riservate. Se l’AND fra il byte e la maschera dà un risultato diverso da zero, il programma rifiuta la richiesta prima di applicare la politica.',
+      'Nell’esperimento «byte malformato» indica un errore nel formato dei dati. «Accesso negato» indica che il byte rispetta il formato e che mancano i requisiti per la modifica.'
     ]
   },
   esperimento: {
     faremo: [
-      'Giunge una richiesta di modifica con il relativo byte di autorizzazione. I controlli fissano i tre bit W, O e A, e consentono di accendere uno dei bit riservati.',
-      'L’esperimento segue due verifiche in successione. La prima impiega una maschera per controllare la forma del byte. La seconda isola i tre bit e applica la politica. Dopo il caso proposto, è istruttivo accendere il bit 7 lasciando invariati gli altri.'
+      'I controlli permettono di variare W, O e A nel byte della stazione e di simulare un errore in un bit riservato.',
+      'Confrontando 0x05 e 0x85 si vede perché il programma esamina i bit riservati prima di applicare la regola sui permessi.'
     ],
     vedrai: [
       ['bit', 'Il byte', 'A sinistra, in alto: gli otto bit, con il nome di quelli che hanno un significato.'],
@@ -52,7 +52,7 @@ SL.registra('1.7.4', {
       { id: 'W', tipo: 'scelta', eti: 'W · permesso di scrittura', opzioni: [[1, '1'], [0, '0']], valore: 1 },
       { id: 'O', tipo: 'scelta', eti: 'O · proprietario', opzioni: [[1, '1'], [0, '0']], valore: 0 },
       { id: 'A', tipo: 'scelta', eti: 'A · amministratore', opzioni: [[1, '1'], [0, '0']], valore: 1 },
-      { id: 'R', tipo: 'scelta', eti: 'Bit riservato acceso', opzioni: [['n', 'nessuno'], [5, 'il bit 5'], [7, 'il bit 7']], valore: 'n' }
+      { id: 'R', tipo: 'scelta', eti: 'Bit riservato acceso', opzioni: [['n', 'nessuno'], [3, 'il bit 3'], [4, 'il bit 4'], [5, 'il bit 5'], [6, 'il bit 6'], [7, 'il bit 7']], valore: 'n' }
     ],
     previsione: {
       domanda: (p) => { const v = p.W | (p.O << 1) | (p.A << 2) | (p.R === 'n' ? 0 : 1 << p.R); return 'Il byte di autorizzazione vale 0x' + v.toString(16).toUpperCase().padStart(2, '0') + ', in binario ' + v.toString(2).padStart(8, '0').replace(/(....)(....)/, '$1 $2') + '. Quale sarà l’esito della richiesta di modifica?'; },
@@ -60,7 +60,7 @@ SL.registra('1.7.4', {
     },
     confronto: (pred, esito, p) => {
       const N = { ok: 'modifica consentita', forma: 'rifiuto per byte malformato', politica: 'rifiuto per accesso negato' };
-      return 'La previsione indicava: ' + N[pred] + '. Esito: ' + N[esito] + '. ' + (pred === esito ? 'La previsione coincide con l’esito.' : esito === 'forma' ? 'Il bit ' + p.R + ' è riservato ed è acceso. Il controllo della forma precede la politica e arresta la richiesta.' : esito === 'ok' ? 'I bit riservati valgono zero, il permesso di scrittura è presente e almeno uno dei due ruoli è presente.' : 'Il byte è ben formato, e la regola W AND (O OR A) dà 0 poiché ' + (p.W ? 'mancano entrambi i ruoli.' : 'manca il permesso di scrittura.'));
+      return 'La previsione indicava: ' + N[pred] + '. Esito: ' + N[esito] + '. ' + (pred === esito ? 'La previsione coincide con l’esito.' : esito === 'forma' ? 'Il bit ' + p.R + ' è riservato ed è acceso. Il controllo della forma precede la politica e arresta la richiesta.' : esito === 'ok' ? 'I bit riservati valgono zero. Il richiedente ha il permesso di scrittura e almeno uno dei due ruoli.' : 'Il byte è ben formato, e la regola W AND (O OR A) dà 0 poiché ' + (p.W ? 'mancano entrambi i ruoli.' : 'manca il permesso di scrittura.'));
     },
     costruisci(p) {
       const el = SL.el, passi = [];
@@ -99,20 +99,21 @@ SL.registra('1.7.4', {
       const P = (o, atto, titolo, testo, extra) => passi.push(Object.assign({ atto, titolo, testo, hud: hud(), els: quadro(o) }, extra));
       const FORMA = forma ? 'bit riservati a zero' : 'bit riservato acceso';
 
-      P({}, 0, 'Una richiesta di modifica', 'Un richiedente domanda la modifica della configurazione di un sensore. La richiesta è accompagnata da un byte di autorizzazione, che vale ' + H(v) + '. Il formato assegna un nome ai tre bit di destra e riserva gli altri cinque.');
+      P({}, 0, 'Una richiesta di modifica', 'Un utente chiede di modificare la configurazione di un sensore. La stazione consulta il byte di autorizzazione, che vale ' + H(v) + '. Il formato assegna un nome ai tre bit di destra e riserva gli altri cinque.');
       P({ masc: 'att' }, 1, 'La maschera dei bit riservati', 'Per isolare i bit riservati occorre una maschera con un 1 in ciascuna delle loro posizioni, cioè nei cinque posti di sinistra. In binario è 1111 1000, in esadecimale 0xF8.', { calc: '1111 1000 = 0xF8' });
       P({ masc: true, and: 'att' }, 1, 'Il byte AND la maschera', 'L’operatore AND bit a bit conserva i bit del byte dove la maschera vale 1 e azzera gli altri tre. Il risultato vale ' + H(ris) + '.',
         { calc: H(v) + ' AND 0xF8 = ' + H(ris), chiedi: { d: 'Il risultato dell’AND vale ' + H(ris) + '. Il byte ha la forma prevista dal formato?', o: ['Sì', 'No'], g: forma ? 0 : 1, no: forma ? 'Il risultato è zero, e nessun bit riservato è quindi acceso.' : 'Il risultato è diverso da zero, e almeno un bit riservato è quindi acceso.' } });
       stato.forma = forma ? 'valida' : 'sbagliata';
       if (!forma) {
         P({ masc: true, and: true, male: true, forma: FORMA }, 1, 'La forma è errata', 'Il risultato è diverso da zero: il bit ' + p.R + ', che il formato riserva, è acceso. Il byte viola le regole del formato.', { calc: H(ris) + ' ≠ 0', esito: ['malformato', 'no'] });
-        stato.pol = 'non consultata';
-        P({ masc: true, and: true, male: true, forma: FORMA, w: p.W, o: p.O, a: p.A, oa, pol, foc: 'pol' }, 3, 'L’esito della sola politica', 'Un programma che omettesse il controllo della forma esaminerebbe soltanto i tre bit di destra, che valgono W = ' + p.W + ', O = ' + p.O + ', A = ' + p.A + '. La regola W AND (O OR A) darebbe ' + pol + ', e la modifica sarebbe ' + (pol ? 'consentita sulla base di un byte che il programma non è in grado di interpretare per intero.' : 'negata. In questo caso i due programmi rifiuterebbero entrambi, con due motivazioni diverse.'),
+        stato.pol = 'ipotesi';
+        P({ masc: true, and: true, male: true, forma: FORMA, w: p.W, o: p.O, a: p.A, oa, pol, foc: 'pol' }, 3, 'Ipotesi di controllo omesso', 'Un programma che omettesse il controllo della forma esaminerebbe soltanto i tre bit di destra, che valgono W = ' + p.W + ', O = ' + p.O + ', A = ' + p.A + '. La regola W AND (O OR A) darebbe ' + pol + ', e la modifica sarebbe ' + (pol ? 'consentita sulla base di un byte che il programma non è in grado di interpretare per intero.' : 'negata. In questo caso i due programmi rifiuterebbero entrambi, con due motivazioni diverse.'),
           { calc: p.W + ' AND (' + p.O + ' OR ' + p.A + ') = ' + pol });
-        P({ masc: true, and: true, male: true, forma: FORMA, dec: 'richiesta rifiutata: byte malformato', rifiuto: true }, 4, 'La richiesta è rifiutata', 'Un byte con un bit riservato acceso proviene da una versione diversa del formato, da un guasto oppure da chi tenta valori arbitrari. In tutti e tre i casi il significato degli altri bit è incerto. Il programma rifiuta la richiesta senza consultare la politica.', { calc: 'byte malformato' });
+        stato.pol = 'non consultata';
+        P({ masc: true, and: true, male: true, forma: FORMA, dec: 'richiesta rifiutata: byte malformato', rifiuto: true }, 4, 'La richiesta è rifiutata', 'Il bit riservato viola la specifica. La stazione interrompe la verifica prima di applicare la politica. Il solo byte non permette di stabilire la causa dell’errore.', { calc: 'byte malformato' });
         return { passi, esito: 'forma' };
       }
-      P({ masc: true, and: true, forma: FORMA }, 1, 'La forma è valida', 'Il risultato è zero: nessun bit riservato è acceso e il byte rispetta il formato. Da questo punto i tre bit di destra possono essere letti come affidabili.', { calc: H(ris) + ' = 0', esito: ['ben formato', 'si'] });
+      P({ masc: true, and: true, forma: FORMA }, 1, 'La forma è valida', 'Il risultato è zero: nessun bit riservato è acceso e il byte rispetta il formato. La stazione può ora applicare la regola ai tre bit di destra.', { calc: H(ris) + ' = 0', esito: ['ben formato', 'si'] });
       P({ forma: FORMA, att: [7], w: p.W, foc: 'w' }, 2, 'Il bit W', 'Il bit 0 indica se il richiedente possiede il permesso di scrittura. Si isola con la maschera 0x01: il risultato è ' + (p.W ? 'diverso da zero, quindi W vale 1.' : 'zero, quindi W vale 0.'), { calc: H(v) + ' AND 0x01 = ' + H(v & 1) + ' → W = ' + p.W });
       P({ forma: FORMA, att: [6], w: p.W, o: p.O, foc: 'o' }, 2, 'Il bit O', 'Il bit 1 indica se il richiedente è il proprietario del sensore. La maschera è 0x02: il risultato è ' + (p.O ? 'diverso da zero, quindi O vale 1.' : 'zero, quindi O vale 0.'), { calc: H(v) + ' AND 0x02 = ' + H(v & 2) + ' → O = ' + p.O });
       P({ forma: FORMA, att: [5], w: p.W, o: p.O, a: p.A, foc: 'a' }, 2, 'Il bit A', 'Il bit 2 indica se il richiedente è un amministratore. La maschera è 0x04: il risultato è ' + (p.A ? 'diverso da zero, quindi A vale 1.' : 'zero, quindi A vale 0.'), { calc: H(v) + ' AND 0x04 = ' + H(v & 4) + ' → A = ' + p.A });
@@ -127,12 +128,12 @@ SL.registra('1.7.4', {
   },
   bilancio: {
     regola: [
-      'Un byte di autorizzazione si verifica in due fasi. Dapprima la forma: i bit riservati devono valere zero, e una maschera lo accerta con un solo AND. Quindi la politica, cioè una funzione booleana dei bit dotati di significato.',
-      'Un byte malformato viene rifiutato senza consultare la politica. I due rifiuti restano distinti: il primo riguarda i dati, il secondo il diritto del richiedente.'
+      'La stazione ricava i permessi dai propri dati. In questo formato l’AND con 0xF8 deve dare zero. Solo allora si valutano W, O e A.',
+      'Se il byte è malformato, la verifica si ferma. Se il byte è valido, la modifica richiede W = 1 e almeno uno fra O e A uguale a 1.'
     ],
     errori: [
-      ['Applicare la politica a un byte malformato.', 'Se un bit riservato è acceso, il significato degli altri bit è incerto. La risposta della politica sarebbe priva di fondamento.'],
-      ['Trascurare i bit riservati in quanto attualmente inutilizzati.', 'Una versione futura del formato potrebbe impiegarli per restringere i permessi. Un programma che li trascura concederebbe più del dovuto.'],
+      ['Applicare la politica a un byte malformato.', 'Con 0x85 la regola sui tre bit bassi darebbe 1. Il bit 7 viola il formato e impone di rifiutare prima di esaminare la regola.'],
+      ['Considerare la forma una prova dei permessi.', 'La maschera verifica i bit riservati. Il programma deve anche ricavare i diritti da una fonte affidabile.'],
       ['Scambiare AND e OR nella regola.', 'W AND (O OR A) richiede il permesso insieme a uno dei due ruoli. Con W OR (O OR A) sarebbe sufficiente uno qualunque dei tre bit.']
     ],
     saFare: ['Costruire la maschera dei bit riservati di un formato.', 'Isolare un bit con una maschera e leggerne il valore.', 'Applicare una politica scritta come funzione booleana e distinguere i due tipi di rifiuto.'],
@@ -148,7 +149,7 @@ SL.registra('1.7.4', {
         altro: 'Il valore è diverso. Si scrivano gli otto bit, si accendano quelli richiesti e si converta in esadecimale.',
         indizi: ['I bit da accendere sono A e W, cioè il bit 2 e il bit 0.', 'In binario il byte è 0000 0101.', 'Il bit 2 ha peso 4 e il bit 0 ha peso 1.'],
         svolgimento: ['Amministratore: bit 2 a 1.', 'Proprietario: bit 1 a 0.', 'Permesso di scrittura: bit 0 a 1.', 'Byte: 0000 0101 = 0x05.'] },
-      { d: 'Giunge il byte 0x85, in binario 1000 0101. Quale azione compie il programma?', guida: 'Si scelga la risposta.', o: [
+      { d: 'La stazione legge il byte 0x85, in binario 1000 0101. Quale azione compie il programma?', guida: 'Si scelga la risposta.', o: [
         { t: 'Consente la modifica', fb: 'I bit W e A sono accesi, e tuttavia il bit 7 è riservato e vale 1. La forma va controllata per prima.' },
         { t: 'Rifiuta: byte malformato', ok: true, fb: '0x85 AND 0xF8 dà 0x80, diverso da zero. Il bit 7 è acceso e la politica non viene consultata.' },
         { t: 'Rifiuta: accesso negato', fb: 'La politica darebbe esito positivo, poiché W e A sono accesi. Il rifiuto deriva dalla forma del byte.' }] }

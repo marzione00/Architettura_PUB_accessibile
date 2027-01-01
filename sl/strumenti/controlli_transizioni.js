@@ -382,12 +382,73 @@ function verificaCapitolo16() {
   verificaRisposte(SL.unita['1.6.3'].bilancio.esercizi[0], ['16 777 216', '16.777.216'], ['16777217']);
 }
 
+function verificaCapitolo17() {
+  const T = SL.tlm, lab = (i, p) => SL.unita['1.7.' + i].lab.costruisci(p);
+  const bytes = T.codifica('Nord', -35, 1.5);
+  assert.equal(bytes.map(T.esa).join(' '), '54 4C 4D 31 04 4E 6F 72 64 DD FF 00 00 C0 3F');
+  for (let n = 0; n <= 15; n++) {
+    const pos = [0, 4, 5, 9, 11, 15].filter((x) => x <= n).at(-1);
+    const lettura = T.leggi(bytes.slice(0, n));
+    assert.equal(lettura.esito, n === 15 ? 'nessuno' : 'struttura');
+    assert.equal(lettura.traccia.at(-1).cur, pos);
+    const r = lab(1, { n });
+    assert.equal(r.esito, pos);
+    assert.ok(r.passi.some((x) => x.chiedi));
+    if (SL.descrivi) assert.ok(SL.descrivi(r.passi.at(-1).els).includes('Cursore in posizione ' + pos + '.'));
+  }
+  for (let i = 0; i < 4; i++) {
+    const copia = bytes.slice(); copia[i] ^= 1;
+    assert.equal(T.leggi(copia).esito, 'firma');
+  }
+  for (const nome of ['', 'A'.repeat(255)]) {
+    const r = T.leggi(T.codifica(nome, -400, 0));
+    assert.equal(r.valori.nome, nome);
+    assert.equal(r.esito, 'nessuno');
+  }
+  for (const d of [-32768, -401, -400, 0, 850, 851, 32767]) {
+    const r = T.leggi(T.codifica('Est', d, 5));
+    assert.equal(r.valori.temp, d);
+    assert.equal(r.esito, d < -400 || d > 850 ? 'dominio' : 'nessuno');
+  }
+  for (const v of [-Infinity, -1, 0, 1.5, 5, 12, Infinity, NaN]) {
+    const r = T.leggi(T.codifica('Est', 0, v));
+    assert.equal(r.esito, v >= 0 && v <= 5 ? 'nessuno' : 'dominio');
+  }
+  for (const nome of ['È', 'A'.repeat(256)]) assert.throws(() => T.codifica(nome, 0, 0), /Nome/);
+  for (const d of [-32769, 32768, 0.1]) assert.throws(() => T.codifica('', d, 0), /Temperatura/);
+  assert.throws(() => T.temperatura([0]), /Larghezza/);
+  assert.throws(() => T.tensione([0, 0, 0]), /Larghezza/);
+  assert.throws(() => T.temperatura([0, 256]), /Byte/);
+  assert.match(lab(2, { nome: 'Ovest', temp: 850, volt: 0 }).passi.at(-1).calc, /85,0 °C · 0 V/);
+  assert.equal(lab(3, { L: 4096, A: 4096, lim: 50331648 }).esito, 'ok');
+  assert.equal(lab(3, { L: 4096, A: 4096, lim: 50331647 }).esito, 'limite');
+  assert.throws(() => lab(3, { L: 1, A: 0, lim: 1 }), /Dimensioni/);
+  for (const R of ['n', 3, 4, 5, 6, 7]) for (let v = 0; v < 8; v++) {
+    const esito = lab(4, { W: v & 1, O: (v >> 1) & 1, A: v >> 2, R }).esito;
+    assert.equal(esito, R !== 'n' ? 'forma' : [3, 5, 7].includes(v) ? 'ok' : 'politica');
+  }
+  for (const n of [5, 6, 10]) assert.equal(lab(5, { q: 10, n }).esito, n === 5 ? 'si' : 'no');
+  for (const [caso, quanti] of Object.entries({ assente: 0, permesso: 0, firma: 4, vuoto: 0, valido: 15 })) {
+    assert.equal(lab(6, { caso }).passi.at(-1).hud[1][1], quanti);
+  }
+  const esiti = { firma: 'firma', versione: 'firma', lungo: 'struttura', lung: 'nome', corto: 'struttura', tronco: 'struttura',
+    temp: 'dominio', tens: 'dominio', nan: 'dominio', infinito: 'dominio', extra: 'struttura', nessuno: 'nessuno', valida: 'nessuno' };
+  for (const [guasto, atteso] of Object.entries(esiti)) {
+    const r = lab(7, { nome: 'Nord', guasto });
+    assert.equal(r.esito, atteso);
+    if (guasto === 'extra') assert.equal(r.passi.at(-1).hud[2][1], '5 su 6');
+    if (guasto === 'valida') assert.match(r.passi.at(-1).calc, /−3,6 °C/);
+  }
+}
+
 (async () => {
   verificaCapitolo11();
   verificaCapitolo12();
   verificaCapitolo13();
   verificaCapitolo14();
   verificaCapitolo15();
+  verificaCapitolo17();
+  console.log('Campi TLM1, limiti, permessi, somme, redirezione e rilettura verificati in 1.7');
   verificaCapitolo16();
   console.log('Frazioni, classi binary32, pareggi e somme a quattro cifre verificati in 1.6');
   console.log('Tabelle di verità, maschere, impulsi, sommatori e condizioni verificati in 1.5');

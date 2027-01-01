@@ -86,15 +86,15 @@
         ],
         sfide: [['lez06_01_fractional_binary', 'Frazioni binarie e pesi posizionali'], ['lez06_02_exact_or_approx', 'Rappresentazione esatta e approssimazione'], ['lez06_03_normalize_binary', 'Normalizzazione ed esponente con bias'], ['lez06_04_ieee754_single_decode', 'Leggere un numero IEEE 754 a precisione singola'], ['lez06_05_c_float_pitfalls', 'Precisione delle operazioni in C']] },
       { id: '1.7', breve: 'Casi integrati', titolo: 'Casi integrati: dai byte al comportamento', sim: 'input', prova: true,
-        guida: 'Il capitolo applica congiuntamente le regole dei capitoli precedenti a un solo messaggio, letto campo per campo e sottoposto ai controlli che ne stabiliscono l’accettazione.',
+        guida: 'Il capitolo è facoltativo. Segue una misura dalla codifica alla rilettura e applica le stesse tecniche al calcolo dello spazio per un’immagine, alla verifica dei permessi e alla somma di importi in euro.',
         unita: [
           { id: '1.7.1', oltre: true, titolo: 'Un metodo per interpretare dati binari reali', sim: 'tabella', scopo: 'Lettura di un record un campo alla volta, con arresto al primo campo incompleto.' },
-          { id: '1.7.2', oltre: true, titolo: 'Un record di telemetria, cinque regole di rappresentazione', sim: 'strati', scopo: 'Cinque campi e cinque regole di lettura nel medesimo messaggio.' },
+          { id: '1.7.2', oltre: true, titolo: 'Come si leggono i cinque campi di un record di telemetria', sim: 'strati', scopo: 'Testo ASCII, interi e virgola mobile nello stesso record.' },
           { id: '1.7.3', oltre: true, titolo: 'Dai valori decodificati all’uso sicuro delle risorse', sim: 'memory', scopo: 'Controllo di un calcolo prima della riserva di memoria che ne dipende.' },
           { id: '1.7.4', oltre: true, titolo: 'La politica di accesso come livello di rappresentazione', sim: 'privilegi', scopo: 'Un byte di permessi: controllo della forma e successiva decisione.' },
           { id: '1.7.5', oltre: true, titolo: 'Risultati numerici e scelta della rappresentazione', sim: 'virgola', scopo: 'Addizione ripetuta di dieci centesimi in due rappresentazioni.' },
           { id: '1.7.6', oltre: true, titolo: 'Dalla sintassi della shell ai byte di un comando', sim: 'terminale', scopo: 'Apertura e lettura del file in un comando con il segno <.' },
-          { id: '1.7.7', oltre: true, titolo: 'Laboratorio conclusivo', sim: 'esperimento', scopo: 'Una misura codificata, alterata e riletta, e il controllo che la arresta.' }
+          { id: '1.7.7', oltre: true, titolo: 'Laboratorio conclusivo', sim: 'esperimento', scopo: 'Confronto fra la misura inviata e quella che supera i controlli del lettore.' }
         ],
         sfide: [] }
     ] },
