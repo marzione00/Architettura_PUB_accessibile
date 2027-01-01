@@ -71,7 +71,7 @@ SL.registra('5.6.1', {
     costruisci(p) {
       const U = SL.unita561, passi = [];
       const P = (fatti, fase, acc, atto, titolo, testo, extra) => { const s = U.stato(p.cap, fatti, fase); passi.push(Object.assign({ atto, titolo, testo, hud: [['Vuoti', String(s.vuoti), 'a'], ['In transito', String(s.transito)], ['Pieni', String(s.pieni), 'c']], els: U.quadro('b', p.cap, fatti, fase, acc, { x: 20, y: 4, w: 820, wc: 130 }) }, extra)); };
-      P(0, 0, 'v', 0, 'Il buffer vuoto', 'Il buffer ha ' + p.cap + (p.cap === 1 ? ' posto libero.' : ' posti liberi.') + ' Il mutex è libero e vale 1. Il semaforo vuoti vale ' + p.cap + ', pieni vale 0 e nessun posto è in transito.', { calc: p.cap + ' + 0 + 0 = ' + p.cap });
+      P(0, 0, 'v', 0, 'Tutti i posti sono disponibili', 'Il buffer ha ' + p.cap + (p.cap === 1 ? ' posto libero.' : ' posti liberi.') + ' Il mutex è libero e vale 1. Il semaforo vuoti vale ' + p.cap + ', pieni vale 0 e nessun posto è in transito.', { calc: p.cap + ' + 0 + 0 = ' + p.cap });
       const fatti = Math.min(p.n, p.cap), blocco = p.n > fatti;
       for (let j = 0; j < fatti; j++) {
         const nome = p.n === 1 ? '' : j === 0 ? ' · primo elemento' : ' · secondo elemento', v0 = p.cap - j;
@@ -81,7 +81,7 @@ SL.registra('5.6.1', {
       }
       if (blocco) P(fatti, 0, 'v', 1, 'Seconda down(vuoti)', 'Il produttore trova vuoti a 0 e si blocca prima di acquisire il mutex. La cella contiene ancora il primo dato. Per sbloccare il produttore occorrerebbe la up(vuoti) di un consumatore.', { calc: 'vuoti = 0 · nessuna nuova prenotazione' });
       const f = U.stato(p.cap, fatti, 0), esito = blocco ? fatti : fatti - 1;
-      P(fatti, 0, 's', 2, 'Il bilancio', (blocco ? 'Il secondo tentativo si è fermato sulla down e il semaforo pieni è rimasto a 1.' : 'Subito prima dell’ultima pubblicazione pieni valeva ' + esito + '. Ora vale ' + fatti + '.') + ' I posti in transito sono 0. La somma dei tre conteggi è rimasta pari a ' + p.cap + '.', { calc: f.vuoti + ' + 0 + ' + f.pieni + ' = ' + p.cap, esito: ['pieni valeva ' + esito, ''] });
+      P(fatti, 0, 's', 2, blocco ? 'Il produttore attende spazio' : 'La capacità resta invariata', (blocco ? 'Il secondo tentativo si è fermato sulla down e il semaforo pieni è rimasto a 1.' : 'Subito prima dell’ultima pubblicazione pieni valeva ' + esito + '. Ora vale ' + fatti + '.') + ' I posti in transito sono 0. La somma dei tre conteggi è rimasta pari a ' + p.cap + '.', { calc: f.vuoti + ' + 0 + ' + f.pieni + ' = ' + p.cap, esito: ['pieni valeva ' + esito, ''] });
       return { passi, esito };
     }
   },

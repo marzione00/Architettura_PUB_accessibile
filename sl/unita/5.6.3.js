@@ -30,7 +30,7 @@ SL.unita563 = (() => {
     }
     const e = esito(p);
     const causa = spurio ? 'P deve ancora depositare il dato.' : c2 ? 'C2 ha preso l’unico elemento.' : 'Nessun altro consumatore è intervenuto.';
-    S(3, 'L’esito', causa + ' ' + (e === 'rimuove' ? (ciclo ? 'C1 ha controllato la coda e ha eseguito il prelievo sotto lo stesso mutex.' : 'Il prelievo è riuscito anche senza un nuovo controllo. Con un altro ordine degli eventi potrebbe fallire.') : e === 'attende' ? 'Il ciclo ha riportato C1 in attesa senza tentare un prelievo a vuoto.' : 'Per evitare il tentativo a vuoto C1 avrebbe dovuto ripetere il controllo sotto mutex.'), {}, '', { esito: [e === 'rimuove' ? 'C1 rimuove l’elemento' : e === 'attende' ? 'C1 torna ad attendere' : 'tentativo a coda vuota', e === 'errore' ? 'no' : 'si'] });
+    S(3, e === 'rimuove' ? 'Prelievo riuscito' : e === 'attende' ? 'C1 attende un dato' : 'Prelievo impossibile', causa + ' ' + (e === 'rimuove' ? (ciclo ? 'C1 ha controllato la coda e ha eseguito il prelievo sotto lo stesso mutex.' : 'Il prelievo è riuscito anche senza un nuovo controllo. Con un altro ordine degli eventi potrebbe fallire.') : e === 'attende' ? 'Il ciclo ha riportato C1 in attesa senza tentare un prelievo a vuoto.' : 'Per evitare il tentativo a vuoto C1 avrebbe dovuto ripetere il controllo sotto mutex.'), {}, '', { esito: [e === 'rimuove' ? 'C1 rimuove l’elemento' : e === 'attende' ? 'C1 torna ad attendere' : 'tentativo a coda vuota', e === 'errore' ? 'no' : 'si'] });
     return T;
   };
   const quadro = (pre, s, o) => {

@@ -17,14 +17,14 @@ SL.unita564 = (() => {
       });
       const ultimoL = attivi.shift(); coda = []; scrive = true; attivi = ['S'];
       S(2, ultimoL + ' esce · S entra', ultimoL + ' termina la lettura e il numero dei lettori attivi scende a zero. S ottiene l’accesso esclusivo.', 'aw', { calc: 'lettori attivi 0 · S scrive' });
-      S(3, 'Il bilancio', p.k ? (p.k === 1 ? 'L2 ha preceduto S.' : 'I tre nuovi lettori hanno preceduto S.') + ' S entra quando termina l’ultima lettura. Se prima di ogni uscita entrasse sempre un altro lettore, S continuerebbe ad attendere.' : 'Nessun lettore è arrivato dopo S. Appena L1 ha terminato, S ha potuto scrivere.', 's', { esito: [p.k + (p.k === 1 ? ' sorpasso' : ' sorpassi'), ''] });
+      S(3, p.k ? 'Il turno di S dopo l’ultima lettura' : 'S entra dopo L1', p.k ? (p.k === 1 ? 'L2 ha preceduto S.' : 'I tre nuovi lettori hanno preceduto S.') + ' S entra quando termina l’ultima lettura. Se prima di ogni uscita entrasse sempre un altro lettore, S continuerebbe ad attendere.' : 'Nessun lettore è arrivato dopo S. Appena L1 ha terminato, S ha potuto scrivere.', 's', { esito: [p.k + (p.k === 1 ? ' sorpasso' : ' sorpassi'), ''] });
     } else {
       nuovi.forEach((L) => { coda.push(L); S(1, L + ' si accoda', 'S è già in coda. Anche se ' + L + ' potrebbe leggere insieme a L1, deve attendere il proprio turno.', 'c', { calc: 'in attesa: ' + coda.join(', ') }); });
       attivi = ['S']; coda.shift(); scrive = true;
       S(2, 'L1 esce · S entra', 'L1 termina la lettura. S è in testa alla coda e ottiene l’accesso esclusivo.', 'aw', { calc: 'lettori attivi 0 · S scrive' });
       if (p.k) { attivi = coda.slice(); coda = []; scrive = false; }
       if (p.k) S(2, 'S esce · ' + (p.k === 1 ? 'entra L2' : 'entrano i lettori'), 'S ha terminato la scrittura. ' + (p.k === 1 ? 'L2, che era in attesa, entra e legge i dati aggiornati.' : 'I lettori in coda sono consecutivi, e le loro letture sono compatibili: entrano tutti insieme.'), 'ac', { calc: 'lettori attivi ' + attivi.length });
-      S(3, 'Il bilancio', 'S ha potuto scrivere appena L1 ha concluso la lettura. ' + (p.k === 0 ? 'Nessun nuovo lettore ha chiesto di entrare.' : p.k === 1 ? 'L2 ha atteso il turno di S anche se avrebbe potuto leggere insieme a L1.' : 'L2, L3 e L4 hanno atteso il turno di S anche se avrebbero potuto leggere insieme a L1.'), 's', { esito: ['0 sorpassi', ''] });
+      S(3, 'Nessun sorpasso', 'S ha potuto scrivere appena L1 ha concluso la lettura. ' + (p.k === 0 ? 'Nessun nuovo lettore ha chiesto di entrare.' : p.k === 1 ? 'L2 ha atteso il turno di S anche se avrebbe potuto leggere insieme a L1.' : 'L2, L3 e L4 hanno atteso il turno di S anche se avrebbero potuto leggere insieme a L1.'), 's', { esito: ['0 sorpassi', ''] });
     }
     return T;
   };
