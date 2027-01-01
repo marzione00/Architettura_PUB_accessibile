@@ -190,14 +190,14 @@
       },
       capitoli: [
       { id: '3.1', breve: 'Logica combinatoria', titolo: 'Logica combinatoria: dalle tabelle di verità all’ALU', sim: 'alu', prova: true,
-        guida: 'Il capitolo tratta la traduzione di una specifica espressa a parole in un circuito, e la composizione di selettori e sommatori fino all’unità che esegue i calcoli del processore.',
+        guida: 'Dalla tabella di verità di una spia a tre sensori si passa ai circuiti che selezionano una parola, sommano due numeri e producono i segnali dell’ALU. Per la quinta sfida, sul latch SR della sezione 3.1.6 della dispensa, si consiglia di leggere prima l’unità 3.2.2.',
         unita: [
-          { id: '3.1.1', titolo: 'Dalla specifica booleana ai blocchi del percorso dati', sim: 'porta', scopo: 'Tre sensori, una spia e due circuiti diversi che calcolano la medesima funzione.' },
-          { id: '3.1.2', titolo: 'Selezionare un ingresso con un multiplexer', sim: 'mux', scopo: 'Quattro parole in ingresso, due bit di comando e una sola uscita.' },
-          { id: '3.1.3', titolo: 'Aritmetica e costruzione dell’ALU', sim: 'alu', scopo: 'Un sommatore che, con una fila di XOR e un filo di comando, esegue anche le sottrazioni.' },
-          { id: '3.1.4', titolo: 'Dai blocchi combinatori al controllo del processore', sim: 'mux', scopo: 'Quattro risultati calcolati in parallelo e un comando che ne seleziona uno.' },
-          { id: '3.1.5', oltre: true, titolo: 'Tempi, costo e realizzazione fisica', sim: 'clock', scopo: 'Tre barre del tempo per individuare il percorso che determina la velocità di un circuito.' },
-          { id: '3.1.6', oltre: true, titolo: 'Implementazioni alternative e flag di stato', sim: 'flag', scopo: 'Un riporto noto in anticipo e i quattro flag letti sui fili del sommatore.' }
+          { id: '3.1.1', titolo: 'Dalla specifica booleana ai blocchi del percorso dati', sim: 'porta', scopo: 'Confronto fra due circuiti che accendono la spia quando almeno due sensori segnalano l’apertura.' },
+          { id: '3.1.2', titolo: 'Selezionare un ingresso con un multiplexer', sim: 'mux', scopo: 'Scelta di una parola di quattro bit fra quattro ingressi con due bit di comando.' },
+          { id: '3.1.3', titolo: 'Aritmetica e costruzione dell’ALU', sim: 'alu', scopo: 'Calcolo della somma e della differenza esatte a partire dai quattro bit del risultato e dal riporto finale.' },
+          { id: '3.1.4', titolo: 'Dai blocchi combinatori al controllo del processore', sim: 'mux', scopo: 'Quattro rami in parallelo e due bit di comando per scegliere il risultato e ricavarne il segnale di zero.' },
+          { id: '3.1.5', oltre: true, titolo: 'Tempi, costo e realizzazione fisica', sim: 'clock', scopo: 'Calcolo del ritardo massimo lungo due percorsi che condividono la porta finale.' },
+          { id: '3.1.6', oltre: true, titolo: 'Implementazioni alternative e flag di stato', sim: 'flag', scopo: 'Generazione e propagazione del riporto fra due gruppi di quattro bit. Calcolo di ZF, SF, CF e OF.' }
         ],
         sfide: [['cslez3_1_01_random_assembly', 'Funzioni booleane di uno o più ingressi'], ['cslez3_1_02_random_assembly', 'Selezione dei dati con multiplexer'], ['cslez3_1_03_random_assembly', 'Somme, differenze e riporti'], ['cslez3_1_04_random_assembly', 'Operazioni e segnali di uscita dell’ALU'], ['cslez3_1_05_random_assembly', 'Transizioni e stato di un latch SR']] },
       { id: '3.2', breve: 'Logica sequenziale', titolo: 'Logica sequenziale: stato, registri e memoria', sim: 'flipflop', prova: true,

@@ -884,6 +884,94 @@ function verificaCapitolo27() {
   }
 }
 
+function verificaCapitolo31() {
+  const traccia = (n, p) => SL.unita['3.1.' + n].lab.costruisci(p);
+  const valore = (passo, id) => passo.els.find(e => e.id === id).txt;
+  const segno = v => v < 128 ? v : v - 256;
+  const hex = v => '0x' + v.toString(16).toUpperCase().padStart(2, '0');
+  for (let k = 0; k < 8; k++) {
+    const a = k >> 2, b = k >> 1 & 1, c = k & 1;
+    const { passi, esito } = traccia(1, { a, b, c });
+    assert.equal(esito, [0, 0, 1, 3][a + b + c]);
+    assert.equal(valore(passi.at(-1), 'or'), String(Number(a + b + c >= 2)));
+  }
+  for (const [dati, v] of [['a', [3, 8, 5, 13]], ['b', [9, 9, 4, 0]]]) {
+    for (let s = 0; s < 4; s++) {
+      const { passi, esito } = traccia(2, { s, dati });
+      assert.equal(esito, v[s]);
+      assert.equal(valore(passi[2], 'm0'), String(v[s % 2]));
+      assert.equal(valore(passi[2], 'm1'), String(v[2 + s % 2]));
+      if (SL.descrivi) assert.ok(SL.descrivi(passi.at(-1).els).includes('Uscita I' + s + ', ' + v[s]));
+    }
+  }
+  for (const op of ['add', 'sub']) {
+    for (let a = 0; a < 16; a++) for (let b = 0; b < 16; b++) {
+      const { passi, esito } = traccia(3, { op, a, b });
+      const esatto = op === 'sub' ? a - b : a + b;
+      const c4 = Number(valore(passi.at(-1), 'c4'));
+      assert.equal(esito, (esatto + 16) % 16);
+      assert.equal(esito + 16 * c4 - (op === 'sub' ? 16 : 0), esatto);
+      assert.ok(passi.at(-1).calc.endsWith('= ' + SL.x86.num(esatto)));
+      if (op === 'sub' && (esatto < -8 || esatto > 7)) {
+        const firmato = esito < 8 ? esito : esito - 16;
+        assert.ok(passi.at(-1).testo.includes('questi quattro bit valgono ' + SL.x86.num(firmato) + '.'));
+      }
+    }
+  }
+  for (const [f, codice, r] of [['add', '00', 0xDB], ['sub', '01', 0xBD], ['and', '10', 0x0C], ['xor', '11', 0xC3]]) {
+    const { passi, esito } = traccia(4, { f, a: 0xCC, b: 0x0F });
+    assert.equal(esito, r);
+    assert.ok(passi.at(-1).hud[0][1].startsWith(codice));
+    assert.equal(valore(passi.at(-1), 'r'), hex(r));
+    if (SL.descrivi) assert.ok(SL.descrivi(passi.at(-1).els).includes(hex(r) + ' (selezionato)'));
+  }
+  const zero = traccia(4, { f: 'add', a: 255, b: 1 }).passi.at(-1);
+  assert.equal(valore(zero, 'r'), '0x00');
+  assert.equal(valore(zero, 'z'), '1');
+  for (const and of [30, 50, 65, 90]) for (const xor of [40, 65]) for (const or of [20, 35]) {
+    const { passi, esito } = traccia(5, { and, xor, or });
+    assert.equal(esito, Math.max(and + or, xor + or));
+    assert.equal(passi.length, and === xor ? 4 : 5);
+    assert.equal(passi[0].chiedi.g, and === xor ? 2 : and < xor ? 0 : 1);
+    const fin = passi.at(-1);
+    assert.equal(valore(fin, 'b3'), (and === xor ? 'AND e XOR' : and < xor ? 'XOR' : 'AND') + ' → OR');
+    if (SL.descrivi && and === xor) assert.ok(SL.descrivi(fin.els).includes('due cammini critici'));
+  }
+  // Confronto indipendente della rete di anticipo con i limiti aritmetici.
+  for (let a = 0; a < 256; a++) for (let b = 0; b < 256; b++) {
+    const c = SL.unita316.conto({ a, b }), tot = a + b, firmato = segno(a) + segno(b);
+    const alti = Math.floor(a / 16) + Math.floor(b / 16);
+    assert.equal(c.g, Number(alti >= 16));
+    assert.equal(c.p, Number(alti === 15));
+    assert.equal(c.c4, Number(a % 16 + b % 16 >= 16));
+    assert.equal(c.c7, Number(a % 128 + b % 128 >= 128));
+    assert.equal(c.c8, Number(tot >= 256));
+    assert.equal(c.zf, Number(tot % 256 === 0));
+    assert.equal(c.sf, Number(tot % 256 >= 128));
+    assert.equal(c.of, Number(firmato < -128 || firmato > 127));
+  }
+  const finali = traccia(6, { a: 127, b: 1 }).passi.at(-1);
+  assert.equal(valore(finali, 'c7'), '1');
+  assert.equal(valore(finali, 'c8'), '0');
+  assert.equal(valore(finali, 'flOF'), '1');
+  if (SL.descrivi) assert.ok(SL.descrivi(finali.els).includes('C7 = 1. C8 = G OR (P AND C4) = 0'));
+  carica('prove/3.1');
+  for (let v = 1; v <= 999; v++) {
+    const q = SL.componiProva('3.1', v).find(x => x.u === '3.1.3');
+    const somma = q.d.match(/parola ([01]{4}) e il riporto finale C4 = ([01])/);
+    if (somma) {
+      const totale = parseInt(somma[2] + somma[1], 2);
+      assert.ok(totale <= 30);
+      assert.equal(q.giuste[0], String(totale));
+    } else {
+      const [, a, op, b] = q.d.match(/calcola (\d+) ([+−]) (\d+)/);
+      const n = op === '+' ? Number(a) + Number(b) : a - b;
+      assert.equal(q.giuste[0], ((n + 16) % 16).toString(2).padStart(4, '0'));
+      if (n < -8) assert.ok(q.ok.includes('in complemento a due vale ' + (n + 16) + '.'));
+    }
+  }
+}
+
 (async () => {
   verificaCapitolo11();
   verificaCapitolo12();
@@ -893,6 +981,8 @@ function verificaCapitolo27() {
   verificaCapitolo25();
   verificaCapitolo26();
   verificaCapitolo27();
+  verificaCapitolo31();
+  console.log('Maggioranza, selezione, ALU, tempi e anticipazione del riporto verificati in 3.1');
   console.log('Frame, limiti, protezioni, allineamento e stringhe verificati in 2.7');
   console.log('Pila, ritorni, confronti, cicli, argomenti e limiti con segno verificati in 2.6');
   console.log('Registri, errori, I/O, execve, dup e terminazione verificati in 2.5');
