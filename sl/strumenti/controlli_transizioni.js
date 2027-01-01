@@ -197,9 +197,42 @@ function verificaCapitolo12() {
   verificaRisposte(SL.unita['1.2.4'].bilancio.esercizi[0], ['Hi!'], ['hi!', 'HI!', 'H i!', 'Hi']);
 }
 
+function verificaCapitolo13() {
+  const lab = (n, p) => SL.unita['1.3.' + n].lab.costruisci(p);
+  const elemento = (passo, id) => passo.els.find((e) => e.id === id);
+  assert.equal(lab(1, { x: 0, y: 0, c: 0 }).esito, 0);
+  assert.equal(lab(1, { x: 3, y: 2, c: 2 }).esito, 35);
+  for (const [ch, car] of [['A', 'A'], ['è', 'è'], ['€', '€'], ['f', '😀']]) {
+    const { passi, esito } = lab(2, { ch });
+    const dati = Buffer.from(car, 'utf8');
+    assert.equal(esito, [0, 7, 11, 16, 21][dati.length]);
+    for (const [i, byte] of dati.entries()) assert.equal(Number(elemento(passi[0], 'h' + i).txt), byte);
+  }
+  assert.equal(lab(3, { f: 48000, c: 2, b: 24, s: 8 }).esito, 2304000);
+  for (let L = 0; L <= 6; L++) for (let R = 0; R <= 6; R++) {
+    const { passi, esito } = lab(4, { L, R });
+    assert.equal(esito, L <= R ? 2 + L : 2);
+    for (const passo of passi) {
+      const pos = passo.hud[0][1];
+      assert.equal(elemento(passo, 'cu').x, 40 + pos * 90);
+      if (pos >= 2) assert.equal(Number(elemento(passo, 'b2').txt), R + 2 - pos);
+      if (SL.descrivi) assert.ok(SL.descrivi(passo.els).includes('Cursore in posizione ' + pos));
+    }
+  }
+  for (const r of ['txt', 'le', 'be']) assert.equal(lab(5, { o: 5, r }).esito, 'non leggibile');
+  const testo = lab(5, { o: 4, r: 'txt' });
+  assert.equal(testo.esito, '[SOH][NUL]');
+  if (SL.descrivi) assert.ok(SL.descrivi(testo.passi.at(-1).els).includes(testo.esito));
+  const prova = lab(5, { o: 2, r: 'le' });
+  assert.equal(elemento(prova.passi.at(-2), 'va').txt, '13330');
+  assert.equal(elemento(prova.passi.at(-1), 'va').txt, '4660');
+}
+
 (async () => {
   verificaCapitolo11();
   verificaCapitolo12();
+  verificaCapitolo13();
+  console.log('RGB, UTF-8, PCM, cursore e ordine dei byte verificati in 1.3');
   console.log('Soglie, 256 valori del byte, ordine e testo ASCII verificati in 1.2');
   console.log('Casi limite e correzione dei percorsi verificati in 1.1');
   for (const { id } of SL.unitaInOrdine) await verifica(id);

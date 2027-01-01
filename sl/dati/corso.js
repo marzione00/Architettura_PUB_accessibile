@@ -47,13 +47,13 @@
         ],
         sfide: [['lez02_01_voltage_to_bits', 'Bit, byte e capacità di rappresentazione'], ['lez02_02_dec_to_bin', 'Dal decimale al binario'], ['lez02_03_bin_to_hex', 'Dal binario all’esadecimale'], ['lez02_04_hex_to_dec', 'Dall’esadecimale al decimale'], ['lez02_05_utf8_bytes_and_ascii', 'Byte occupati da ASCII e UTF-8']] },
       { id: '1.3', breve: 'Testo, immagini, suoni', titolo: 'Codificare testo, immagini e suoni', sim: 'char', prova: true,
-        guida: 'Il capitolo mostra come immagini, caratteri di ogni scrittura e suoni siano rappresentati da file di byte, e come un lettore ne verifichi il contenuto prima di interpretarlo.',
+        guida: 'La codifica determina lo spazio occupato dai dati di un’immagine, di un testo o di un suono. Per leggere un dato occorre anche sapere dove comincia e verificare che siano disponibili tutti i byte necessari.',
         unita: [
-          { id: '1.3.1', titolo: 'La codifica come accordo tra significato e byte', sim: 'pixel', scopo: 'Rappresentazione di un’immagine come fila di byte e individuazione di un colore al suo interno.' },
-          { id: '1.3.2', titolo: 'Unicode, punti di codice e UTF-8', sim: 'char', scopo: 'Lettere accentate su due byte e ricostruzione del numero del carattere.' },
-          { id: '1.3.3', titolo: 'Dimensionare una registrazione PCM', sim: 'suono', scopo: 'Dimensione in byte di un suono, noti frequenza, canali, profondità e durata.' },
-          { id: '1.3.4', titolo: 'Formati binari, validazione e contesto', sim: 'scudo', scopo: 'Controllo di una lunghezza dichiarata prima del suo impiego.' },
-          { id: '1.3.5', titolo: 'Un metodo per decodificare i dati', sim: 'lente', scopo: 'Cinque domande, in ordine costante, per la lettura di qualunque campo.' }
+          { id: '1.3.1', titolo: 'La codifica come accordo tra significato e byte', sim: 'pixel', scopo: 'Dalle coordinate di un pixel alla posizione dei suoi tre canali in memoria.' },
+          { id: '1.3.2', titolo: 'Unicode, punti di codice e UTF-8', sim: 'char', scopo: 'Ricostruzione di un punto di codice dai byte di una sequenza UTF-8.' },
+          { id: '1.3.3', titolo: 'Dimensionare una registrazione PCM', sim: 'suono', scopo: 'Calcolo dei byte dei campioni a partire da frequenza, canali, profondità e durata.' },
+          { id: '1.3.4', titolo: 'Formati binari, validazione e contesto', sim: 'scudo', scopo: 'Confronto fra la lunghezza dichiarata e i byte disponibili.' },
+          { id: '1.3.5', titolo: 'Un metodo per decodificare i dati', sim: 'lente', scopo: 'Lettura di due byte come testo o come numero nelle due convenzioni di ordinamento.' }
         ],
         sfide: [['lez03_01_same_bits_two_meanings', 'Interpretare una sequenza di bit'], ['lez03_02_ascii_hex_string', 'Stringhe ASCII in esadecimale'], ['lez03_03_utf8_decode', 'Lunghezza e struttura delle sequenze UTF-8'], ['lez03_04_rgb_image_size', 'Immagini RGB e indirizzi dei pixel'], ['lez03_05_multi_interpretation', 'Formato e interpretazione dei dati']] },
       { id: '1.4', breve: 'Interi con segno', titolo: 'Interi con segno e complemento a due', sim: 'segno', prova: true,
