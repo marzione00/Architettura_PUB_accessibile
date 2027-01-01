@@ -480,12 +480,60 @@ function verificaCapitolo21() {
   }
 }
 
+
+function verificaCapitolo22() {
+  const lab = (i, p) => SL.unita['2.2.' + i].lab.costruisci(p);
+  const campo = (passo, id) => passo.els.find((el) => el.id === id).txt;
+  for (const [w, atteso, flag] of [[8, '0x00', '10'], [16, '0x0100', '00'], ['segno', '0x0000', '10']]) {
+    const somma = lab(1, { w, a: 255, b: 1 });
+    assert.equal(campo(somma.passi.at(-1), 'c0'), atteso);
+    assert.equal(somma.esito, flag);
+  }
+  assert.equal(lab(1, { w: 8, a: 128, b: 128 }).esito, '11');
+  assert.equal(lab(2, { a: 4, b: -7, c: 0 }).esito, -28);
+  assert.equal(lab(4, { a: -3, b: 2 }).esito, -19);
+  for (const [a, b, prep, q, r] of [[17, 16, 1, 1, 1], [7, 8, 1, 0, 7], [64, 8, 1, 8, 0], [17, 0, 1], [17, 16, 0]]) {
+    const div = lab(3, { a, b, prep }), fine = div.passi.at(-1);
+    if (q == null) {
+      assert.equal(div.esito, b ? '#DE · quoziente troppo grande' : '#DE · divisore zero');
+      assert.equal(campo(fine, 'rax'), String(a));
+      assert.equal(campo(fine, 'rdx'), prep ? '0' : '16');
+    } else {
+      assert.equal(div.esito, 'RAX = ' + q + ', RDX = ' + r);
+      assert.equal(campo(div.passi[3], 'rax'), String(a));
+      assert.equal(campo(div.passi[4], 'rax'), String(q));
+      assert.equal(campo(div.passi[4], 'rdx'), String(r));
+    }
+  }
+  for (const op of ['add', 'lea']) {
+    const { passi } = lab(5, { op, x: 0xFFFFFFFF, z: 0 });
+    assert.equal(passi[1].hud[0][1], 0xFFFFFFFF);
+    assert.equal(passi[2].hud[0][1], 0);
+    assert.equal(passi[2].hud[1][1], op === 'add' ? 1 : 0);
+    assert.equal(passi.at(-1).hud[2][1], op === 'add' ? '0x401020' : '0x401005');
+  }
+  for (const [w, bit, of, sf] of [[8, '0x7F', 1, 0], [16, '0x007F', 0, 0], ['segno', '0xFF7F', 0, 1]]) {
+    const fine = lab(6, { w, a: 128, b: 1 }).passi.at(-1);
+    assert.equal(campo(fine, 'c0'), bit);
+    assert.equal(campo(fine, 'fOF'), String(of));
+    assert.equal(campo(fine, 'fSF'), String(sf));
+  }
+  for (const [a, b, cmp, cf, risultato] of [[2, 9, 1, 1, 14], [2, 10, 0, 1, -14], [2, -1, 0, 1, -14], [0, 10, 0, 0, 0]]) {
+    const score = lab(7, { a, b, c: 0 }), fine = score.passi.at(-1);
+    assert.equal(score.esito, risultato);
+    assert.equal(campo(fine, 'cf'), String(cmp));
+    assert.equal(fine.hud[1][1], cf);
+  }
+}
+
 (async () => {
   verificaCapitolo11();
   verificaCapitolo12();
   verificaCapitolo13();
   verificaCapitolo14();
   verificaCapitolo15();
+  verificaCapitolo22();
+  console.log('Estensioni, calcoli, eccezioni di DIV e flag dopo CMP e NEG verificati in 2.2');
   verificaCapitolo21();
   console.log('Flag, viste di RAX, traccia e tempi di esecuzione verificati in 2.1');
   verificaCapitolo17();

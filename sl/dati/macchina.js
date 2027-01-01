@@ -83,28 +83,38 @@ SL.x86 = (() => {
   const labFlag = (tipo, scelteA, scelteB, predefiniti) => {
     const ADD = tipo === 'add', SEGNO = ADD ? '+' : '−';
     const NOMI = { '00': 'nessuno dei due', '10': 'soltanto CF', '01': 'soltanto OF', '11': 'CF e OF' };
-    const conto = (p) => (ADD ? somma(p.a, p.b, p.w) : differenza(p.a, p.b, p.w));
+    const prepara = ({ w, a, b }) => {
+      const estendi = (v) => w === 'segno' && v >= 128 ? v + 0xFF00 : v;
+      return { w: w === 'segno' ? 16 : w, a: estendi(a), b: estendi(b) };
+    };
+    const conto = (p) => ADD ? somma(p.a, p.b, p.w) : differenza(p.a, p.b, p.w);
     const HX = (v, w) => '0x' + v.toString(16).toUpperCase().padStart(w / 4, '0');
     return {
       titolo: ADD ? 'Una somma, due letture, due flag' : 'Una differenza, due letture, quattro flag',
       scena: { w: 860, h: 318 },
       atti: ADD ? ['Gli addendi', 'Il risultato conservato', 'Senza segno', 'Con segno', 'I flag insieme'] : ['Gli operandi', 'Il risultato conservato', 'Senza segno', 'Con segno', 'Segno e zero', 'I flag insieme'],
       controlli: [
-        { id: 'w', tipo: 'scelta', eti: 'Larghezza', opzioni: [[8, '8 bit'], [16, '16 bit']], valore: 8 },
+        { id: 'w', tipo: 'scelta', eti: 'Preparazione dei byte', opzioni: [[8, '8 bit'], [16, '16 bit con zeri'], ['segno', '16 bit con estensione del segno']], valore: 8 },
         { id: 'a', tipo: 'scelta', eti: ADD ? 'Primo addendo' : 'Minuendo', opzioni: scelteA.map((v) => [v, HX(v, 8)]), valore: predefiniti[0] },
         { id: 'b', tipo: 'scelta', eti: ADD ? 'Secondo addendo' : 'Sottraendo', opzioni: scelteB.map((v) => [v, HX(v, 8)]), valore: predefiniti[1] }
       ],
       previsione: {
-        domanda: (p) => 'Su ' + p.w + ' bit si calcola ' + HX(p.a, p.w) + ' ' + SEGNO + ' ' + HX(p.b, p.w) + '. Quali flag varranno 1 fra CF e OF?',
+        domanda: (scelta) => {
+          const p = prepara(scelta);
+          return 'Su ' + p.w + ' bit si calcola ' + HX(p.a, p.w) + ' ' + SEGNO + ' ' + HX(p.b, p.w) + '. Quali flag varranno 1 fra CF e OF?';
+        },
         opzioni: () => [['00', 'Nessuno dei due'], ['10', 'Soltanto CF'], ['01', 'Soltanto OF'], ['11', 'CF e OF']]
       },
-      confronto: (pred, esito, p) => {
-        const c = conto(p), max = Math.pow(2, p.w) - 1, smin = -Math.pow(2, p.w - 1), smax = Math.pow(2, p.w - 1) - 1;
-        return 'La previsione indicava: ' + NOMI[pred] + '. Esito: ' + NOMI[esito] + '. ' + (pred === esito ? 'La previsione coincide con l’esito.'
-          : 'Senza segno ' + (ADD ? 'la somma esatta vale ' + num(c.vero) + (c.cf ? ', oltre il massimo ' + num(max) + '.' : ', entro il massimo ' + num(max) + '.') : (c.cf ? 'il minuendo è minore del sottraendo, e occorre un prestito.' : 'il minuendo è sufficiente, e nessun prestito è richiesto.'))
-          + ' Con segno il risultato esatto vale ' + num(c.sv) + (c.of ? ', esterno all’intervallo da ' + num(smin) + ' a ' + num(smax) + '.' : ', interno all’intervallo da ' + num(smin) + ' a ' + num(smax) + '.'));
+      confronto: (pred, esito, scelta) => {
+        const p = prepara(scelta), c = conto(p), limite = 2 ** (p.w - 1);
+        const motivo = ADD ? 'La somma senza segno vale ' + num(c.vero) + (c.cf ? ' e supera ' : ' e non supera ') + num(2 ** p.w - 1) + '.'
+          : 'Senza segno ' + num(p.a) + (c.cf ? ' è minore di ' : ' è maggiore o uguale a ') + num(p.b) + '.';
+        return (pred === esito ? 'Previsione corretta.' : 'La previsione era «' + NOMI[pred] + '».') + ' ' + motivo +
+          ' CF vale ' + c.cf + '. Il risultato esatto con segno vale ' + num(c.sv) + (c.of ? ' ed esce dall’intervallo ' : ' e rientra nell’intervallo ') +
+          'da ' + num(-limite) + ' a ' + num(limite - 1) + '. OF vale ' + c.of + '.';
       },
-      costruisci(p) {
+      costruisci(scelta) {
+        const p = prepara(scelta);
         const el = SL.el, passi = [], w = p.w, c = conto(p), max = Math.pow(2, w) - 1, smin = -Math.pow(2, w - 1), smax = Math.pow(2, w - 1) - 1;
         const A = HX(p.a, w), B = HX(p.b, w), R = HX(c.r, w), COL = [230, 430, 630], RIGA = [28, 96, 164];
         const st = { fl: ADD ? { CF: null, OF: null } : { CF: null, OF: null, SF: null, ZF: null } };
@@ -123,24 +133,32 @@ SL.x86 = (() => {
         const hud = () => [['Larghezza', w + ' bit', 'a'], ['CF · OF', (st.fl.CF == null ? '·' : st.fl.CF) + ' · ' + (st.fl.OF == null ? '·' : st.fl.OF)], ['Risultato', st.vis ? R : '·', 'c']];
         const P = (o, atto, titolo, testo, extra) => passi.push(Object.assign({ atto, titolo, testo, hud: hud(), els: quadro(o) }, extra));
 
-        P({ fase: 0 }, 0, 'Due configurazioni di bit', 'L’operazione è eseguita su ' + w + ' bit. I due operandi sono le configurazioni ' + A + ' e ' + B + (w === 16 ? ', scritte con quattro cifre esadecimali.' : ', scritte con due cifre esadecimali.') + ' Il processore le tratta come semplici sequenze di bit.');
-        P({ fase: 1, riga: 1 }, 0, 'Le due letture degli operandi', 'Tali bit ammettono due letture. Senza segno valgono ' + num(p.a) + ' e ' + num(p.b) + '. In complemento a due su ' + w + ' bit valgono ' + num(c.sa) + ' e ' + num(c.sb) + (c.sa === p.a && c.sb === p.b ? ': il bit di segno è 0 in entrambi, e le due letture coincidono.' : ', poiché dove il bit di segno vale 1 si sottrae ' + num(max + 1) + '.'),
-          { chiedi: ADD ? { d: 'La somma esatta dei valori senza segno è ' + num(c.vero) + '. Su ' + w + ' bit il massimo è ' + num(max) + '. Uscirà un riporto?', o: ['Sì', 'No'], g: c.cf ? 0 : 1, no: c.cf ? num(c.vero) + ' supera ' + num(max) + ', e occorre quindi un bit in più.' : num(c.vero) + ' rientra in ' + num(max) + ', e i ' + w + ' bit sono quindi sufficienti.' }
-            : { d: 'Senza segno il minuendo vale ' + num(p.a) + ' e il sottraendo ' + num(p.b) + '. La sottrazione richiederà un prestito oltre l’ultimo bit?', o: ['Sì', 'No'], g: c.cf ? 0 : 1, no: c.cf ? 'Il minuendo è minore del sottraendo, e la sottrazione richiede quindi un prestito dall’esterno.' : 'Il minuendo è maggiore o uguale al sottraendo, e nessun prestito è quindi richiesto.' } });
+        const come = w === 8 ? 'Si usano direttamente i due byte.' : scelta.w === 'segno'
+          ? 'Per ogni byte si copia il bit 7 nelle otto posizioni aggiunte. Il valore con segno resta invariato.'
+          : 'A ciascun byte si antepongono otto zeri. Il valore senza segno resta invariato.';
+        const operazione = num(c.sa) + ' ' + SEGNO + ' ' + (c.sb < 0 ? '(' + num(c.sb) + ')' : num(c.sb));
+        P({ fase: 0 }, 0, 'Gli operandi su ' + w + ' bit', come + ' Gli operandi di ' + (ADD ? 'ADD' : 'SUB') + ' sono ' + A + ' e ' + B + '.', { calc: A + ' ' + SEGNO + ' ' + B });
+        P({ fase: 1, riga: 1 }, 0, 'Le due letture degli operandi', 'Senza segno si leggono ' + num(p.a) + ' e ' + num(p.b) + '. In complemento a due si leggono ' + num(c.sa) + ' e ' + num(c.sb) + (c.sa === p.a && c.sb === p.b ? '. Entrambi i bit di segno valgono 0.' : '. Dove il bit di segno vale 1 si sottrae ' + num(max + 1) + ' dal valore senza segno.'),
+          { chiedi: ADD ? { d: 'Il massimo senza segno su ' + w + ' bit è ' + num(max) + '. La somma ' + num(p.a) + ' + ' + num(p.b) + ' produrrà un riporto uscente?', o: ['Sì', 'No'], g: c.cf ? 0 : 1, no: num(c.vero) + (c.cf ? ' supera ' : ' non supera ') + num(max) + '.' }
+            : { d: 'Per sottrarre ' + num(p.b) + ' da ' + num(p.a) + ' servirà un prestito oltre il bit più significativo?', o: ['Sì', 'No'], g: c.cf ? 0 : 1, no: 'Senza segno ' + num(p.a) + (c.cf ? ' è minore di ' : ' è maggiore o uguale a ') + num(p.b) + '.' } });
         st.vis = true;
-        P({ fase: 2 }, 1, 'Il risultato conservato', 'Il circuito ' + (ADD ? 'somma' : 'sottrae') + ' le due configurazioni colonna per colonna e conserva ' + w + ' bit. Il risultato è ' + R + ', il medesimo per entrambe le letture.', { calc: A + ' ' + SEGNO + ' ' + B + ' → ' + R });
+        P({ fase: 2 }, 1, 'Il risultato conservato', (ADD ? 'ADD' : 'SUB') + ' conserva i ' + w + ' bit più bassi del risultato, cioè ' + R + '. I passi successivi spiegano i flag prodotti dalla stessa istruzione.', { calc: A + ' ' + SEGNO + ' ' + B + ' → ' + R });
         st.fl.CF = c.cf;
-        P({ fase: 3, riga: 1, flag: ['CF'] }, 2, 'La lettura senza segno e CF', ADD ? 'Senza segno la somma esatta è ' + num(p.a) + ' + ' + num(p.b) + ' = ' + num(c.vero) + '. ' + (c.cf ? 'Essa supera il massimo, ' + num(max) + ', pertanto in ' + w + ' bit resta ' + num(c.r) + ' e il riporto uscente porta CF a 1.' : 'Essa rientra nel massimo, ' + num(max) + ', pertanto il risultato conservato è corretto e CF vale 0.')
-            : 'Senza segno la differenza esatta è ' + num(p.a) + ' − ' + num(p.b) + ' = ' + num(c.vero) + '. ' + (c.cf ? 'Essa è negativa, e i numeri senza segno escludono i valori negativi. La sottrazione richiede un prestito dall’esterno, in ' + w + ' bit resta ' + num(c.r) + ' e CF vale 1.' : 'Essa è un numero senza segno valido, pertanto il risultato conservato è corretto e CF vale 0.'),
-          { calc: num(p.a) + ' ' + SEGNO + ' ' + num(p.b) + ' = ' + num(c.vero) + ' · CF = ' + c.cf, chiedi: { d: 'Con segno il risultato esatto vale ' + num(c.sa) + ' ' + SEGNO + ' ' + (c.sb < 0 ? '(' + num(c.sb) + ')' : num(c.sb)) + ' = ' + num(c.sv) + '. Su ' + w + ' bit l’intervallo con segno si estende da ' + num(smin) + ' a ' + num(smax) + '. Il risultato vi rientra?', o: ['Sì', 'No'], g: c.of ? 1 : 0, no: c.of ? num(c.sv) + ' è esterno all’intervallo.' : num(c.sv) + ' è interno all’intervallo.' } });
+        const senza = num(p.a) + ' ' + SEGNO + ' ' + num(p.b) + ' = ' + num(c.vero);
+        const motivo = ADD ? (c.cf ? 'Il riporto supera il bit più significativo.' : 'La somma è rappresentabile su ' + w + ' bit.')
+          : (c.cf ? 'La differenza è negativa e occorre un prestito oltre il bit più significativo.' : 'La differenza è maggiore o uguale a zero.');
+        P({ fase: 3, riga: 1, flag: ['CF'] }, 2, 'La lettura senza segno e CF', 'Con gli operandi senza segno si ottiene ' + senza + '. ' + motivo + ' CF vale ' + c.cf + ' e i bit conservati rappresentano ' + num(c.r) + '.',
+          { calc: senza + ' · CF = ' + c.cf, chiedi: { d: (ADD ? 'La somma ' : 'La differenza ') + operazione + ' rientra nell’intervallo con segno da ' + num(smin) + ' a ' + num(smax) + '?', o: ['Sì', 'No'], g: c.of ? 1 : 0, no: operazione + ' = ' + num(c.sv) + (c.of ? ', fuori dall’intervallo.' : ', entro i limiti indicati.') } });
         st.fl.OF = c.of;
-        P({ fase: 4, riga: 2, flag: ['OF'] }, 3, 'La lettura con segno e OF', 'Con segno il risultato esatto è ' + num(c.sa) + ' ' + SEGNO + ' ' + (c.sb < 0 ? '(' + num(c.sb) + ')' : num(c.sb)) + ' = ' + num(c.sv) + '. ' + (c.of ? 'Esso è esterno all’intervallo da ' + num(smin) + ' a ' + num(smax) + ': i bit conservati, letti con segno, valgono ' + num(c.sr) + ', un numero di segno errato. OF vale 1.' : 'Esso rientra nell’intervallo da ' + num(smin) + ' a ' + num(smax) + ', e i bit conservati letti con segno valgono appunto ' + num(c.sr) + '. OF vale 0.'),
-          { calc: num(c.sa) + ' ' + SEGNO + ' ' + (c.sb < 0 ? '(' + num(c.sb) + ')' : num(c.sb)) + ' = ' + num(c.sv) + ' · OF = ' + c.of });
+        P({ fase: 4, riga: 2, flag: ['OF'] }, 3, 'La lettura con segno e OF', 'In complemento a due il calcolo esatto dà ' + operazione + ' = ' + num(c.sv) + '. ' + (c.of ? 'Il valore è fuori dall’intervallo da ' + num(smin) + ' a ' + num(smax) + '. Si legge ' + num(c.sr) + ' nei bit conservati. OF vale 1.' : 'Il risultato è rappresentabile su ' + w + ' bit. OF vale 0.'),
+          { calc: operazione + ' = ' + num(c.sv) + ' · OF = ' + c.of });
         if (!ADD) {
           st.fl.SF = c.sf; st.fl.ZF = c.zf;
-          P({ fase: 5, flag: ['SF', 'ZF'] }, 4, 'SF e ZF', 'Gli altri due flag descrivono i bit del risultato conservato. SF copia il bit più a sinistra, che in ' + R + ' vale ' + c.sf + '. ZF vale 1 soltanto se tutti i bit sono zero, e in questo caso vale ' + c.zf + '.', { calc: 'SF = ' + c.sf + ' · ZF = ' + c.zf });
+          P({ fase: 5, flag: ['SF', 'ZF'] }, 4, 'SF e ZF', 'Il bit ' + (w - 1) + ' di ' + R + ' vale ' + c.sf + ', quindi SF vale ' + c.sf + '. ' + (c.zf ? 'I due operandi sono uguali. Tutti i bit della differenza valgono 0 e ZF vale 1.' : 'Almeno un bit della differenza vale 1 e ZF vale 0.'),
+            { calc: 'SF = ' + c.sf + ' · ZF = ' + c.zf, chiedi: { d: 'In complemento a due il primo operando è minore del secondo?', o: ['Sì', 'No'], g: c.sf !== c.of ? 0 : 1, no: 'SF vale ' + c.sf + ' e OF vale ' + c.of + '. Il primo operando è minore se i due flag sono diversi.' } });
         }
-        P({ fase: 6 }, ADD ? 4 : 5, 'I flag insieme', (c.cf && c.of ? 'Il risultato è errato in entrambe le letture, e i due flag lo segnalano.' : c.cf ? 'Il risultato è errato nella lettura senza segno e corretto in complemento a due.' : c.of ? 'Il risultato è corretto nella lettura senza segno ed errato in complemento a due.' : 'Il risultato è corretto in entrambe le letture, e i due flag restano a 0.') + ' Il processore scrive sempre tutti i flag. Spetta al programma, che conosce il significato dei propri dati, considerare il flag pertinente.',
+        P({ fase: 6 }, ADD ? 4 : 5, 'I flag insieme', 'Il registro contiene ' + R + '. ' + (c.cf && c.of ? 'Nessuna delle due letture dà il risultato esatto.' : c.cf ? 'Solo la lettura con segno dà il risultato esatto.' : c.of ? 'Solo la lettura senza segno dà il risultato esatto.' : 'Entrambe le letture danno il rispettivo risultato esatto.') +
+          (ADD ? ' CF segnala il riporto e OF l’overflow con segno.' : ' Con segno ' + num(c.sa) + (c.sf !== c.of ? ' è minore di ' : c.zf ? ' è uguale a ' : ' è maggiore di ') + num(c.sb) + '.'),
           { calc: 'CF = ' + c.cf + ' · OF = ' + c.of + (ADD ? '' : ' · SF = ' + c.sf + ' · ZF = ' + c.zf) });
         return { passi, esito: '' + c.cf + c.of };
       }

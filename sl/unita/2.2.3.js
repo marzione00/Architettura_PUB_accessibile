@@ -1,14 +1,14 @@
 'use strict';
 SL.registra('2.2.3', {
   titolo: 'Moltiplicazione, divisione e calcolo dell’indirizzo efficace',
-  obiettivo: 'Obiettivo: preparare i registri per una divisione, leggere quoziente e resto, prevedere l’effetto di un divisore nullo e impiegare LEA come istruzione di calcolo.',
+  obiettivo: 'Obiettivo: preparare il dividendo, ricavare quoziente e resto, riconoscere le due cause di #DE e usare LEA per un calcolo.',
   concetti: [['alu', 'DIV: quoziente e resto'], ['conflitto', 'Eccezione #DE'], ['puntatore', 'LEA']],
   filigrana: ['alu', 'conflitto', 'puntatore'],
   richiami: {
     carte: [
-      { sim: 'operation', da: 'Dall’unità 1.4.4', t: 'La divisione intera', d: 'La divisione che si arresta al quoziente e conserva a parte il resto: 255 diviso 13 dà 19, con il resto di 8.' },
-      { sim: 'operation', da: 'Dall’unità 2.2.2', t: 'IMUL', d: 'Nella forma a due operandi moltiplica la destinazione per la sorgente e scrive il prodotto nella destinazione.' },
-      { sim: 'memory', da: 'Dall’unità 2.1.2', t: 'Le parentesi quadre', d: 'Un nome fra parentesi quadre indica la memoria situata all’indirizzo contenuto nel registro.' }
+      { sim: 'operation', da: 'Dall’unità 1.4.4', t: 'La divisione intera', d: 'Per 255 diviso 13 il quoziente è 19 e il resto è 8. Infatti 19 × 13 + 8 = 255 e 8 è minore di 13.' },
+      { sim: 'operation', da: 'Dall’unità 2.2.2', t: 'IMUL', d: 'Con `imul eax, esi` il prodotto sostituisce il primo fattore in EAX. Se occorrono più di 32 bit si conservano i 32 bit bassi.' },
+      { sim: 'memory', da: 'Dall’unità 2.1.2', t: 'Le parentesi quadre', d: 'In `mov rax, [rbx]` le parentesi racchiudono l’indirizzo iniziale degli otto byte da leggere.' }
     ],
     domanda: { d: 'Prima di proseguire: nella divisione intera di 17 per 5, quanto valgono quoziente e resto?', o: [
       { t: '3 e 2', ok: true, fb: 'Tre gruppi da cinque danno quindici, con un resto di due: 3 × 5 + 2 = 17.' },
@@ -17,24 +17,25 @@ SL.registra('2.2.3', {
     ] }
   },
   idea: {
-    titolo: 'Quoziente, resto e un calcolo derivato dagli indirizzi',
+    titolo: 'Il doppio registro RDX:RAX e le espressioni di indirizzo',
     termini: ['div', 'eccezione del processore', 'indirizzo efficace', 'spiazzamento', 'lea'],
     testo: [
-      'La moltiplicazione dell’unità precedente presenta una particolarità: il prodotto di due numeri di 64 bit può richiederne 128. La forma di IMUL a due operandi conserva i 64 bit più bassi, come ADD, e ciò è sufficiente per la maggior parte dei programmi.',
-      'La divisione pone un vincolo ulteriore, poiché produce due risultati, il quoziente e il resto. L’istruzione [[div|DIV]] li calcola insieme, per numeri senza segno, e impiega registri prestabiliti. Il dividendo è un numero di 128 bit formato da due registri: RDX ne costituisce la metà alta e RAX la metà bassa. Quando il numero da dividere è contenuto in 64 bit, come avviene nella maggior parte dei casi, RDX va azzerato prima di DIV.',
-      'L’unico operando scritto nell’istruzione è il divisore: `div rcx` divide per il contenuto di RCX. Al termine RAX contiene il quoziente e RDX il resto. Il risultato è verificabile mediante la relazione che lega le quattro quantità: quoziente × divisore + resto = dividendo, con il resto sempre minore del divisore.',
-      { fig: 'scena', w: 720, h: 100, titolo: 'I registri di DIV, prima e dopo', nota: 'L’esempio è 17 diviso 5. Riscontro: 3 × 5 + 2 = 17.', els: [
+      'Il prodotto di due interi di 64 bit può richiedere 128 bit. Per conservarli tutti, `mul rcx` moltiplica RAX per RCX senza segno e scrive i 64 bit alti in RDX e i 64 bassi in RAX. La coppia si indica con RDX:RAX. Per il prodotto con segno si usa `imul rcx`. Con due operandi, invece, `imul rax, rcx` scrive soltanto i 64 bit bassi in RAX.',
+      'Nella divisione senza segno con `div rcx` la coppia RDX:RAX contiene il dividendo. Il suo valore è RDX × 2⁶⁴ + RAX. L’unico operando esplicito di [[div|DIV]] è il divisore, qui RCX. Se si vuole dividere il solo valore di RAX, prima si azzera RDX. Basta `mov edx, 0` perché scrivere in EDX azzera anche i 32 bit alti di RDX.',
+      'A divisione conclusa RAX contiene il quoziente e RDX il resto. Per verificarli si moltiplica il quoziente per il divisore e si aggiunge il resto. Si deve riottenere il dividendo e il resto deve essere minore del divisore. I flag aritmetici dopo DIV sono indefiniti.',
+      { fig: 'scena', w: 720, h: 100, titolo: 'I registri di DIV, prima e dopo', nota: 'Prima di DIV si hanno RDX = 0, RAX = 17 e RCX = 5. Dopo DIV si leggono 3 in RAX e 2 in RDX. Infatti 3 × 5 + 2 = 17 e 2 < 5.', els: [
         SL.el.box('a', 10, 8, 120, 80, 'RDX', '0', ''), SL.el.box('b', 140, 8, 120, 80, 'RAX', '17', 'on'), SL.el.box('c', 270, 8, 120, 80, 'RCX', '5', 'on'),
         SL.el.linea('l', 390, 48, 440, 48, 'att'), SL.el.box('d', 440, 8, 130, 80, 'RAX · quoziente', '3', 'att'), SL.el.box('e', 580, 8, 130, 80, 'RDX · resto', '2', 'att')] },
-      'La divisione per zero è un’operazione priva di risultato. Se il divisore vale zero, DIV omette il calcolo e solleva un’[[eccezione del processore|eccezione]], cioè un evento che interrompe l’istruzione e trasferisce il controllo al sistema operativo. Tale eccezione è indicata con la sigla #DE, dall’inglese divide error. RAX e RDX restano invariati, e di norma il sistema operativo termina il programma.',
-      'L’ultimo strumento di questa unità deriva dal calcolo degli indirizzi. Per raggiungere un dato in memoria il processore calcola, nel corso della medesima istruzione, un’espressione della forma base + indice × scala + spiazzamento. Base e indice sono registri, la scala vale 1, 2, 4 oppure 8, e lo [[spiazzamento]] è una costante scritta nell’istruzione. Il risultato prende il nome di [[indirizzo efficace]].',
-      'L’istruzione [[lea|LEA]] calcola tale espressione senza accedere alla memoria: il numero ottenuto è scritto nel registro di destinazione. `lea rax, [rdi + rsi*4]` scrive in RAX il valore RDI + 4 × RSI, cioè una somma e una moltiplicazione in una sola istruzione. LEA lascia invariati anche i flag. Nella prossima unità è impiegata per moltiplicare per piccole costanti.'
+      'Se il divisore è zero oppure il quoziente supera il massimo di 64 bit, `div rcx` genera l’[[eccezione del processore|eccezione]] #DE (divide error). Il controllo passa al codice che il sistema operativo ha predisposto per l’eccezione e i registri RAX e RDX conservano i valori precedenti alla divisione. Per esempio, con RDX = 1, RAX = 0 e RCX = 1, il quoziente sarebbe 2⁶⁴. Per rappresentarlo occorrerebbero 65 bit.',
+      'Per dividere con segno un intero di 64 bit in RAX, `cqo` estende il segno in RDX. Poi `idiv rcx` calcola il quoziente troncato verso zero. Con −17 e 4 si ottengono −4 e il resto −1. Infatti (−4) × 4 + (−1) = −17. Un resto diverso da zero ha il segno del dividendo.',
+      'Alcuni prodotti per piccole costanti si possono calcolare con le stesse operazioni che servono per formare un indirizzo. L’[[indirizzo efficace]] può avere la forma base + indice × scala + spiazzamento. La base e l’indice sono valori di registri. La scala può valere 1, 2, 4 o 8. Lo [[spiazzamento]] è una costante, anche negativa. I termini assenti danno un contributo nullo e la scala sottintesa è 1.',
+      'Con RDI = 10 e RSI = 3, `lea rax, [rdi + rsi*4]` scrive in RAX il numero 10 + 3 × 4 = 22. L’istruzione [[lea|LEA]] lascia invariati i flag e non legge dati in memoria. Usando `mov rax, [rdi + rsi*4]` il processore tenterebbe di leggere otto byte a partire dall’indirizzo 22.'
     ]
   },
   esperimento: {
     faremo: [
-      'Il processore divide un numero senza segno per un altro, con l’istruzione DIV. I controlli fissano dividendo e divisore, e fra i divisori è compreso lo zero.',
-      'L’esecuzione segue la preparazione dei registri, l’esame del divisore e la scrittura dei due risultati. Dopo il caso proposto, è istruttivo scegliere il divisore zero e individuare il punto in cui l’istruzione si arresta.'
+      'Il valore iniziale di RDX è 16. Con `mov edx, 0` il dividendo coincide con il valore di RAX. Omettendo la copia, il dividendo cresce di 16 × 2⁶⁴.',
+      'Il primo caso è 17 diviso 5. Portando il divisore a 16 si ottengono quoziente e resto uguali. Si può poi omettere la copia e confrontare l’esito con quello della divisione per zero.'
     ],
     vedrai: [
       ['register', 'I tre registri', 'In alto: RDX, RAX e RCX, con il ruolo che DIV assegna a ciascuno.'],
@@ -46,23 +47,28 @@ SL.registra('2.2.3', {
     titolo: 'Una divisione con DIV',
     scena: { w: 860, h: 320 },
     atti: ['La preparazione', 'Il divisore', 'I due risultati', 'La verifica'],
-    nota: 'Il numero di passi dipende dai dati: con un divisore nullo l’istruzione si interrompe.',
+    nota: 'Se DIV genera #DE, la traccia si arresta prima della scrittura dei risultati.',
     controlli: [
-      { id: 'a', tipo: 'scelta', eti: 'Dividendo, in RAX', opzioni: [17, 100, 255, 7, 64], valore: 17 },
-      { id: 'b', tipo: 'scelta', eti: 'Divisore, in RCX', opzioni: [5, 0, 3, 8, 16], valore: 5 }
+      { id: 'a', tipo: 'scelta', eti: 'Metà bassa del dividendo, in RAX', opzioni: [17, 100, 255, 7, 64, 0], valore: 17 },
+      { id: 'b', tipo: 'scelta', eti: 'Divisore, in RCX', opzioni: [5, 0, 3, 8, 16, 1], valore: 5 },
+      { id: 'prep', tipo: 'scelta', eti: 'Preparazione di RDX', opzioni: [[1, 'mov edx, 0'], [0, 'RDX resta a 16']], valore: 1 }
     ],
     previsione: {
-      domanda: (p) => 'RAX contiene ' + p.a + ' e RCX contiene ' + p.b + '. Il programma esegue `mov edx, 0` e poi `div rcx`. Che cosa si troverà nei registri?',
+      domanda: (p) => 'RAX contiene ' + p.a + ', RCX contiene ' + p.b + ' e RDX contiene 16. ' + (p.prep === 0 ? 'Si esegue direttamente `div rcx`.' : 'Si esegue `mov edx, 0` prima di `div rcx`.') + ' Qual è l’esito della divisione?',
       opzioni: (p) => {
-        const q = p.b ? Math.floor(p.a / p.b) : 0, r = p.b ? p.a % p.b : 0, T = (x, y) => 'RAX = ' + x + ', RDX = ' + y;
-        const tutte = p.b ? [T(q, r), T(r, q), T(q, 0), 'Nessun risultato: eccezione #DE'] : ['Nessun risultato: eccezione #DE', T(0, 0), T(p.a, 0), T(0, p.a)];
-        return Array.from(new Set(tutte)).sort().map((t) => [t, t]);
+        const q = p.b ? Math.floor(p.a / p.b) : 0, r = p.b ? p.a % p.b : 0;
+        const T = (x, y) => 'RAX = ' + x + ', RDX = ' + y;
+        const alternative = [T(q, r), q === r ? T(q + 1, r) : T(r, q), '#DE · divisore zero', '#DE · quoziente troppo grande'];
+        return alternative.sort().map((t) => [t, t]);
       }
     },
-    confronto: (pred, esito, p) => 'La previsione indicava: ' + pred + '. Esito: ' + esito + '. ' + (pred === esito ? 'La previsione coincide con l’esito.' : p.b === 0 ? 'Con un divisore nullo DIV omette il calcolo e solleva l’eccezione #DE. I registri restano invariati.' : 'Il quoziente è scritto in RAX e il resto in RDX: ' + Math.floor(p.a / p.b) + ' × ' + p.b + ' + ' + (p.a % p.b) + ' = ' + p.a + '.'),
+    confronto: (pred, esito, p) => (pred === esito ? 'Previsione corretta.' : 'La previsione era «' + pred + '».') +
+      (p.b === 0 ? ' Il divisore è zero. DIV genera #DE e non scrive risultati.'
+        : p.prep === 0 ? ' RDX contiene 16, almeno quanto il divisore. Il quoziente richiederebbe più di 64 bit. DIV genera #DE.'
+          : ' ' + esito + '. La verifica dà ' + Math.floor(p.a / p.b) + ' × ' + p.b + ' + ' + p.a % p.b + ' = ' + p.a + '.'),
     costruisci(p) {
-      const el = SL.el, passi = [], a = p.a, b = p.b, q = b ? Math.floor(a / b) : null, r = b ? a % b : null;
-      const s = { rdx: '?', rax: String(a), rcx: String(b) };
+      const el = SL.el, passi = [], a = p.a, b = p.b, prepara = p.prep !== 0;
+      const s = { rdx: '16', rax: String(a), rcx: String(b) };
       const quadro = (o) => {
         o = o || {};
         const st = (k) => (o.err === k ? 'err' : o.att === k ? 'att' : '');
@@ -79,33 +85,47 @@ SL.registra('2.2.3', {
       const hud = () => [['RAX', s.rax, 'a'], ['RDX', s.rdx], ['RCX', s.rcx, 'c']];
       const P = (o, atto, titolo, testo, extra) => passi.push(Object.assign({ atto, titolo, testo, hud: hud(), els: quadro(o) }, extra));
 
-      P({}, 0, 'I registri prima', 'Il numero da dividere, ' + a + ', è in RAX. Il divisore, ' + b + ', è in RCX. RDX contiene ancora un valore lasciato dalle istruzioni precedenti, indicato con un punto interrogativo.');
-      s.rdx = '0';
-      P({ att: 'rdx', ist: 'mov edx, 0' }, 0, 'La metà alta va azzerata', 'DIV considera come dividendo la coppia RDX:RAX, con RDX nella parte alta. Un valore residuo in RDX altererebbe il dividendo di molti ordini di grandezza. La scrittura in EDX azzera l’intero registro, e il dividendo diventa esattamente ' + a + '.',
-        { calc: 'RDX:RAX = 0:' + a + ' = ' + a, chiedi: { d: 'Il divisore, in RCX, vale ' + b + '. DIV potrà produrre un quoziente?', o: ['Sì', 'No'], g: b ? 0 : 1, no: b ? 'Il divisore è diverso da zero, e la divisione ha quindi un risultato.' : 'La divisione per zero è priva di risultato, e DIV solleva un’eccezione.' } });
-      if (!b) {
-        P({ err: 'rcx', ist: 'div rcx', calcolo: a + ' ÷ 0', male: true }, 1, 'Il divisore è zero', 'Prima del calcolo DIV esamina il divisore. Esso vale zero, e nessun numero moltiplicato per zero può ricostruire ' + a + '. La divisione è priva di risultato.', { calc: a + ' ÷ 0', esito: ['impossibile', 'no'] });
-        P({ err: 'rcx', ist: 'div rcx', calcolo: a + ' ÷ 0', male: true, verifica: 'eccezione #DE · RAX e RDX invariati' }, 3, 'L’eccezione #DE', 'DIV solleva l’eccezione di errore di divisione, in sigla #DE. L’istruzione si interrompe senza alcuna scrittura: RAX vale ancora ' + a + ' e RDX vale ancora 0. Il controllo passa al sistema operativo, che di norma termina il programma.', { calc: 'eccezione #DE' });
-        return { passi, esito: 'Nessun risultato: eccezione #DE' };
+      P({}, 0, 'I registri prima della preparazione', 'RAX contiene ' + a + ' e RCX contiene ' + b + '. In RDX è rimasto 16 da un calcolo precedente.');
+      if (prepara) s.rdx = '0';
+      const alto = Number(s.rdx), errore = !b ? '#DE · divisore zero' : alto >= b ? '#DE · quoziente troppo grande' : null;
+      const motivo = !b ? 'RCX contiene zero. La divisione per zero è indefinita.'
+        : errore ? 'Il dividendo vale 16 × 2⁶⁴ + ' + a + '. Poiché il divisore è al massimo 16, il quoziente è almeno 2⁶⁴. In RAX il massimo è 2⁶⁴ − 1.'
+          : 'La metà alta è zero e il divisore è positivo. Il quoziente non può superare il dividendo, che entra in RAX.';
+      P({ att: 'rdx', ist: prepara ? 'mov edx, 0' : null }, 0, prepara ? 'Azzeramento di RDX' : 'La metà alta resta a 16',
+        prepara ? 'La scrittura in EDX azzera tutto RDX. Il dividendo è ' + a + '.' : 'La copia è stata omessa. Il contributo della metà alta al dividendo è 16 × 2⁶⁴.',
+        { calc: 'RDX:RAX = ' + alto + ':' + a, chiedi: { d: 'Con RDX = ' + alto + ' e RCX = ' + b + ', DIV può scrivere il quoziente in RAX?', o: ['Sì', 'No'], g: errore ? 1 : 0, no: motivo } });
+      if (errore) {
+        P({ err: b ? 'rdx' : 'rcx', ist: 'div rcx', calcolo: b ? 'quoziente ≥ 2⁶⁴' : 'divisore = 0', male: true }, 1,
+          b ? 'Il quoziente supera il massimo' : 'Il divisore è zero', motivo, { calc: errore, esito: ['impossibile', 'no'] });
+        P({ err: b ? 'rdx' : 'rcx', ist: 'div rcx', male: true, verifica: errore }, 3, 'L’eccezione #DE',
+          'DIV si interrompe senza scrivere risultati. RAX contiene ancora ' + a + ' e RDX contiene ancora ' + alto + '. Il controllo passa al codice che il sistema operativo ha predisposto per l’eccezione.', { calc: errore });
+        return { passi, esito: errore };
       }
-      P({ att: 'rcx', ist: 'div rcx' }, 1, 'Il divisore è valido', 'Il divisore vale ' + b + ', diverso da zero. DIV può calcolare quante volte ' + b + ' è contenuto in ' + a + ' e quale resto si ottiene.', { calc: a + ' ÷ ' + b });
+      const q = Math.floor(a / b), r = a % b;
+      P({ att: 'rcx', ist: 'div rcx' }, 1, 'La divisione è possibile', motivo, { calc: a + ' ÷ ' + b });
+      const resti = Array.from(new Set([0, r, b, q, r + 1])).sort((x, y) => x - y);
+      const gruppi = q === 0 ? 'Il quoziente è zero perché il dividendo è minore del divisore.' : q === 1 ? 'Si può formare un solo gruppo da ' + b + '.' : 'Si possono formare ' + q + ' gruppi da ' + b + '.';
+      P({ ist: 'div rcx', calcolo: q + ' × ' + b + ' = ' + q * b }, 2, 'Calcolo del quoziente',
+        gruppi + ' La traccia mostra ancora i registri prima di DIV.',
+        { calc: 'quoziente = ' + q, chiedi: { d: 'Quanto resta di ' + a + ' dopo aver sottratto ' + q + ' × ' + b + '?', o: resti.map(String), g: resti.indexOf(r), no: 'Il resto si calcola sottraendo ' + q * b + ' da ' + a + '.' } });
       s.rax = String(q);
-      P({ att: 'rax', ist: 'div rcx', calcolo: a + ' ÷ ' + b + ' = ' + q + ' gruppi interi', dopo: false }, 2, 'Il quoziente è scritto in RAX', 'Il divisore ' + b + ' è contenuto ' + q + (q === 1 ? ' volta' : ' volte') + ' in ' + a + '. Il quoziente sostituisce il dividendo in RAX.', { calc: 'quoziente = ' + q });
       s.rdx = String(r);
-      P({ att: 'rdx', ist: 'div rcx', calcolo: a + ' − ' + q + ' × ' + b + ' = ' + r, dopo: true }, 2, 'Il resto è scritto in RDX', 'Tolti i ' + q + ' gruppi da ' + b + ', cioè ' + q * b + ', da ' + a + ' avanza ' + r + '. Il resto è scritto in RDX, al posto dello zero predisposto in precedenza.', { calc: 'resto = ' + a + ' − ' + q * b + ' = ' + r });
-      P({ dopo: true, calcolo: a + ' ÷ ' + b + ' = ' + q + ' con resto ' + r, verifica: q + ' × ' + b + ' + ' + r + ' = ' + a + ' · resto ' + r + ' < ' + b }, 3, 'La verifica', 'Le quattro quantità sono legate da una relazione che consente di verificare il risultato: quoziente per divisore, più resto, deve restituire il dividendo. Il resto, inoltre, è minore del divisore. RCX è rimasto invariato.', { calc: q + ' × ' + b + ' + ' + r + ' = ' + a });
+      P({ att: 'rdx', ist: 'div rcx', calcolo: a + ' − ' + q + ' × ' + b + ' = ' + r, dopo: true }, 2, 'I due risultati di DIV',
+        'Al termine della stessa istruzione si leggono il quoziente ' + q + ' in RAX e il resto ' + r + ' in RDX. RCX contiene ancora ' + b + '.', { calc: 'resto = ' + a + ' − ' + q * b + ' = ' + r });
+      P({ dopo: true, calcolo: 'quoziente ' + q + ' · resto ' + r, verifica: q + ' × ' + b + ' + ' + r + ' = ' + a + ' · ' + r + ' < ' + b }, 3, 'La verifica',
+        'Aggiungendo il resto ' + r + ' al prodotto ' + q + ' × ' + b + ' si riottiene il dividendo ' + a + '. Anche il secondo controllo è soddisfatto perché ' + r + ' è minore di ' + b + '.', { calc: q + ' × ' + b + ' + ' + r + ' = ' + a });
       return { passi, esito: 'RAX = ' + q + ', RDX = ' + r };
     }
   },
   bilancio: {
     regola: [
-      'DIV divide il numero senza segno formato da RDX e RAX per il proprio operando. Scrive il quoziente in RAX e il resto in RDX. Prima dell’impiego con un dividendo di 64 bit, RDX va azzerato.',
-      'Un divisore nullo solleva l’eccezione #DE, e i registri restano invariati. LEA calcola un’espressione della forma base + indice × scala + spiazzamento e ne scrive il valore nella destinazione, senza modificare la memoria e i flag.'
+      'Con un divisore di 64 bit DIV divide RDX:RAX senza segno. Per dividere il solo valore di RAX si azzera prima RDX. DIV scrive il quoziente in RAX e il resto in RDX.',
+      'Un divisore nullo o un quoziente troppo grande per la destinazione provoca #DE. LEA calcola un indirizzo efficace e lo scrive in un registro, lasciando invariati i flag e la memoria.'
     ],
     errori: [
-      ['Omettere l’azzeramento di RDX.', 'DIV impiega RDX come metà alta del dividendo. Un valore residuo in tale registro modifica il numero diviso.'],
+      ['Trascurare il valore iniziale di RDX.', 'Con `div rcx`, se RCX è positivo e RDX è maggiore o uguale a RCX, il quoziente è almeno 2⁶⁴.'],
       ['Cercare il resto in RAX.', 'RAX riceve il quoziente. Il resto è scritto in RDX.'],
-      ['Ritenere che LEA legga la memoria.', 'Le parentesi quadre, in LEA, racchiudono soltanto l’espressione da calcolare. Il risultato è il numero, e la cella di tale indirizzo resta estranea all’istruzione.']
+      ['Ritenere che LEA legga la memoria.', 'Le parentesi quadre, in LEA, racchiudono soltanto l’espressione da calcolare. Il valore scritto è l’indirizzo calcolato.']
     ],
     saFare: ['Preparare RDX e RAX per una divisione con DIV.', 'Leggere quoziente e resto e verificarli con la relazione che ricostruisce il dividendo.', 'Calcolare il valore scritto da una LEA.'],
     esercizi: [
@@ -118,11 +138,11 @@ SL.registra('2.2.3', {
         ],
         altro: 'Il valore è diverso. Si calcoli quante volte 6 è contenuto in 47 e quale resto si ottiene.',
         indizi: ['DIV scrive il quoziente in RAX e il resto in RDX.', 'Il 6 è contenuto sette volte in 47.', '7 × 6 fa 42.'],
-        svolgimento: ['Dividendo: RDX:RAX = 47.', 'Quoziente: 47 ÷ 6 = 7, scritto in RAX.', 'Resto: 47 − 42 = 5, scritto in RDX.', 'Riscontro: 7 × 6 + 5 = 47.'] },
+        svolgimento: ['Dividendo: RDX:RAX = 47.', 'Il quoziente intero è 7 perché 7 × 6 ≤ 47 < 8 × 6. DIV lo scrive in RAX.', 'Resto: 47 − 42 = 5, scritto in RDX.', 'Riscontro: 7 × 6 + 5 = 47.'] },
       { d: 'RDI contiene 10 e RSI contiene 3. Che cosa contiene RAX dopo `lea rax, [rdi + rsi*4]`?', guida: 'Si scelga la risposta.', o: [
         { t: '22', ok: true, fb: 'LEA calcola l’espressione fra parentesi: 10 + 3 × 4 = 22.' },
         { t: '52', fb: 'La scala moltiplica soltanto l’indice: 10 + 3 × 4. Il valore 52 deriverebbe da (10 + 3) × 4.' },
-        { t: 'Il contenuto della cella di indirizzo 22', fb: 'LEA si limita al calcolo e scrive il numero 22. La lettura della cella richiederebbe una MOV.' }] }
+        { t: 'Il contenuto della cella di indirizzo 22', fb: 'LEA si limita al calcolo e scrive il numero 22. Con MOV e la stessa sorgente si tenterebbe di leggere otto byte.' }] }
     ]
   }
 });

@@ -115,15 +115,15 @@
         ],
         sfide: [['cslez2_1_01_random_assembly_01', 'Registri, ALU e unità di controllo'], ['cslez2_1_02_random_assembly_02', 'Periodo di clock, cicli e CPI'], ['cslez2_1_03_random_assembly_03', 'Tecnologie della gerarchia di memoria'], ['cslez2_1_04_random_assembly_04', 'Cache, indirizzi e località'], ['cslez2_1_05_random_assembly_05', 'Bus, indirizzi e trasferimenti di dati']] },
       { id: '2.2', breve: 'Aritmetica e flag', titolo: 'Aritmetica intera e flag di condizione', sim: 'flag', prova: true,
-        guida: 'Il capitolo tratta somme, prodotti, divisioni e confronti così come li esegue il processore: su una larghezza fissa, con i flag che ne riassumono l’esito.',
+        guida: 'Il capitolo segue i valori che le istruzioni aritmetiche scrivono nei registri. La larghezza degli operandi determina quali bit si conservano. I flag permettono di riconoscere un riporto, verificare un confronto e scegliere come proseguire.',
         unita: [
-          { id: '2.2.1', titolo: 'Larghezza, segno e aritmetica a precisione fissa', sim: 'flag', scopo: 'Una somma, due letture dei bit e un flag per ciascuna lettura.' },
-          { id: '2.2.2', titolo: 'Un’espressione in tre registri: a × b + c', sim: 'operation', scopo: 'Tre argomenti nei registri, tre istruzioni, un risultato in EAX.' },
-          { id: '2.2.3', titolo: 'Moltiplicazione, divisione e calcolo dell’indirizzo efficace', sim: 'alu', scopo: 'Quoziente e resto in due registri, ed effetto della divisione per zero.' },
-          { id: '2.2.4', titolo: 'Combinare i fattori di scala: 7a + 3b − 4', sim: 'tabella', scopo: 'Moltiplicazione per sette e per tre senza l’istruzione di moltiplicazione.' },
-          { id: '2.2.5', titolo: 'Leggere gli effetti di un’istruzione', sim: 'lente', scopo: 'Due istruzioni che scrivono il medesimo numero e lasciano flag diversi.' },
-          { id: '2.2.6', titolo: 'Flag di condizione e larghezza', sim: 'segno', scopo: 'Una sottrazione e i suoi quattro flag, a otto e a sedici bit.' },
-          { id: '2.2.7', titolo: 'Traduzione completa di un calcolo aritmetico', sim: 'bilancio', scopo: 'Una funzione intera: calcolo, confronto, salto e valore restituito.' }
+          { id: '2.2.1', titolo: 'Larghezza, segno e aritmetica a precisione fissa', sim: 'flag', scopo: 'Confronto fra il riporto e l’overflow di una somma su 8 o 16 bit.' },
+          { id: '2.2.2', titolo: 'Tre argomenti per calcolare a × b + c', sim: 'operation', scopo: 'Il percorso di tre argomenti da EDI, ESI ed EDX al risultato in EAX.' },
+          { id: '2.2.3', titolo: 'Moltiplicazione, divisione e calcolo dell’indirizzo efficace', sim: 'alu', scopo: 'Preparazione del dividendo, calcolo di quoziente e resto, cause dell’eccezione #DE.' },
+          { id: '2.2.4', titolo: 'Combinare i fattori di scala: 7a + 3b − 4', sim: 'tabella', scopo: 'Il calcolo di 7a e 3b con LEA e SUB.' },
+          { id: '2.2.5', titolo: 'Leggere gli effetti di un’istruzione', sim: 'lente', scopo: 'Come cambia il percorso di un programma quando LEA prende il posto di ADD.' },
+          { id: '2.2.6', titolo: 'Flag di condizione e larghezza', sim: 'segno', scopo: 'Il ruolo di CF, OF, SF e ZF nella sottrazione a 8 e 16 bit.' },
+          { id: '2.2.7', titolo: 'Traduzione completa di un calcolo aritmetico', sim: 'bilancio', scopo: 'Il confronto con una soglia decide il segno del valore restituito.' }
         ],
         sfide: [['cslez2_2_01_random_assembly_01', 'Copia e aritmetica nei registri'], ['cslez2_2_02_random_assembly_02', 'Incrementi, somme e combinazioni lineari'], ['cslez2_2_03_random_assembly_03', 'Differenze e operazioni logiche'], ['cslez2_2_04_random_assembly_04', 'Complemento, scorrimenti e uguaglianza'], ['cslez2_2_05_random_assembly_05', 'Confronti e selezione condizionale']] },
       { id: '2.3', breve: 'Indirizzi e array', titolo: 'Indirizzi, array e disposizione dei dati', sim: 'puntatore', prova: true,
