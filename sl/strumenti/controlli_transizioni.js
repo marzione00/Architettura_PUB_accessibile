@@ -2160,6 +2160,79 @@ function verificaCapitolo56() {
   assert.match(seq.o.find(o => o.ok).fb, /trova liberi/);
 }
 
+function verificaCapitolo57() {
+  const lab = (i, p) => {
+    const l = SL.unita['5.7.' + i].lab, t = l.costruisci(p);
+    assert.equal(l.previsione.opzioni(p).filter(([x]) => x === t.esito).length, 1);
+    for (const f of t.passi) assert.ok(f.titolo !== l.atti[f.atto]);
+    return t;
+  };
+  for (const [caso, ordine, fermi] of [['una', '', 'AB'], ['finisce', 'CAB', ''], ['chiede', '', 'ABC'], ['coda', '', 'ABC']]) {
+    const r = SL.unita571.riduci(caso);
+    assert.equal(r.ordine.join(''), ordine);
+    assert.equal(r.bloccati.join(''), fermi);
+    assert.equal(lab(1, { caso }).esito, fermi ? 'blocco' : 'completa');
+  }
+  for (const [regola, esclusa] of Object.entries({ nessuna: 'nessuna', ranghi: 'circolare', insieme: 'possesso', cede: 'possesso', revoca: 'prelazione' })) {
+    const p = { regola }, t = SL.unita572.traccia(p);
+    assert.equal(lab(2, p).esito, esclusa);
+    assert.equal(t[t.length - 1].stallo, regola === 'nessuna');
+    if (regola === 'insieme') assert.ok(t.every(f => f.X === f.Y));
+    if (regola === 'revoca') assert.ok(t.some(f => f.A === 'sospeso' && f.X === '' && f.Y === 'B'));
+  }
+  const iniziale = JSON.stringify(SL.unita573.PROC);
+  for (const a of [0, 1]) for (const b of [0, 1, 2]) for (const modo of ['stato', 'domanda']) {
+    const r = SL.unita573.prova(a, b, modo);
+    const atteso = b === 0 ? 'dati' : modo === 'domanda' ? (!a ? 'manca' : b === 1 ? 'no' : 'ABC') : b === 2 ? (a ? 'ABC' : 'CAB') : a ? 'BAC' : 'no';
+    assert.equal(r.seq.join('') || r.esito, atteso);
+    assert.equal(lab(3, { a, b, modo }).esito, atteso.length === 3 ? 'si' : atteso);
+    assert.equal(r.sicuro, ['dati', 'manca'].includes(atteso) ? null : atteso !== 'no');
+    if (r.sicuro) assert.equal(r.disp.join(','), [3 + a, 1 + b].join(','));
+    for (const g of r.passi) if (g.chi) for (const i of [0, 1]) {
+      const prestito = g.chi.max[i] - g.chi.ha[i];
+      assert.ok(prestito <= g.prima[i]);
+      assert.equal(g.dopo[i], g.prima[i] - prestito + g.chi.max[i]);
+    }
+    assert.equal(JSON.stringify(SL.unita573.PROC), iniziale);
+  }
+  for (const vittima of ['A', 'B']) for (const dopo of ['riprova', 'lascia']) {
+    const p = { vittima, dopo }, t = SL.unita574.traccia(p), fine = t[t.length - 1];
+    const a = vittima === 'A', dato = a ? 'X' : 'Y', lock = a ? 'lx' : 'ly';
+    assert.equal(t.map(s => s.att).join('').slice(0, 6), '022110');
+    assert.equal(t[3][dato], a ? 15 : 27);
+    assert.equal(t[4][dato], a ? 10 : 20);
+    assert.equal(t[4][dato], lab(4, p).esito);
+    assert.equal(t[4][lock], vittima);
+    assert.equal(t[5][lock], a ? 'B' : 'A');
+    assert.equal(fine.lx + fine.ly, '');
+    const incremento = dopo === 'riprova' ? 12 : a ? 7 : 5;
+    assert.equal(fine.X, 10 + incremento);
+    assert.equal(fine.Y, 20 + incremento);
+  }
+  for (const caso of ['starve', 'live', 'dead', 'timer']) for (const n of [2, 3, 5]) {
+    const t = lab(5, { caso, n });
+    assert.equal(t.esito, caso === 'starve' ? n : 0);
+    t.passi.forEach((f, k) => {
+      const g = Math.min(k, n);
+      assert.equal(Number(f.hud[0][1]), caso === 'live' ? 2 * g : caso === 'starve' ? g : 0);
+      assert.equal(Number(f.hud[1][1]), caso === 'starve' ? g : 0);
+    });
+    if (caso === 'timer') assert.match(t.passi[t.passi.length - 1].esito[0], /temporanea/);
+  }
+  carica('prove/5.7');
+  const genera = SL.prove['5.7'].domande;
+  const r = { int: (a, b) => b, mescola: x => x, scegli: x => x[2] };
+  assert.equal(genera[1](r).o.find(o => o.ok).t, 'Possesso e attesa');
+  const valori = [4, 0, 1, 0, 0];
+  const limite = genera[2]({ ...r, int: (a, b) => valori.length ? valori.shift() : b });
+  assert.equal(limite.o[0].ok, true); // La sola istanza è già assegnata a P1, che può terminare.
+  for (const k of [0, 3]) {
+    const q = genera[4]({ ...r, scegli: x => x[k] });
+    assert.match(q.d, /0 nuovi tentativi e 0 operazioni/);
+    assert.equal(q.o[k].ok, true);
+  }
+}
+
 (async () => {
   verificaCapitolo11();
   verificaCapitolo12();
@@ -2188,6 +2261,8 @@ function verificaCapitolo56() {
   verificaCapitolo54();
   verificaCapitolo55();
   verificaCapitolo56();
+  verificaCapitolo57();
+  console.log('Verificati deadlock, starvation e livelock in 5.7');
   console.log('Verificati semafori contatori e sincronizzazione in 5.6');
   console.log('Verificati intercalazioni, mutex, visibilità, attese, semafori e CAS in 5.5');
   console.log('Verificati ordine degli accessi, parallelismo, thread, join e isolamento in 5.4');

@@ -396,13 +396,13 @@
         ],
         sfide: [['cslez5_6_01_classical_sync', 'Condizioni e risorse nel produttore-consumatore'], ['cslez5_6_02_classical_sync', 'Sequenza delle operazioni sul buffer'], ['cslez5_6_03_classical_sync', 'Posti occupati, prenotazioni e blocchi'], ['cslez5_6_04_classical_sync', 'Accesso di lettori e scrittori'], ['cslez5_6_05_classical_sync', 'Uscita dei lettori e accesso equo']] },
       { id: '5.7', breve: 'Deadlock', titolo: 'Deadlock, starvation e livelock', sim: 'stallo', prova: true,
-        guida: 'Il capitolo tratta il deadlock in modo sistematico. Lo descrive con un grafo, ne elenca le quattro condizioni necessarie, e presenta le tre strategie per affrontarlo: la prevenzione con una regola, l’evitamento con il controllo di ogni concessione, oppure il rilevamento seguito dal recupero. Si conclude con la distinzione dalle due situazioni affini, la starvation e il livelock.',
+        guida: 'Due processi aspettano una risorsa l’uno dall’altro. Per capire se potranno terminare, occorre sapere chi possiede ogni istanza e chi può ancora rilasciarla. Il capitolo confronta la prevenzione, il controllo prima di ogni concessione e il recupero dopo il blocco. Le ultime tracce mostrano come riconoscere una richiesta continuamente rinviata e due thread che riprovano senza concludere il lavoro.',
         unita: [
-          { id: '5.7.1', titolo: 'Il deadlock come struttura di dipendenze', sim: 'stallo', scopo: 'Un grafo, un ciclo, e il processo che può risolverlo.' },
-          { id: '5.7.2', titolo: 'Le condizioni di Coffman e la prevenzione', sim: 'scudo', scopo: 'Quattro condizioni, di cui è sufficiente escluderne una.' },
-          { id: '5.7.3', titolo: 'Evitamento e sequenze sicure di completamento', sim: 'bilancio', scopo: 'La concessione condizionata a una sequenza di completamento.' },
-          { id: '5.7.4', titolo: 'Rilevamento e recupero', sim: 'journal', scopo: 'La ricerca del ciclo, e l’annullamento di una transazione.' },
-          { id: '5.7.5', titolo: 'Distinguere starvation e livelock nelle tracce', sim: 'lente', scopo: 'Due contatori per una diagnosi.' }
+          { id: '5.7.1', titolo: 'Il deadlock come struttura di dipendenze', sim: 'stallo', scopo: 'Chi può ancora liberare una risorsa.' },
+          { id: '5.7.2', titolo: 'Le condizioni di Coffman e la prevenzione', sim: 'scudo', scopo: 'Come impedire che le quattro condizioni si verifichino insieme.' },
+          { id: '5.7.3', titolo: 'Evitamento e sequenze sicure di completamento', sim: 'bilancio', scopo: 'La verifica dei massimi dichiarati e la ricerca di un ordine di completamento.' },
+          { id: '5.7.4', titolo: 'Rilevamento e recupero', sim: 'journal', scopo: 'Come annullare una transazione prima di liberarne i lock.' },
+          { id: '5.7.5', titolo: 'Distinguere starvation e livelock nelle tracce', sim: 'lente', scopo: 'Tentativi, completamenti e richieste ancora in attesa.' }
         ],
         sfide: [['cslez5_7_01_deadlock', 'Stallo, attesa indefinita e livelock'], ['cslez5_7_02_deadlock', 'Condizioni di Coffman'], ['cslez5_7_03_deadlock', 'Cicli nel grafo delle risorse'], ['cslez5_7_04_deadlock', 'Prevenzione e ordine di acquisizione'], ['cslez5_7_05_deadlock', 'Stati sicuri, rilevamento e recupero']] }
     ] },

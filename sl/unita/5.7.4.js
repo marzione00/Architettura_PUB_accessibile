@@ -6,18 +6,26 @@ SL.unita574 = (() => {
   const traccia = (p) => {
     const vA = p.vittima === 'A', V = p.vittima, S_ = vA ? 'B' : 'A', riprova = p.dopo === 'riprova', T = [];
     const S = (atto, titolo, testo, s, extra) => T.push(Object.assign({ atto, titolo, testo, X: X0 + DA, Y: Y0 + DB, lx: 'A', ly: 'B', A: 'ha X · attende Y', B: 'ha Y · attende X', logA: 'X era ' + X0, logB: 'Y era ' + Y0, att: 2, acc: '' }, s, extra ? { extra } : {}));
-    S(0, 'Due transazioni in esecuzione', 'La transazione A ha acquisito il lock X e ha aggiunto 5 al dato X, che è passato da 10 a 15. La transazione B ha acquisito il lock Y e ha aggiunto 7 al dato Y, da 20 a 27. Ciascuna ha annotato nel proprio log il valore precedente.', { A: 'ha X · attiva', B: 'ha Y · attiva', att: 0 }, { calc: 'X = 15 · Y = 27' });
-    S(0, 'Le richieste reciproche', 'Per completare, A deve aggiungere 5 anche a Y, e richiede il lock Y. B deve aggiungere 7 anche a X, e richiede il lock X. Ciascun lock appartiene all’altra transazione: entrambe si bloccano.', { acc: 'AB' }, { calc: 'A attende B · B attende A' });
-    S(1, 'Il gestore rileva il ciclo', 'Il gestore dei lock esamina periodicamente le attese fra le transazioni, e rileva che A attende B e che B attende A: un ciclo. Per risolverlo seleziona una vittima da annullare, in questo caso ' + V + '.', { acc: V }, { calc: 'vittima: ' + V, chiedi: { d: 'Il gestore deve liberare il lock ' + (vA ? 'X' : 'Y') + ', che appartiene a ' + V + '. È sufficiente sottrarglielo?', o: ['No, il dato protetto contiene una modifica incompleta', 'Sì, il lock è l’unico ostacolo'], g: 0, no: 'La transazione ' + V + ' ha già modificato il dato, e ha lasciato il lavoro incompleto. Prima di liberare il lock quella modifica va annullata.' } });
-    S(2, 'Rollback di ' + V, 'Il gestore annulla il lavoro di ' + V + ' mediante la lettura del suo log. ' + (vA ? 'Il log indica che X valeva 10: X torna da 15 a 10.' : 'Il log indica che Y valeva 20: Y torna da 27 a 20.'), vA ? { X: X0, A: 'annullata', logA: 'applicato', acc: 'xA' } : { Y: Y0, B: 'annullata', logB: 'applicato', acc: 'yB' }, { calc: vA ? 'X 15 → 10' : 'Y 27 → 20' });
-    S(2, 'Rilascio dei lock di ' + V, 'La richiesta pendente di ' + V + ' è ritirata, e il suo lock è rilasciato. Il ciclo è risolto. ' + S_ + ' riceve il lock che attendeva.', vA ? { X: X0, lx: 'B', A: 'annullata', B: 'ha X e Y', logA: 'vuoto', att: 0, acc: 'xB' } : { Y: Y0, ly: 'A', A: 'ha X e Y', B: 'annullata', logB: 'vuoto', att: 0, acc: 'yA' }, { calc: 'attese: nessuna' });
+    S(0, 'Le prime scritture', 'A prende il lock X, annota nel log che X vale 10 e porta X a 15. B prende il lock Y, annota che Y vale 20 e porta Y a 27. I lock sono esclusivi e restano acquisiti fino alla conferma o al termine del ripristino.', { A: 'ha X · attiva', B: 'ha Y · attiva', att: 0 }, { calc: 'X = 15 · Y = 27' });
+    S(0, 'Le richieste reciproche', 'Per aggiungere 5 anche a Y, A chiede il lock di B. Per aggiungere 7 anche a X, B chiede il lock di A. Le due richieste restano in attesa senza scadenza.', { acc: 'AB' }, { calc: 'A attende B · B attende A' });
+    S(1, 'Un ciclo fra due transazioni', 'Il gestore controlla le attese e trova il ciclo A → B → A. La transazione scelta per l’annullamento è ' + V + '.', { acc: V }, { calc: 'vittima: ' + V, chiedi: { d: 'Si può assegnare subito il lock ' + (vA ? 'X' : 'Y') + ' a ' + S_ + '?', o: ['No, il dato contiene una modifica ancora da annullare', 'Sì, basta interrompere il ciclo'], g: 0, no: 'Se il gestore passasse subito il lock a ' + S_ + ', questa transazione userebbe un valore che deve ancora essere ripristinato.' } });
+    const attesa = { [V]: vA ? 'ha X · in annullamento' : 'ha Y · in annullamento', att: 1, attesa: S_ + ' attende ' + V, acc: V };
+    S(2, 'Ritiro della richiesta di ' + V, 'Il gestore ritira la richiesta di ' + V + ' per il lock ' + (vA ? 'Y' : 'X') + '. Il ciclo si spezza, ma ' + S_ + ' deve ancora attendere. Il lock sul dato da ripristinare resta a ' + V + '.', attesa, { calc: attesa.attesa });
+    const ripristinato = vA ? { X: X0, logA: 'applicato', acc: 'xA' } : { Y: Y0, logB: 'applicato', acc: 'yB' };
+    S(2, 'Ripristino sotto protezione', 'Il gestore legge il log di ' + V + '. ' + (vA ? 'La voce «X era 10» permette di riportare X da 15 a 10. Y resta a 27.' : 'La voce «Y era 20» permette di riportare Y da 27 a 20. X resta a 15.'), { ...attesa, ...ripristinato }, { calc: vA ? 'X 15 → 10' : 'Y 27 → 20' });
+    const entrambi = { ...ripristinato, lx: S_, ly: S_, [V]: 'annullata', [S_]: 'ha X e Y', ['log' + V]: 'chiuso', att: 0, acc: (vA ? 'x' : 'y') + S_ };
+    S(2, 'Passaggio del lock a ' + S_, 'Ora il gestore libera il lock ' + (vA ? 'X' : 'Y') + ' e lo assegna a ' + S_ + '. La transazione può eseguire la seconda scrittura a partire dal valore ripristinato.', entrambi, { calc: 'attese: nessuna' });
     const x1 = vA ? X0 + DB : X0 + DA, y1 = vA ? Y0 + DB : Y0 + DA;
-    S(3, S_ + ' completa', vA ? 'B aggiunge 7 a X, che passa da 10 a 17, conferma il proprio lavoro e rilascia i due lock.' : 'A aggiunge 5 a Y, che passa da 20 a 25, conferma il proprio lavoro e rilascia i due lock.', Object.assign({ X: x1, Y: y1, lx: '', ly: '', att: 0, acc: vA ? 'xB' : 'yA' }, vA ? { A: 'annullata', B: 'ha completato', logA: 'vuoto', logB: 'chiuso' } : { A: 'ha completato', B: 'annullata', logA: 'chiuso', logB: 'vuoto' }), { calc: 'X = ' + x1 + ' · Y = ' + y1 });
+    S(3, 'La seconda scrittura di ' + S_, vA ? 'B annota nel log che X vale 10 e aggiunge 7 a X. Aveva già aggiornato Y.' : 'La transazione A annota nel log che Y vale 20 e aggiunge 5 a Y. Aveva già aggiornato X.', { ...entrambi, X: x1, Y: y1, ['log' + S_]: vA ? 'Y era 20 · X era 10' : 'X era 10 · Y era 20' }, { calc: vA ? 'X = 10 + 7 = 17' : 'Y = 20 + 5 = 25' });
+    const fine = { X: x1, Y: y1, lx: '', ly: '', att: 0, [V]: 'annullata', [S_]: 'ha completato', logA: 'chiuso', logB: 'chiuso' };
+    S(3, 'Conferma di ' + S_, 'La transazione ' + S_ + ' conferma entrambe le modifiche e libera i due lock. ' + (riprova ? 'La transazione annullata può ricominciare.' : 'La transazione annullata non verrà ripetuta.'), fine, { calc: 'X = ' + x1 + ' · Y = ' + y1 });
     const xf = riprova ? X0 + DA + DB : x1, yf = riprova ? Y0 + DA + DB : y1;
-    if (riprova) S(3, V + ' riprende dall’inizio', 'La transazione ' + V + ' è ritentata dall’inizio, trova i lock liberi, ' + (vA ? 'aggiunge 5 a X e a Y' : 'aggiunge 7 a Y e a X') + ', conferma e rilascia. Il risultato è il medesimo dell’esecuzione delle due transazioni in successione.', Object.assign({ X: xf, Y: yf, lx: '', ly: '', att: 0, acc: 'xy' + V }, vA ? { A: 'ha completato', B: 'ha completato', logA: 'chiuso', logB: 'chiuso' } : { A: 'ha completato', B: 'ha completato', logA: 'chiuso', logB: 'chiuso' }), { calc: 'X = ' + xf + ' · Y = ' + yf });
-    else S(3, V + ' è abbandonata', 'La transazione ' + V + ' è abbandonata. I suoi aggiornamenti sono stati annullati, e i dati contengono soltanto il lavoro di ' + S_ + '.', Object.assign({ X: xf, Y: yf, lx: '', ly: '', att: 0, acc: V }, vA ? { A: 'abbandonata', B: 'ha completato', logA: 'vuoto', logB: 'chiuso' } : { A: 'ha completato', B: 'abbandonata', logA: 'chiuso', logB: 'vuoto' }), { calc: 'X = ' + xf + ' · Y = ' + yf });
-    const u = T[T.length - 1];
-    S(4, 'L’esito', 'Il rollback ha riportato ' + (vA ? 'X a 10' : 'Y a 20') + ', il valore annotato nel log, prima di liberare il lock. ' + S_ + ' ha completato per prima. Al termine X vale ' + xf + ' e Y vale ' + yf + '.', { X: xf, Y: yf, lx: '', ly: '', A: u.A, B: u.B, logA: u.logA, logB: u.logB, att: 0 }, { esito: [(vA ? 'X' : 'Y') + ' ripristinato a ' + ripristino(p), ''] });
+    if (riprova) {
+      const diNuovo = { ...fine, X: xf, Y: yf, lx: V, ly: V, [V]: 'ha X e Y', ['log' + V]: vA ? 'X era 17 · Y era 27' : 'Y era 25 · X era 15', acc: 'xy' + V };
+      S(3, 'Nuovo tentativo di ' + V, 'La transazione ' + V + ' riparte dall’inizio. Per ogni dato acquisisce il lock, registra il valore appena confermato da ' + S_ + ' e ' + (vA ? 'aggiunge 5, prima a X e poi a Y.' : 'aggiunge 7, prima a Y e poi a X.'), diNuovo, { calc: 'X = ' + xf + ' · Y = ' + yf });
+    }
+    const conclusione = riprova ? 'La transazione ' + V + ' conferma e rilascia i lock. Ognuna delle due transazioni ha contribuito una sola volta ai valori finali.' : 'Sui dati resta il solo contributo di ' + S_ + '.';
+    S(4, 'Valori ripristinati e valori finali', conclusione + ' Subito dopo il rollback ' + (vA ? 'X valeva 10' : 'Y valeva 20') + '. Dopo le scritture successive X vale ' + xf + ' e Y vale ' + yf + '.', { ...fine, X: xf, Y: yf, [V]: riprova ? 'ha completato' : 'abbandonata' }, { esito: ['dopo il rollback · ' + (vA ? 'X' : 'Y') + ' = ' + ripristino(p), ''] });
     return T;
   };
   const quadro = (pre, s, o) => {
@@ -29,20 +37,20 @@ SL.unita574 = (() => {
       el.box(pre + 'B', o.x + w2 + 10, o.y + 64, w2, 54, 'transazione B', s.B, st('B', s.att === 2 && !a('B')), { cls: 'stretta' }),
       el.box(pre + 'la', o.x, o.y + 128, w3, 54, 'log di A', s.logA, s.logA === 'applicato' ? 'att' : s.logA.indexOf('era') >= 0 ? 'on' : '', { cls: 'stretta' }),
       el.box(pre + 'lb', o.x + w3 + 10, o.y + 128, w3, 54, 'log di B', s.logB, s.logB === 'applicato' ? 'att' : s.logB.indexOf('era') >= 0 ? 'on' : '', { cls: 'stretta' }),
-      el.box(pre + 'w', o.x + 2 * (w3 + 10), o.y + 128, w3, 54, 'attese', s.att === 2 ? 'ciclo fra A e B' : 'nessuna', s.att === 2 ? 'err' : '', { cls: 'stretta' })
+      el.box(pre + 'w', o.x + 2 * (w3 + 10), o.y + 128, w3, 54, 'attese', s.att === 2 ? 'ciclo fra A e B' : s.attesa || 'nessuna', s.att === 2 ? 'err' : '', { cls: 'stretta' })
     ];
   };
   return { ripristino, traccia, quadro };
 })();
 SL.registra('5.7.4', {
   titolo: 'Rilevamento e recupero',
-  obiettivo: 'Obiettivo: descrivere il modo in cui un sistema rileva un deadlock già avvenuto, e lo risolve con l’annullamento di una transazione senza lasciare dati incompleti.',
+  obiettivo: 'Obiettivo: ricostruire il ciclo delle attese e seguire l’annullamento di una transazione fino al rilascio dei lock e all’eventuale nuovo tentativo.',
   concetti: [['lente', 'La ricerca di un ciclo fra le attese'], ['journal', 'Un log per il ripristino'], ['riproduci', 'Annullamento, rilascio, nuovo tentativo']],
   filigrana: ['lente', 'journal', 'stallo'],
   richiami: {
     carte: [
-      { sim: 'stallo', da: 'Dall’unità 5.7.1', t: 'Il ciclo', d: 'Con una sola istanza per risorsa, un ciclo di attese è un deadlock.' },
-      { sim: 'scudo', da: 'Dall’unità 5.7.2', t: 'Senza prelazione', d: 'Un lock è rilasciato soltanto dal suo possessore.' },
+      { sim: 'stallo', da: 'Dall’unità 5.7.1', t: 'Il ciclo', d: 'Per lock esclusivi a istanza singola un ciclo di richieste bloccanti senza scadenza né revoca basta a riconoscere un deadlock.' },
+      { sim: 'scudo', da: 'Dall’unità 5.7.2', t: 'Senza prelazione', d: 'Se il lock non è revocabile, chi lo richiede deve attendere che il possessore lo liberi.' },
       { sim: 'lucchetto', da: 'Dall’unità 5.5.2', t: 'La sezione critica', d: 'Durante una modifica in corso, i dati protetti possono essere incoerenti.' }
     ],
     domanda: { d: 'Prima di proseguire: un thread possiede un lock e ha modificato metà dei dati protetti. Il sistema gli sottrae il lock e lo assegna a un altro thread. Che cosa trova il secondo thread?', o: [
@@ -52,26 +60,26 @@ SL.registra('5.7.4', {
     ] }
   },
   idea: {
-    titolo: 'Il rimedio successivo al deadlock',
+    titolo: 'Come riprendere il lavoro dopo un blocco',
     termini: ['rilevamento del deadlock', 'transazione sui dati', 'rollback'],
     testo: [
-      'Prevenzione ed evitamento hanno un costo sostenuto in ogni caso, anche quando nessun deadlock si sarebbe formato. Una terza strategia inverte l’impostazione: i thread sono liberi di richiedere qualunque risorsa, e se un deadlock si forma il sistema lo rileva e lo risolve. La strategia è preferibile quando i deadlock sono rari e il rimedio ha un costo ridotto.',
-      'La prima parte è il [[rilevamento del deadlock]]. Il sistema registra le attese fra i thread, e periodicamente ricerca un ciclo fra tali attese, con il medesimo procedimento dell’unità 5.7.1 applicato alle richieste effettivamente in corso. Se esiste un ciclo, i thread coinvolti sono bloccati indefinitamente, e occorre un intervento esterno.',
-      'La seconda parte è il recupero, che richiede maggiore cautela. Per interrompere il ciclo occorre sottrarre una risorsa a un thread. Un lock protegge tuttavia dati che il suo possessore può avere lasciato con una modifica incompleta: la sola sottrazione esporrebbe agli altri thread uno stato incoerente. Occorre anzitutto riportare i dati a uno stato coerente.',
-      'I sistemi che gestiscono dati rilevanti prevedono questa evenienza. Raggruppano le modifiche in una [[transazione sui dati|transazione]], un gruppo di operazioni che vale come una sola: avvengono tutte, oppure nessuna. Il nome coincide con quello delle transazioni sul bus dell’unità 4.4.1, e il significato è diverso. Prima di modificare un dato, la transazione annota in un log il valore precedente. Se va annullata, il sistema ripercorre il log e ripristina ogni valore. Tale operazione prende il nome di [[rollback]].',
+      'Quando un blocco è raro e costa poco ripetere il lavoro perso, può convenire intervenire solo se si verifica. Al costo della prevenzione o dell’evitamento si sostituiscono quelli dei controlli e degli eventuali recuperi. Una quarta possibilità è ignorare il rischio. In tal caso, se si forma un deadlock, può essere necessario un intervento manuale con perdita di lavoro.',
+      'Per il [[rilevamento del deadlock]] il gestore può esaminare le attese a intervalli regolari o quando una richiesta si blocca. Con lock esclusivi senza revoca né scadenza, una freccia da A a B significa che A attende un lock di B. Se le frecce formano un ciclo, nessuno dei partecipanti può proseguire da solo. Con più istanze equivalenti bisogna anche verificare se altri processi possano liberarne, come nell’unità 5.7.1.',
+      'Per esempio, la transazione A deve aumentare di 5 sia X sia Y. Quando si blocca, ha già scritto il nuovo valore di X. Se B ricevesse subito il lock su X, potrebbe basare i propri calcoli su un aggiornamento che verrà annullato.',
+      'Una [[transazione sui dati|transazione]] rende atomico l’insieme delle modifiche, che vengono confermate o annullate in blocco. Sul bus dell’unità 4.4.1 la stessa parola indicava uno scambio fra dispositivi. Qui il gestore conserva in un log il valore precedente a ogni scrittura. Per eseguire il [[rollback]] ripercorre il log a ritroso, così anche un dato modificato più volte torna al valore iniziale. Il ripristino avviene sotto la protezione dei lock e riguarda solo gli effetti registrati e reversibili. Un messaggio già consegnato all’esterno, per esempio, richiederebbe un altro rimedio.',
       { fig: 'scena', w: 720, h: 190, titolo: 'Due transazioni in ciclo, con i loro log', nota: 'Ogni log conserva il valore precedente del dato modificato, necessario per annullare la transazione.', els: SL.unita574.quadro('g', SL.unita574.traccia({ vittima: 'A', dopo: 'riprova' })[1], { x: 10, y: 4, w: 700 }) },
-      'Il recupero procede dunque in quattro operazioni: si seleziona una vittima fra le transazioni del ciclo, se ne esegue il rollback, si ritira la sua richiesta e si liberano i suoi lock. Le altre transazioni proseguono, e la vittima può essere ritentata dall’inizio. La selezione della vittima considera il costo: di norma è annullata la transazione che ha svolto meno lavoro. Resta un’avvertenza: se la vittima fosse sempre la medesima, quella transazione resterebbe incompiuta indefinitamente, in una starvation.'
+      'Il gestore sceglie una transazione del ciclo, detta vittima. In questo modello ne ritira la richiesta, ne annulla le modifiche e solo allora libera i lock. Le transazioni rimaste possono proseguire se dispongono delle risorse necessarie. Il gestore può tener conto del lavoro da rifare e del numero di tentativi già falliti. Scegliere sempre la vittima meno costosa rischia di escludere indefinitamente la stessa transazione.'
     ]
   },
   esperimento: {
     faremo: [
-      'Due transazioni, A e B, si sono bloccate a vicenda sui lock X e Y, dopo avere già modificato un dato ciascuna. I controlli fissano la transazione da annullare, e l’eventuale nuovo tentativo dopo il rollback.',
-      'L’esperimento segue i valori dei due dati, i log e il ciclo delle attese. Va osservato l’ordine: prima il ripristino del dato, poi il rilascio del lock.'
+      'A aggiorna prima X e poi Y. B procede nell’ordine opposto. Si sceglie quale transazione annullare quando ciascuna attende la seconda risorsa e se ripeterla dopo la conferma dell’altra.',
+      'Si osservi quando scompare il ciclo e quanto deve ancora aspettare la transazione rimasta. Si confronti il valore subito dopo il rollback con quello alla fine dell’esperimento.'
     ],
     vedrai: [
-      ['memory', 'I dati e i loro lock', 'In alto: il valore di X e di Y, e il possessore del lock di ciascuno.'],
+      ['memory', 'I dati e i loro lock', 'Accanto a ogni dato compare il proprietario del lock che lo protegge.'],
       ['thread', 'Le transazioni', 'Al centro: lo stato di A e di B.'],
-      ['journal', 'I log e le attese', 'In basso: i valori annotati da ciascuna transazione, e l’eventuale ciclo delle attese.']
+      ['journal', 'I log e le attese', 'In basso: le voci del log e le richieste ancora in attesa.']
     ]
   },
   lab: {
@@ -80,24 +88,24 @@ SL.registra('5.7.4', {
     atti: ['Lo stallo', 'Il rilevamento', 'Il rollback', 'La ripresa', 'L’esito'],
     controlli: [
       { id: 'vittima', tipo: 'scelta', eti: 'Transazione da annullare', opzioni: [['A', 'A'], ['B', 'B']], valore: 'A' },
-      { id: 'dopo', tipo: 'scelta', eti: 'Dopo il rollback la vittima', opzioni: [['riprova', 'è ritentata dall’inizio'], ['lascia', 'è abbandonata']], valore: 'riprova' }
+      { id: 'dopo', tipo: 'scelta', eti: 'Dopo il rollback', opzioni: [['riprova', 'ripeti la transazione annullata'], ['lascia', 'abbandona la transazione annullata']], valore: 'riprova' }
     ],
-    nota: 'I passi sono sempre otto. A aggiunge 5 a X e quindi a Y. B aggiunge 7 a Y e quindi a X.',
+    nota: 'La transazione A aggiunge 5 prima a X e poi a Y. La transazione B aggiunge 7 prima a Y e poi a X. I lock sono esclusivi.',
     previsione: {
-      domanda: (p) => 'X valeva 10, e A lo ha portato a 15. Y valeva 20, e B lo ha portato a 27. In seguito A e B si sono bloccate a vicenda. Il gestore annulla ' + p.vittima + ' con un rollback. Quanto vale ' + (p.vittima === 'A' ? 'X' : 'Y') + ' immediatamente dopo il rollback?',
+      domanda: (p) => 'A ha portato X da 10 a 15 e B ha portato Y da 20 a 27. In seguito A e B si sono bloccate a vicenda. Il gestore annulla ' + p.vittima + ' con un rollback. Quanto vale ' + (p.vittima === 'A' ? 'X' : 'Y') + ' subito dopo il ripristino, prima di ogni altra scrittura?',
       opzioni: (p) => (p.vittima === 'A' ? [10, 15, 0] : [20, 27, 0]).map((v) => [v, String(v)])
     },
-    confronto: (pred, esito, p) => 'La previsione indicava ' + pred + '. Dopo il rollback ' + (p.vittima === 'A' ? 'X' : 'Y') + ' vale ' + esito + '. ' + (pred === esito ? 'La previsione coincide con l’esito.' : pred === 0 ? 'Il rollback ripristina il valore che il dato aveva prima della transazione, annotato nel log. L’azzeramento sarebbe un’ulteriore modifica.' : 'Il mantenimento del valore modificato esporrebbe all’altra transazione un lavoro mai concluso. Il rollback lo riporta al valore annotato nel log.'),
+    confronto: (pred, esito, p) => 'Previsione: ' + pred + '. Subito dopo il rollback ' + (p.vittima === 'A' ? 'X' : 'Y') + ' vale ' + esito + '. ' + (pred === esito ? 'Il log riporta proprio questo valore.' : pred === 0 ? 'Un azzeramento cancellerebbe anche il valore precedente.' : 'La scrittura della vittima viene annullata. Il gestore recupera il valore precedente dal log.'),
     costruisci(p) {
       const U = SL.unita574, T = U.traccia(p);
-      const passi = T.map((s) => Object.assign({ atto: s.atto, titolo: s.titolo, testo: s.testo, hud: [['Dato X', String(s.X), 'a'], ['Dato Y', String(s.Y), 'c'], ['Attese', s.att === 2 ? 'in ciclo' : 'nessuna']], els: U.quadro('b', s, { x: 20, y: 4, w: 820 }) }, s.extra || {}));
+      const passi = T.map((s) => Object.assign({ atto: s.atto, titolo: s.titolo, testo: s.testo, hud: [['Dato X', String(s.X), 'a'], ['Dato Y', String(s.Y), 'c'], ['Attese', s.att === 2 ? 'in ciclo' : s.attesa || 'nessuna']], els: U.quadro('b', s, { x: 20, y: 4, w: 820 }) }, s.extra || {}));
       return { passi, esito: U.ripristino(p) };
     }
   },
   bilancio: {
     regola: [
-      'Rilevamento: si annotano le attese in corso e si ricerca periodicamente un ciclo.',
-      'Recupero: si seleziona una vittima, se ne annullano le modifiche con il log, si ritira la sua richiesta e si liberano i suoi lock. In seguito la vittima può essere ritentata.'
+      'Con lock esclusivi, richieste bloccanti senza scadenza e nessuna revoca, un ciclo nelle attese effettive rivela un deadlock.',
+      'Il gestore ritira la richiesta della vittima, ripristina i dati protetti e poi libera i lock. Un eventuale nuovo tentativo riparte dai valori confermati nel frattempo.'
     ],
     errori: [
       ['Liberare il lock prima di ripristinare i dati.', 'Gli altri thread osserverebbero una modifica incompleta.'],
@@ -106,30 +114,30 @@ SL.registra('5.7.4', {
     ],
     saFare: ['Riconoscere un ciclo fra le attese in corso.', 'Ricostruire i dati dopo un rollback per mezzo del log.', 'Seguire la ripresa delle transazioni residue.'],
     esercizi: [
-      { d: 'Per quale ragione, nella risoluzione di un deadlock, è insufficiente sottrarre il lock a una delle due transazioni?', guida: 'Si scelga la risposta.', o: [
-        { t: 'I dati protetti da quel lock contengono una modifica incompleta', ok: true, fb: 'Vanno anzitutto ripristinati i valori precedenti, e in seguito il lock può passare ad altri.' },
-        { t: 'Un lock acquisito è impossibile da sottrarre', fb: 'Il gestore può liberarlo. Il problema è lo stato dei dati.' },
+      { d: 'Per quale ragione, nell’esperimento, è insufficiente sottrarre il lock a una delle due transazioni?', guida: 'Si scelga la risposta.', o: [
+        { t: 'I dati protetti da quel lock contengono una modifica incompleta', ok: true, fb: 'Il gestore ripristina il valore precedente prima di assegnare il lock all’altra transazione.' },
+        { t: 'Il gestore non può mai intervenire sui lock delle transazioni', fb: 'Il gestore può liberarlo. Il problema è lo stato dei dati.' },
         { t: 'L’altra transazione rifiuterebbe il lock', fb: 'L’altra transazione lo attende.' }] },
-      { d: 'Una transazione ha modificato tre dati: P da 4 a 9, Q da 7 a 2, R da 1 a 6. È selezionata come vittima. Quanto vale Q dopo il rollback?', segnaposto: 'Un numero', giuste: ['7', 'sette'],
+      { d: 'Una transazione mantiene i lock esclusivi sui tre dati che ha modificato. Ha portato P da 4 a 9, Q da 7 a 2, R da 1 a 6. È selezionata come vittima. Quanto vale Q dopo il rollback?', segnaposto: 'Un numero', giuste: ['7', 'sette'],
         ok: 'Il rollback ripristina in Q il valore annotato nel log: 7.',
         diagnosi: [
           { se: ['2', 'due'], msg: 'Due è il valore scritto dalla transazione. Il rollback lo annulla.' },
           { se: ['0', 'zero'], msg: 'Il rollback ripristina il valore precedente, annotato nel log.' },
           { se: ['4', 'quattro', '1', 'uno'], msg: 'Quello è il valore precedente di un altro dato. Va considerata la riga di Q.' }
         ],
-        altro: 'Il valore è diverso. Si individui il valore che Q aveva prima della transazione.',
+        altro: 'Per annullare la modifica di Q da 7 a 2 serve il valore registrato nel log prima della scrittura.',
         indizi: ['Il log annota il valore precedente di ogni dato modificato.', 'Per Q il log indica il valore 7.', 'Dopo il rollback Q vale 7.'],
-        svolgimento: ['Log: P era 4, Q era 7, R era 1.', 'Rollback: ogni dato torna al valore annotato.', 'Q = 7.'] },
-      { d: 'Quattro transazioni sono in attesa: T1 attende T2, T2 attende T3, T3 attende T1, e T4 attende T1. Qual è il numero minimo di transazioni da annullare affinché nessuna resti bloccata indefinitamente?', segnaposto: 'Un numero', giuste: ['1', 'una', 'uno'],
-        ok: 'Il ciclo è uno solo, fra T1, T2 e T3. Con l’annullamento di una di esse il ciclo è risolto, e anche T4 potrà avanzare.',
+        svolgimento: ['Log: P era 4, Q era 7, R era 1.', 'Il gestore ripristina R, poi Q e infine P.', 'Q = 7.'] },
+      { d: 'Quattro transazioni attendono lock esclusivi senza scadenza né revoca. T1 attende T2, T2 attende T3, T3 e T4 attendono T1. Ottenuto il lock richiesto, ciascuna termina e libera i suoi lock. Non ci sono altre richieste. Qual è il numero minimo di transazioni da annullare affinché nessuna resti bloccata indefinitamente?', segnaposto: 'Un numero', giuste: ['1', 'una', 'uno'],
+        ok: 'Basta annullare una delle tre transazioni del ciclo. Anche T4 potrà proseguire quando si libererà il lock che attende.',
         diagnosi: [
           { se: ['3', 'tre'], msg: 'Per interrompere un ciclo è sufficiente rimuovere uno dei suoi elementi.' },
-          { se: ['2', 'due'], msg: 'T4 è esterna al ciclo: quando T1 avanza, avanza anche T4.' },
+          { se: ['2', 'due'], msg: 'T4 è esterna al ciclo e può proseguire dopo il rilascio del lock che attende.' },
           { se: ['4', 'quattro'], msg: 'Il ciclo è uno solo, ed è sufficiente interromperlo in un punto.' }
         ],
-        altro: 'Il numero è diverso. Si contino i cicli, e si determini quanti elementi vanno rimossi da ciascuno.',
+        altro: 'Si elimini T1 dal grafo e si verifichi se rimane un ciclo fra le altre transazioni.',
         indizi: ['Il ciclo è T1, T2, T3.', 'T4 attende una transazione del ciclo, senza farne parte.', 'Un ciclo si interrompe con l’annullamento di una sola transazione.'],
-        svolgimento: ['Cicli: 1.', 'Vittime necessarie: 1.'] }
+        svolgimento: ['Il ciclo T1 → T2 → T3 → T1 richiede un intervento.', 'Annullando T1, si rendono disponibili i suoi lock. T3 e T4 possono terminare, eventualmente una dopo l’altra. T2 può terminare dopo T3.', 'Una vittima è necessaria e sufficiente.'] }
     ]
   }
 });
