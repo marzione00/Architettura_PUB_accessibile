@@ -1,7 +1,7 @@
 'use strict';
 SL.registra('3.2.3', {
   titolo: 'Registri, banchi di registri e memoria',
-  obiettivo: 'Obiettivo: descrivere un banco di registri con due porte di lettura e una di scrittura, e indicare che cosa mostrano le letture prima e dopo un fronte del clock.',
+  obiettivo: 'Obiettivo: individuare il registro che riceve il dato di scrittura e prevedere le uscite delle due porte di lettura prima e dopo il fronte di salita.',
   concetti: [['register', 'Molti registri, un indirizzo'], ['mux', 'La lettura come selezione'], ['clock', 'La scrittura al fronte']],
   filigrana: ['register', 'memory', 'mux'],
   richiami: {
@@ -10,7 +10,7 @@ SL.registra('3.2.3', {
       { sim: 'mux', da: 'Dall’unità 3.1.2', t: 'Il multiplexer', d: 'Sceglie una parola fra molte, secondo il numero espresso dal comando.' },
       { sim: 'memory', da: 'Dall’unità 2.1.2', t: 'Registri e memoria', d: 'Un’istruzione nomina i registri che impiega. Le celle di memoria si raggiungono attraverso un indirizzo.' }
     ],
-    domanda: { d: 'Prima di proseguire: per indicare uno fra quattro registri, quanti bit di indirizzo occorrono?', o: [
+    domanda: { d: 'Prima di proseguire: per indicare uno fra quattro registri, quanti bit di indirizzo occorrono al minimo?', o: [
       { t: '2', ok: true, fb: 'Due bit formano quattro combinazioni, una per registro.' },
       { t: '4', fb: 'Quattro bit sarebbero sufficienti per sedici registri.' },
       { t: '1', fb: 'Un solo bit distingue due registri.' }
@@ -20,25 +20,26 @@ SL.registra('3.2.3', {
     titolo: 'Lettura di due parole, scrittura di una',
     termini: ['banco di registri', 'porta di lettura', 'porta di scrittura', 'decodificatore'],
     testo: [
-      'Un processore possiede molti registri, e ogni istruzione ne impiega alcuni: `add rax, rbx` ne legge due e ne scrive uno. I registri sono raccolti in un blocco, il [[banco di registri]], nel quale ciascuno è individuato da un numero. In un banco di quattro registri i numeri 0, 1, 2 e 3 indicano R0, R1, R2 e R3. Il numero è un indirizzo, la parola contenuta è il dato.',
-      'La lettura di un registro consiste nella selezione di una parola fra molte, compito di un multiplexer che ha l’indirizzo come comando. Un ingresso per l’indirizzo, insieme all’uscita che mostra la parola scelta, forma una [[porta di lettura]]. Il banco ne ha due, A e B, ciascuna con il proprio multiplexer. Esse sono indipendenti: possono leggere due registri diversi oppure il medesimo. La lettura è combinatoria, quindi poco dopo una variazione dell’indirizzo l’uscita mostra la parola nuova.',
-      'La scrittura avviene attraverso la [[porta di scrittura]], formata da un indirizzo, una parola da scrivere e un’abilitazione. Un [[decodificatore]] trasforma l’indirizzo in quattro fili, uno per registro, dei quali vale 1 soltanto quello indicato. Tale filo, in AND con l’abilitazione, costituisce il comando Carica del registro scelto. Al fronte di salita il registro scelto copia la parola presentata, e tutti gli altri riscrivono il proprio contenuto.',
-      { fig: 'scena', w: 720, h: 176, titolo: 'Un banco di quattro registri', nota: 'A sinistra la porta di scrittura, a destra le due porte di lettura.', els: [
-        SL.el.box('w', 10, 56, 150, 64, 'decodificatore', 'indirizzo', 'att', { cls: 'stretta' }),
+      'L’istruzione `add rax, rbx` legge due registri generali e deposita la somma in RAX. Il [[banco di registri]] permette di selezionare le parole da leggere e la destinazione del risultato. Nel banco a quattro registri dell’esperimento l’indirizzo 2 indica R2. Se R2 contiene 11, il dato letto è 11.',
+      'Una [[porta di lettura]] comprende un ingresso per l’indirizzo e un’uscita per il dato. L’indirizzo comanda un multiplexer che sceglie una delle quattro parole. Il banco ha due porte di lettura, A e B, ciascuna con il proprio multiplexer. Possono leggere in parallelo anche lo stesso registro. La lettura è combinatoria e richiede il tempo di propagazione del multiplexer.',
+      'La [[porta di scrittura]] riceve indirizzo, dato e abilitazione. Un [[decodificatore]] porta a 1 una sola delle quattro linee di selezione. Per ciascun registro una AND combina la sua linea con l’abilitazione e genera Carica. Se la scrittura è abilitata, al fronte di salita il registro selezionato acquisisce il dato. Con l’abilitazione a 0 tutti e quattro conservano la parola precedente.',
+      { fig: 'scena', w: 720, h: 176, titolo: 'Un banco di quattro registri', nota: 'La figura mostra le selezioni. Con la scrittura abilitata su R2, A legge R1 e B legge R2. Le linee del dato di scrittura e del clock sono omesse.', els: [
+        SL.el.box('w', 10, 56, 150, 64, 'scrittura', 'R2 · EN = 1', 'att', { cls: 'stretta' }),
         SL.el.box('r0', 270, 2, 170, 38, null, 'R0', 'on', { cls: 'stretta' }), SL.el.box('r1', 270, 46, 170, 38, null, 'R1', 'on', { cls: 'stretta' }), SL.el.box('r2', 270, 90, 170, 38, null, 'R2', 'on', { cls: 'stretta' }), SL.el.box('r3', 270, 134, 170, 38, null, 'R3', 'on', { cls: 'stretta' }),
         SL.el.linea('d0', 160, 88, 270, 21, ''), SL.el.linea('d1', 160, 88, 270, 65, ''), SL.el.linea('d2', 160, 88, 270, 109, 'att'), SL.el.linea('d3', 160, 88, 270, 153, ''),
-        SL.el.box('a', 550, 10, 160, 60, 'MUX · porta A', 'indirizzo A', 'on', { cls: 'stretta' }), SL.el.box('b', 550, 106, 160, 60, 'MUX · porta B', 'indirizzo B', 'on', { cls: 'stretta' }),
+        SL.el.box('a', 550, 10, 160, 60, 'MUX · porta A', 'legge R1', 'on', { cls: 'stretta' }), SL.el.box('b', 550, 106, 160, 60, 'MUX · porta B', 'legge R2', 'on', { cls: 'stretta' }),
         SL.el.linea('a0', 440, 21, 550, 30, ''), SL.el.linea('a1', 440, 65, 550, 40, 'on'), SL.el.linea('a2', 440, 109, 550, 50, ''), SL.el.linea('a3', 440, 153, 550, 60, ''),
         SL.el.linea('b0', 440, 21, 550, 116, ''), SL.el.linea('b1', 440, 65, 550, 126, ''), SL.el.linea('b2', 440, 109, 550, 136, 'on'), SL.el.linea('b3', 440, 153, 550, 146, '')
       ] },
-      'Lettura e scrittura seguono dunque regole diverse. Una lettura mostra il contenuto attuale del registro, mentre una scrittura ha effetto soltanto al fronte. Se una porta legge il registro che sta per essere scritto, prima del fronte mostra la parola precedente e dopo il fronte la nuova.',
-      'La memoria principale segue il medesimo schema su una scala molto maggiore: un indirizzo seleziona una cella fra miliardi, per leggerla oppure per scriverla. La selezione fra un numero così elevato di celle richiede più tempo, ed è una delle ragioni per cui la memoria risponde più lentamente dei registri.'
+      'Nel caso illustrato, R2 contiene 11 e la porta di scrittura riceve 21. Prima del fronte B mostra ancora 11. Dopo il fronte occorre attendere che si assestino prima l’uscita di R2 e poi il multiplexer di B. A quel punto B mostra 21. A continua a leggere R1.',
+      'Nella dispensa il banco ha quindici registri da 64 bit. Gli indirizzi di lettura `srcA` e `srcB` selezionano i dati `valA` e `valB`. La porta di scrittura riceve la destinazione `dstW` e il dato `valW`. Il codice 15 (`0xF`) indica che quella porta non seleziona alcun registro. Nel banco ridotto, invece, tutti e quattro i codici di due bit identificano un registro.',
+      'Anche nella memoria dei dati l’indirizzo seleziona la posizione. Nel modello della dispensa, con `Read` attivo la parola richiesta compare su `Data Out` dopo il tempo di accesso. Con `Write` attivo la memoria acquisisce `Data In` al fronte di salita. Per esempio, una scrittura di 21 all’indirizzo 8 seguita da una lettura dello stesso indirizzo restituisce 21. I due comandi sono usati in cicli distinti.'
     ]
   },
   esperimento: {
     faremo: [
-      'Un banco di quattro registri contiene 8, 5, 11 e 2. Le porte A e B leggono due registri fissati dai controlli. La porta di scrittura presenta il valore 21 a un registro, anch’esso fissato dai controlli insieme all’abilitazione.',
-      'Si osserva che cosa mostrano le due porte prima e dopo il fronte. Dopo il caso proposto, è istruttivo porre l’abilitazione a 0, e poi far leggere a entrambe le porte il registro che è scritto.'
+      'Il banco contiene nell’ordine 8, 5, 11 e 2. I controlli assegnano un indirizzo a ciascuna porta e abilitano o escludono la scrittura di 21. Per seguire separatamente i due percorsi, la scena mostra prima la lettura di A e poi quella di B. I multiplexer operano in parallelo.',
+      'Con entrambe le porte su R2 e la scrittura diretta a R2, si confrontino le letture prima e dopo il fronte. Ripetendo la prova con l’abilitazione a 0 si può verificare quale effetto abbia il solo indirizzo di scrittura.'
     ],
     vedrai: [
       ['input', 'La porta di scrittura', 'A sinistra: il dato, l’indirizzo, l’abilitazione e il clock.'],
@@ -56,9 +57,9 @@ SL.registra('3.2.3', {
       { id: 'w', tipo: 'scelta', eti: 'La scrittura riguarda', opzioni: [[0, 'R0'], [1, 'R1'], [2, 'R2'], [3, 'R3']], valore: 2 },
       { id: 'en', tipo: 'scelta', eti: 'Abilitazione di scrittura', opzioni: [[0, '0'], [1, '1']], valore: 1 }
     ],
-    nota: 'I passi sono sempre sei. All’inizio il banco contiene 8, 5, 11 e 2, e il dato da scrivere vale 21.',
+    nota: 'I sei passi descrivono un fronte di salita. Il simbolo · indica un dato ancora da esaminare. Le letture finali si riferiscono alle uscite stabili.',
     previsione: {
-      domanda: (p) => 'Il banco contiene R0 = 8, R1 = 5, R2 = 11 e R3 = 2. La porta A legge R' + p.a + ' e la porta B legge R' + p.b + '. La porta di scrittura presenta 21 a R' + p.w + ', con l’abilitazione a ' + p.en + '. Dopo il fronte, che cosa mostrano le due porte?',
+      domanda: (p) => 'Il banco contiene R0 = 8, R1 = 5, R2 = 11 e R3 = 2. La porta A legge R' + p.a + ' e la porta B legge R' + p.b + '. La porta di scrittura presenta 21 a R' + p.w + ', con l’abilitazione a ' + p.en + '. Dopo il fronte di salita, quali parole si leggono a uscite stabili?',
       opzioni: (p) => { const R = SL.unita323.INIZIO, f = SL.unita323.dopo(p); return Array.from(new Set([R[p.a] + ',' + R[p.b], f[p.a] + ',' + f[p.b], '21,' + R[p.b], R[p.a] + ',21', '21,21'])).map((k) => [k, 'A mostra ' + k.split(',')[0] + ', B mostra ' + k.split(',')[1]]); }
     },
     confronto: (pred, esito, p) => { const T = (k) => 'A = ' + k.split(',')[0] + ' e B = ' + k.split(',')[1]; return 'La previsione indicava ' + T(pred) + '. Dopo il fronte: ' + T(esito) + '. ' + (pred === esito ? 'La previsione coincide con l’esito.' : !p.en ? 'Con l’abilitazione a 0 nessun registro carica, e le letture restano invariate.' : 'Varia soltanto R' + p.w + ', che riceve 21. La variazione è visibile alle porte che leggono quel registro' + (p.a !== p.w && p.b !== p.w ? ', e in questo caso nessuna delle due lo legge.' : '.')); },
@@ -76,36 +77,41 @@ SL.registra('3.2.3', {
             el.linea('a' + k, 460, YR[k] + 22, 600, 60 + k * 8, st.la && k === p.a ? 'on' : ''),
             el.linea('b' + k, 460, YR[k] + 38, 600, 200 + k * 8, st.lb && k === p.b ? 'on' : ''));
         });
-        els.push(el.box('pa', 600, 34, 240, 80, 'porta A · legge R' + p.a, st.la ? String(R[p.a]) : '·', o.leggi === 'a' || (o.dopo && p.a === p.w && p.en) ? 'att' : st.la ? 'on' : 'off', { cls: 'stretta' }),
-          el.box('pb', 600, 174, 240, 80, 'porta B · legge R' + p.b, st.lb ? String(R[p.b]) : '·', o.leggi === 'b' || (o.dopo && p.b === p.w && p.en) ? 'att' : st.lb ? 'on' : 'off', { cls: 'stretta' }));
+        els.push(el.box('pa', 600, 34, 240, 80, 'porta A · legge R' + p.a, st.la && !o.fronte ? String(R[p.a]) : '·', o.leggi === 'a' || (o.dopo && p.a === p.w && p.en) ? 'att' : st.la ? 'on' : 'off', { cls: 'stretta' }),
+          el.box('pb', 600, 174, 240, 80, 'porta B · legge R' + p.b, st.lb && !o.fronte ? String(R[p.b]) : '·', o.leggi === 'b' || (o.dopo && p.b === p.w && p.en) ? 'att' : st.lb ? 'on' : 'off', { cls: 'stretta' }));
+        if (el.testo) {
+          els.forEach(e => { if (e.t === 'linea') e.desc = false; });
+          if (st.attesa || o.fronte) els.push(el.testo('carica', p.en ? 'Il solo registro R' + p.w + ' ha Carica = 1.' : 'Carica vale 0 per tutti i registri.'));
+          if (o.fronte) els.push(el.testo('istante', 'Sono riportati i valori acquisiti dai registri. Le letture a uscite stabili seguono nel prossimo passo.'));
+        }
         return els;
       };
-      const hud = () => [['Lettura A', st.la ? 'R' + p.a + ' = ' + R[p.a] : '·', 'a'], ['Lettura B', st.lb ? 'R' + p.b + ' = ' + R[p.b] : '·'], ['Scrittura', p.en ? '21 in R' + p.w : 'disabilitata', 'c']];
-      const P = (o, atto, titolo, testo, extra) => passi.push(Object.assign({ atto, titolo, testo, hud: hud(), els: quadro(o) }, extra));
+      const hud = (o) => [['Lettura A', st.la && !o.fronte ? 'R' + p.a + ' = ' + R[p.a] : '·', 'a'], ['Lettura B', st.lb && !o.fronte ? 'R' + p.b + ' = ' + R[p.b] : '·'], ['Scrittura', p.en ? '21 in R' + p.w : 'disabilitata', 'c']];
+      const P = (o, atto, titolo, testo, extra) => passi.push(Object.assign({ atto, titolo, testo, hud: hud(o), els: quadro(o) }, extra));
       const vecchio = R[p.w], tocca = p.en && (p.a === p.w || p.b === p.w);
 
       P({}, 0, 'Quattro registri', 'Il banco contiene R0 = 8, R1 = 5, R2 = 11 e R3 = 2. Il clock è al livello basso. Le porte di lettura ricevono i loro indirizzi: ' + p.a + ' per la porta A e ' + p.b + ' per la porta B.',
         { chiedi: { d: 'La porta A riceve l’indirizzo ' + p.a + '. Quale parola mostra?', o: ['8', '5', '11', '2'], g: p.a, no: 'L’indirizzo ' + p.a + ' indica R' + p.a + ', che contiene ' + R[p.a] + '.' } });
       st.la = true;
-      P({ leggi: 'a' }, 1, 'La porta A', 'Il multiplexer della porta A riceve le quattro parole e l’indirizzo ' + p.a + '. Esso seleziona quella di R' + p.a + ': la porta mostra ' + R[p.a] + '. Nessun fronte del clock è intervenuto, poiché la lettura è combinatoria.', { calc: 'A = R' + p.a + ' = ' + R[p.a] });
+      P({ leggi: 'a' }, 1, 'La porta A', 'L’indirizzo ' + p.a + ' seleziona R' + p.a + ' sul multiplexer della porta A. Dopo il ritardo del multiplexer l’uscita vale ' + R[p.a] + '. La lettura avviene a clock basso, senza attendere la salita.', { calc: 'A = R' + p.a + ' = ' + R[p.a] });
       st.lb = true;
-      P({ leggi: 'b' }, 1, 'La porta B', 'La porta B ha un multiplexer proprio, con l’indirizzo ' + p.b + ', e mostra ' + R[p.b] + '. ' + (p.a === p.b ? 'Le due porte leggono il medesimo registro e mostrano la stessa parola: nessun vincolo lo impedisce.' : 'Le due letture avvengono contemporaneamente e sono indipendenti.'), { calc: 'B = R' + p.b + ' = ' + R[p.b] });
+      P({ leggi: 'b' }, 1, 'La porta B', 'Nello stesso intervallo il multiplexer di B seleziona R' + p.b + ' e mostra ' + R[p.b] + '. ' + (p.a === p.b ? 'Le due porte leggono la stessa parola.' : 'La selezione di B lascia invariata la lettura di A.'), { calc: 'B = R' + p.b + ' = ' + R[p.b] });
       st.attesa = true;
-      P({ scr: true }, 2, 'La scrittura in attesa', 'La porta di scrittura presenta 21 all’indirizzo ' + p.w + ', con l’abilitazione a ' + p.en + '. Il decodificatore porta a 1 il filo di R' + p.w + '. ' + (p.en ? 'In AND con l’abilitazione, tale filo costituisce il comando Carica di R' + p.w + '. Il fronte deve tuttavia ancora giungere, e il registro contiene ancora ' + vecchio + '.' : 'L’abilitazione vale 0, quindi il comando Carica resta a 0 per tutti i registri.'),
-        { calc: p.en ? 'Carica di R' + p.w + ' = 1' : 'Carica = 0 per tutti', chiedi: tocca ? { d: 'Il fronte deve ancora giungere. La porta ' + (p.a === p.w ? 'A' : 'B') + ', che legge R' + p.w + ', che cosa mostra in questo istante?', o: [String(vecchio), '21'], g: 0, no: 'La scrittura ha effetto al fronte. Fino ad allora R' + p.w + ' contiene ' + vecchio + ', e la lettura mostra tale valore.' } : { d: 'Al fronte, quanti registri cambieranno contenuto?', o: ['Nessuno', 'Uno', 'Tutti e quattro'], g: p.en ? 1 : 0, no: p.en ? 'Esegue il caricamento soltanto il registro indicato dall’indirizzo di scrittura. Gli altri tre riscrivono il proprio contenuto.' : 'Con l’abilitazione a 0 tutti i registri riscrivono il proprio contenuto.' } });
+      P({ scr: true }, 2, 'La scrittura in attesa', 'La porta di scrittura presenta 21 all’indirizzo ' + p.w + ', con l’abilitazione a ' + p.en + '. Il decodificatore porta a 1 il filo di R' + p.w + '. ' + (p.en ? 'La AND con l’abilitazione attiva Carica per R' + p.w + '. Prima della salita il registro contiene ancora ' + vecchio + '.' : 'L’abilitazione vale 0, quindi il comando Carica resta a 0 per tutti i registri.'),
+        { calc: p.en ? 'Carica di R' + p.w + ' = 1' : 'Carica = 0 per tutti', chiedi: tocca ? { d: 'Prima del fronte, quale valore mostra la porta ' + (p.a === p.w ? 'A' : 'B') + ' che legge R' + p.w + '?', o: [String(vecchio), '21'], g: 0, no: 'La scrittura ha effetto al fronte. Fino ad allora R' + p.w + ' contiene ' + vecchio + ', e la lettura mostra tale valore.' } : { d: 'Al fronte, quanti registri cambieranno contenuto?', o: ['Nessuno', 'Uno', 'Tutti e quattro'], g: p.en ? 1 : 0, no: p.en ? 'Esegue il caricamento soltanto il registro indicato dall’indirizzo di scrittura. Gli altri tre riscrivono il proprio contenuto.' : 'Con l’abilitazione a 0 tutti i registri riscrivono il proprio contenuto.' } });
       if (p.en) R[p.w] = 21;
       st.ck = 'sale ↑'; st.attesa = false;
-      P({ fronte: true }, 3, 'Il fronte di salita', 'Il clock sale. ' + (p.en ? 'R' + p.w + ' copia la parola presentata e passa da ' + vecchio + ' a 21. Gli altri tre registri riscrivono il proprio contenuto.' : 'Tutti e quattro i registri riscrivono il proprio contenuto. Il valore 21 presentato dalla porta di scrittura va perduto.'), { calc: p.en ? 'R' + p.w + ' = 21' : 'nessun cambiamento' });
+      P({ fronte: true }, 3, 'Il fronte di salita', 'Al fronte di salita ' + (p.en ? 'R' + p.w + ' acquisisce 21 al posto di ' + vecchio + '. Gli altri tre registri mantengono il proprio valore.' : 'tutti e quattro i registri conservano il proprio contenuto. Nessuno carica 21.') + ' Il passo mostra le parole acquisite dai registri. Le uscite delle porte si esaminano dopo l’assestamento.', { calc: p.en ? 'R' + p.w + ' = 21' : 'nessun cambiamento' });
       st.ck = 'alto';
-      P({ dopo: true }, 4, 'Le letture dopo il fronte', (p.en ? (tocca ? 'Poco dopo il fronte, ' + (p.a === p.w && p.b === p.w ? 'entrambe le porte mostrano' : 'la porta ' + (p.a === p.w ? 'A' : 'B') + ' mostra') + ' la parola nuova, 21: ' + (p.a === p.w && p.b === p.w ? 'leggono' : 'legge') + ' R' + p.w + ', che è appena cambiato.' + (p.a === p.w && p.b === p.w ? '' : ' L’altra porta mostra la medesima parola di prima.') : 'R' + p.w + ' contiene ora 21, e nessuna porta lo sta leggendo: le due uscite restano invariate.') : 'Le due porte mostrano le medesime parole di prima, poiché nessun registro è cambiato.') + ' La porta A mostra ' + R[p.a] + ' e la porta B mostra ' + R[p.b] + '.',
+      P({ dopo: true }, 4, 'Le letture dopo il fronte', 'A segnali stabili la porta A mostra ' + R[p.a] + ' e la porta B mostra ' + R[p.b] + '. ' + (!p.en ? 'La scrittura era disabilitata.' : !tocca ? 'Nessuna delle due legge R' + p.w + ', l’unico registro aggiornato.' : p.a === p.b ? 'Entrambe leggono R' + p.w + ' e mostrano il nuovo dato.' : 'Solo la porta ' + (p.a === p.w ? 'A' : 'B') + ' legge R' + p.w + ', il registro che ha caricato 21.'),
         { calc: 'A = ' + R[p.a] + ' · B = ' + R[p.b], esito: ['A = ' + R[p.a] + ' · B = ' + R[p.b], 'si'] });
       return { passi, esito: R[p.a] + ',' + R[p.b] };
     }
   },
   bilancio: {
     regola: [
-      'Un banco di registri legge con i multiplexer e scrive con un decodificatore. L’indirizzo di lettura seleziona la parola da mostrare, l’indirizzo di scrittura seleziona il registro che carica.',
-      'La lettura è combinatoria e mostra il contenuto attuale. La scrittura avviene al fronte, soltanto con l’abilitazione a 1, e modifica un solo registro.'
+      'Le due porte di lettura selezionano in parallelo il contenuto dei registri indicati. Un indirizzo identifica un registro e può avere un valore diverso dalla parola letta.',
+      'Nel banco studiato, al fronte di salita il registro selezionato carica il dato se la scrittura è abilitata. Una porta che legge quel registro mostra la parola acquisita dopo il ritardo del registro e del multiplexer.'
     ],
     errori: [
       ['Attendersi la parola nuova prima del fronte.', 'Fino al fronte il registro contiene la parola precedente, e la lettura mostra tale parola.'],
@@ -121,9 +127,9 @@ SL.registra('3.2.3', {
           { se: ['3', 'tre'], msg: 'Tre è l’indirizzo del registro. La porta mostra la parola che quel registro contiene.' },
           { se: ['4', 'quattro'], msg: 'Quattro è il contenuto di R0. La porta A riceve l’indirizzo 3.' }
         ],
-        altro: 'Il numero è diverso. Si cerchi il contenuto di R3 prima che la scrittura abbia effetto.',
+        altro: 'Si cerchi il contenuto di R3 prima che la scrittura abbia effetto.',
         indizi: ['La porta A legge R3.', 'La scrittura ha effetto al fronte.', 'Prima del fronte R3 contiene 1.'],
-        svolgimento: ['Indirizzo della porta A: 3.', 'Contenuto di R3 prima del fronte: 1.', 'La porta A mostra 1. Dopo il fronte mostrerà 7.'] },
+        svolgimento: ['Indirizzo della porta A: 3.', 'Contenuto di R3 prima del fronte: 1.', 'La porta A mostra 1. Dopo il fronte, a segnali stabili, mostrerà 7.'] },
       { d: 'Al fronte di salita l’abilitazione di scrittura vale 0. Che cosa accade al registro indicato dall’indirizzo di scrittura?', guida: 'Si scelga la risposta.', o: [
         { t: 'Riscrittura del proprio contenuto', ok: true, fb: 'Il suo comando Carica vale 0, come quello di tutti gli altri registri.' },
         { t: 'Caricamento del dato presentato', fb: 'Il filo del decodificatore attraversa una AND con l’abilitazione. Con l’abilitazione a 0 il comando Carica resta a 0.' },
@@ -132,4 +138,4 @@ SL.registra('3.2.3', {
     sfida: ['cslez3_2_05_random_assembly', 'Aggiornamenti paralleli e priorità dei comandi']
   }
 });
-SL.unita323 = { INIZIO: [8, 5, 11, 2], dopo: (p) => { const r = [8, 5, 11, 2]; if (p.en) r[p.w] = 21; return r; } };
+SL.unita323 = { INIZIO: [8, 5, 11, 2], dopo(p) { const r = this.INIZIO.slice(); if (p.en) r[p.w] = 21; return r; } };

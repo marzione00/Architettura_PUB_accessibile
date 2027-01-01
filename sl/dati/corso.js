@@ -201,13 +201,13 @@
         ],
         sfide: [['cslez3_1_01_random_assembly', 'Funzioni booleane di uno o più ingressi'], ['cslez3_1_02_random_assembly', 'Selezione dei dati con multiplexer'], ['cslez3_1_03_random_assembly', 'Somme, differenze e riporti'], ['cslez3_1_04_random_assembly', 'Operazioni e segnali di uscita dell’ALU'], ['cslez3_1_05_random_assembly', 'Transizioni e stato di un latch SR']] },
       { id: '3.2', breve: 'Logica sequenziale', titolo: 'Logica sequenziale: stato, registri e memoria', sim: 'flipflop', prova: true,
-        guida: 'Il capitolo tratta il modo in cui un circuito conserva un valore, l’istante in cui il valore è scritto e i tempi da rispettare affinché la scrittura riesca.',
+        guida: 'Due registri ricevono lo stesso dato e possono conservare parole diverse. Per prevedere che cosa accade al fronte di clock occorre risalire dal contenuto di ciascun registro ai suoi ingressi. I due approfondimenti trattano i vincoli sui tempi e il controllo di un distributore.',
         unita: [
-          { id: '3.2.1', titolo: 'Dalla logica combinatoria allo stato memorizzato', sim: 'register', scopo: 'Due registri sul medesimo bus, e il comando che determina quale carica e quale conserva.' },
-          { id: '3.2.2', titolo: 'Latch, flip-flop e clock', sim: 'flipflop', scopo: 'Il medesimo dato presentato a due celle: una lo segue per un livello, l’altra lo cattura in un istante.' },
-          { id: '3.2.3', titolo: 'Registri, banchi di registri e memoria', sim: 'memory', scopo: 'Quattro registri, due porte che leggono e una che scrive al fronte.' },
-          { id: '3.2.4', oltre: true, titolo: 'Il modello sincrono e i limiti temporali', sim: 'clock', scopo: 'Il dato più tardivo e quello più precoce, confrontati con le finestre di setup e di hold.' },
-          { id: '3.2.5', oltre: true, titolo: 'Dallo stato memorizzato alle macchine a stati', sim: 'riproduci', scopo: 'Un distributore che conserva soltanto il credito, seguito moneta dopo moneta.' }
+          { id: '3.2.1', titolo: 'Dalla logica combinatoria allo stato memorizzato', sim: 'register', scopo: 'Due registri condividono il bus e hanno comandi di caricamento indipendenti.' },
+          { id: '3.2.2', titolo: 'Latch, flip-flop e clock', sim: 'flipflop', scopo: 'Una variazione del dato a clock alto permette di distinguere il latch dal flip-flop.' },
+          { id: '3.2.3', titolo: 'Registri, banchi di registri e memoria', sim: 'memory', scopo: 'Due porte leggono un banco di quattro registri prima e dopo una scrittura.' },
+          { id: '3.2.4', oltre: true, titolo: 'Il modello sincrono e i limiti temporali', sim: 'clock', scopo: 'Il calcolo dei margini di setup e di hold a partire dai ritardi massimi e minimi.' },
+          { id: '3.2.5', oltre: true, titolo: 'Dallo stato memorizzato alle macchine a stati', sim: 'riproduci', scopo: 'Il credito e la moneta in arrivo determinano la risposta di un distributore.' }
         ],
         sfide: [['cslez3_2_01_random_assembly', 'Stati e ingressi di un latch SR'], ['cslez3_2_02_random_assembly', 'Trasparenza e abilitazione del latch D'], ['cslez3_2_03_random_assembly', 'Acquisizione sul fronte di clock'], ['cslez3_2_04_random_assembly', 'Caricamento e modifica di un registro a quattro bit'], ['cslez3_2_05_random_assembly', 'Aggiornamenti paralleli e priorità dei comandi']] },
       { id: '3.3', breve: 'Repertorio Y86-64', titolo: 'Il repertorio Y86-64 e le fasi di esecuzione', sim: 'file', prova: true,

@@ -972,6 +972,92 @@ function verificaCapitolo31() {
   }
 }
 
+function verificaCapitolo32() {
+  const traccia = (n, p) => SL.unita['3.2.' + n].lab.costruisci(p);
+  const valore = (passo, id) => passo.els.find(e => e.id === id).txt;
+  const bit = [0, 1], indici = [0, 1, 2, 3];
+  for (const d of [0, 7, 12]) for (const e1 of bit) for (const e2 of bit) {
+    const { passi, esito } = traccia(1, { d, e1, e2 });
+    assert.equal(esito, [e1 ? d : 3, e2 ? d : 12].join(','));
+    assert.equal(passi[2].hud[1][1], '3');
+    assert.equal(passi[2].hud[2][1], '12');
+    assert.equal(passi[2].chiedi.o[passi[2].chiedi.g], 'Due');
+  }
+  // Laboratorio 13, dispensa pp. 260-261. D è stabile attorno a ogni fronte attivo.
+  const { QL, QF } = SL.unita322.traccia([0, 1, 1, 0, 0, 1, 1, 0], [1, 1, 0, 0, 1, 0, 1, 1], 0);
+  assert.equal(QL.join(''), '01000011');
+  assert.equal(QF.join(''), '01111000');
+  for (const q of bit) for (const d of bit) for (const e of bit) {
+    const { passi, esito } = traccia(2, { q, d, e });
+    assert.equal(esito, [e, d].join(','));
+    assert.equal(passi.map((x, k) => valore(x, 'ql' + k)).join(''), [q, d, e, e, d].join(''));
+    assert.equal(passi.map((x, k) => valore(x, 'qf' + k)).join(''), [q, d, d, d, d].join(''));
+    assert.equal(passi[4].esito[0].includes('3 e 4'), e !== d);
+  }
+  const iniziali = [8, 5, 11, 2];
+  for (const a of indici) for (const b of indici) for (const w of indici) for (const en of bit) {
+    const { passi, esito } = traccia(3, { a, b, w, en });
+    const leggi = j => en && j === w ? 21 : iniziali[j];
+    assert.equal(esito, [leggi(a), leggi(b)].join(','));
+    for (const [porta, i] of [['pa', a], ['pb', b]]) {
+      assert.equal(valore(passi[3], porta), String(iniziali[i]));
+      assert.equal(valore(passi[4], porta), '·');
+      assert.equal(valore(passi[5], porta), String(leggi(i)));
+    }
+    for (const i of indici) assert.equal(valore(passi[4], 'r' + i), String(leggi(i)));
+  }
+  for (const t of [100, 110, 120, 125, 140]) for (const max of [65, 80]) for (const min of [3, 6, 8, 20]) {
+    const { passi, esito } = traccia(4, { t, max, min });
+    assert.equal(esito, (max <= t - 45 ? 's' : 'n') + (min >= 6 ? 's' : 'n'));
+    const fine = passi.at(-1);
+    assert.equal(parseInt(valore(fine, 'b2').replace('−', '-')), t - max - 45);
+    assert.equal(parseInt(valore(fine, 'b4').replace('−', '-')), min - 6);
+    if (SL.descrivi) {
+      const descr = SL.descrivi(fine.els);
+      assert.ok(descr.includes('Finestra di setup da ' + (t - 15) + ' a ' + t + ' ps.'));
+      assert.ok(descr.includes('Finestra di hold da 0 a 18 ps.'));
+      assert.ok(!descr.includes('riempimento'));
+    }
+  }
+  const valori = [0, 1, 2], stati = [[0, 1, 2], [1, 2, 0], [2, 0, 2]];
+  for (const q of valori) for (const m0 of valori) for (const m1 of valori) for (const m2 of valori) {
+    const { passi, esito } = traccia(5, { q, m0, m1, m2 });
+    let credito = q, prodotti = 0, restituite = 0;
+    for (const [k, m] of [m0, m1, m2].entries()) {
+      const calcolo = passi[2 * k + 1], fronte = passi[2 * k + 2], prossimo = stati[credito][m];
+      const vendita = m > 0 && prossimo === 0, rimborso = credito === 2 && m === 2;
+      assert.equal(valore(calcolo, 'r'), 'credito ' + credito);
+      assert.equal(valore(calcolo, 'b2'), 'credito ' + prossimo);
+      assert.equal(valore(calcolo, 'b3'), String(Number(vendita)));
+      assert.equal(valore(calcolo, 'b4'), String(Number(rimborso)));
+      assert.equal(valore(fronte, 'r'), 'credito ' + prossimo);
+      const domanda = passi[2 * k].chiedi;
+      assert.equal(domanda.g, !m ? 0 : vendita ? 2 : rimborso ? 3 : 1);
+      assert.equal(domanda.o[0], 'Attesa senza moneta');
+      prodotti += Number(vendita);
+      restituite += Number(rimborso);
+      credito = prossimo;
+    }
+    assert.equal(esito, credito);
+    assert.equal(q + m0 + m1 + m2, 3 * prodotti + 2 * restituite + credito);
+    assert.equal(valore(passi[7], 'n1'), String(prodotti));
+    assert.equal(valore(passi[7], 'n2'), String(restituite));
+    assert.equal(passi[7].hud[1][1], '·');
+  }
+  carica('prove/3.2');
+  for (let v = 1; v <= 999; v++) {
+    const prova = SL.componiProva('3.2', v);
+    const banco = prova.find(x => x.u === '3.2.3');
+    const [, r0, r1, r2, r3, a, dato, w, en] = banco.d.match(/R0 = (\d+), R1 = (\d+), R2 = (\d+) e R3 = (\d+).*legge R(\d).*presenta (\d+) a R(\d).*abilitazione a (\d)/);
+    const dopo = banco.d.includes('dopo la salita del clock, a segnali stabili');
+    assert.ok(dopo || banco.d.includes('subito prima della salita'));
+    assert.equal(banco.giuste[0], dopo && en === '1' && a === w ? dato : [r0, r1, r2, r3][a]);
+    const tempi = prova.find(x => x.u === '3.2.4');
+    const [registro, logica, vincolo] = tempi.d.match(/\d+/g).map(Number);
+    assert.equal(tempi.giuste[0], String(registro + logica + (tempi.d.includes('setup') ? vincolo : -vincolo)));
+  }
+}
+
 (async () => {
   verificaCapitolo11();
   verificaCapitolo12();
@@ -982,6 +1068,8 @@ function verificaCapitolo31() {
   verificaCapitolo26();
   verificaCapitolo27();
   verificaCapitolo31();
+  verificaCapitolo32();
+  console.log('Registri, latch, flip-flop, tempi e stati verificati in 3.2');
   console.log('Maggioranza, selezione, ALU, tempi e anticipazione del riporto verificati in 3.1');
   console.log('Frame, limiti, protezioni, allineamento e stringhe verificati in 2.7');
   console.log('Pila, ritorni, confronti, cicli, argomenti e limiti con segno verificati in 2.6');
