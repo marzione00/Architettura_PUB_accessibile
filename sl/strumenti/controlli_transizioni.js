@@ -795,6 +795,95 @@ function verificaCapitolo26() {
   }
 }
 
+function verificaCapitolo27() {
+  const traccia = (n, p) => SL.unita['2.7.' + n].lab.costruisci(p);
+  const valore = (passo, id) => passo.els.find(e => e.id === id).txt;
+  const H = a => '0x' + a.toString(16).toUpperCase();
+  if (SL.descrivi) {
+    const schema = n => SL.descrivi(SL.unita['2.7.' + n].idea.testo.find(x => x.els).els);
+    assert.ok(schema(2).includes('Contatore, 4 byte, posizioni da 12 a 15.'));
+    assert.ok(schema(3).includes('Sentinella, 8 byte, posizioni da 8 a 15 (in evidenza).'));
+    for (const n of [2, 3]) assert.ok(schema(n).includes('Indirizzo di ritorno, 8 byte, posizioni da 24 a 31'));
+  }
+  for (const s of [16, 32, 48]) {
+    for (const k of [4, 8, 16]) {
+      const { passi, esito } = traccia(1, { s, k });
+      assert.equal(esito, H(0x8FF0 - k));
+      assert.equal(valore(passi[4], 'rsp'), H(0x8FF0 - s));
+      assert.equal(valore(passi[4], 'rbp'), '0x8FF0');
+      assert.equal(valore(passi[4], 'sc' + (2 + Math.ceil(k / 8))), '7 da ' + esito);
+      assert.equal(valore(passi[5], 'rbp'), '0x9020');
+      assert.equal(valore(passi[6], 'rsp'), '0x9000');
+      if (SL.descrivi) assert.ok(SL.descrivi(passi[4].els).includes('4 byte, fino a ' + H(0x8FF3 - k)));
+    }
+  }
+  for (const n of [6, 8, 9, 13, 17, 25, 28]) {
+    const fine = traccia(2, { n }).passi.at(-1);
+    const oltre = Math.max(n - 8, 0);
+    assert.equal(valore(fine, 'b2'), String(oltre));
+    assert.ok(fine.calc.endsWith('= ' + oltre + ' byte esterni'));
+  }
+  for (const s of ['c8', 'c9', 'c28', 'idx', 'nota']) {
+    const { passi, esito } = traccia(3, { s });
+    const diversa = s === 'c9' || s === 'c28';
+    assert.equal(valore(passi[2], 'b3'), diversa ? 'diverse' : 'uguali');
+    assert.equal(esito, diversa ? 'Il controllo arresta il programma' : 'Il controllo non segnala differenze');
+    if (s === 'nota') assert.ok(valore(passi[4], 'b4').includes('nessun allarme'));
+  }
+  for (const [o, risultato] of Object.entries({ AB: 14, BA: 11, AA: 10, BB: 16 })) {
+    const { passi, esito } = traccia(4, { o, x: 4 });
+    assert.equal(esito, risultato);
+    assert.equal(passi.at(-1).hud[0][1], '0x7FF0');
+    assert.equal(valore(passi.at(-1), 'rax'), String(risultato));
+  }
+  for (let n = 0; n <= 128; n++) {
+    const riserva = SL.unita275.riserva(n);
+    assert.ok(riserva >= n && riserva < n + 16);
+    assert.equal((0x9FF8 - riserva) % 16, 0);
+  }
+  for (const n of [8, 16, 24, 40]) {
+    for (const t of ['uno', 'foglia', 'chiama']) {
+      const { passi, esito } = traccia(5, { t, n });
+      assert.equal(esito, t === 'chiama' ? (n === 16 ? 24 : n) : 0);
+      if (t === 'chiama') {
+        const base = 0x9FF8 - esito;
+        assert.equal(valore(passi[3], 'b1'), H(base));
+        assert.equal(valore(passi[4], 'b1'), H(base - 8));
+        assert.equal(valore(passi[5], 'b1'), H(base));
+        assert.equal(valore(passi[6], 'b1'), '0x9FF8');
+        assert.equal(valore(passi[4], 'b3'), esito + ' byte');
+        if (SL.descrivi) assert.ok(SL.descrivi(passi[4].els).includes(H(base - 8) + ' (cima, RSP), ritorno interno'));
+      }
+      assert.equal(valore(passi.at(-1), 'b1'), '0xA000');
+    }
+  }
+  for (const caso of ['niente', 'dato', 'ret']) {
+    for (const ombra of ['si', 'no']) {
+      for (const d of [8, 16]) {
+        const { passi, esito } = traccia(6, { caso, ombra, d });
+        assert.equal(esito, caso !== 'ret' ? 'ok' : ombra === 'si' ? 'cp' : 'alt');
+        assert.equal(passi[0].hud[0][1], '0xA000');
+        assert.equal(passi[1].hud[0][1], '0x9FF8');
+        assert.equal(passi[2].hud[0][1], '0x9FF0');
+        assert.equal(passi.at(-1).hud[0][1], esito === 'cp' ? '0x9FF8' : '0xA000');
+        assert.equal(valore(passi.at(-1), 'b2'), ombra === 'si' ? '0x401080' : 'assente');
+      }
+    }
+  }
+  for (const cap of [0, 4, 8]) {
+    for (const n of [0, 1, 3, 4, 5, 7, 8, 9]) {
+      for (const ctrl of ['giusto', 'sbagliato']) {
+        const { passi, esito } = traccia(7, { cap, n, ctrl });
+        const scritto = n < cap || (ctrl === 'sbagliato' && n === cap);
+        assert.equal(esito, ctrl === 'giusto' ? (scritto ? n + 1 : 0) : Number(n === cap));
+        assert.equal(valore(passi.at(-1), 'b5'), scritto ? String(n + 1) : '0');
+        assert.equal(valore(passi.at(-1), 'm' + n), scritto ? '00' : '·');
+        if (SL.descrivi) assert.ok(SL.descrivi(passi[1].els).includes('terminatore ha indice ' + n));
+      }
+    }
+  }
+}
+
 (async () => {
   verificaCapitolo11();
   verificaCapitolo12();
@@ -803,6 +892,8 @@ function verificaCapitolo26() {
   verificaCapitolo15();
   verificaCapitolo25();
   verificaCapitolo26();
+  verificaCapitolo27();
+  console.log('Frame, limiti, protezioni, allineamento e stringhe verificati in 2.7');
   console.log('Pila, ritorni, confronti, cicli, argomenti e limiti con segno verificati in 2.6');
   console.log('Registri, errori, I/O, execve, dup e terminazione verificati in 2.5');
   verificaCapitolo24();

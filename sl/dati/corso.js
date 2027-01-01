@@ -170,15 +170,15 @@
         ],
         sfide: [['cslez2_6_01_random_assembly_01', 'Preprocessore, compilatore e file oggetto'], ['cslez2_6_02_random_assembly_02', 'Disassemblaggio, simboli e debugger'], ['cslez2_6_03_random_assembly_03', 'Valore restituito, confronti e salti'], ['cslez2_6_04_random_assembly_04', 'Espressioni, array e chiamate'], ['cslez2_6_05_random_assembly_05', 'Argomenti e lettura del codice ottimizzato']] },
       { id: '2.7', breve: 'Stack e sicurezza', titolo: 'Frame della pila, sicurezza della memoria e riuso del flusso di controllo', sim: 'scudo', prova: true,
-        guida: 'Il capitolo tratta gli effetti di una scrittura esterna ai limiti di una variabile sulla pila, le difese esistenti e i limiti di ciascuna.',
+        guida: 'Il capitolo segue i dati dall’ingresso in una funzione al ritorno. I modelli mostrano i rischi delle scritture fuori limite, le proprietà controllate dalle diverse protezioni e le verifiche da fare prima di una copia.',
         unita: [
-          { id: '2.7.1', titolo: 'I frame della pila come convenzioni', sim: 'pila', scopo: 'Un riferimento fisso, RBP, e le celle del frame individuate rispetto a esso.' },
-          { id: '2.7.2', oltre: true, titolo: 'Dalla scrittura fuori limite ai dati di controllo', sim: 'scudo', scopo: 'Una copia troppo lunga, seguita byte per byte fino all’indirizzo di ritorno.' },
-          { id: '2.7.3', oltre: true, titolo: 'Protezioni e loro limiti', sim: 'bilancio', scopo: 'Cinque scritture e la sentinella: le scritture rilevate e quelle che il controllo lascia passare.' },
-          { id: '2.7.4', oltre: true, titolo: 'Riuso del flusso di controllo', sim: 'puntatore', scopo: 'Tre indirizzi sulla pila che determinano l’ordine di blocchi già esistenti.' },
-          { id: '2.7.5', oltre: true, titolo: 'Ottimizzazioni della pila e dettagli ABI', sim: 'memory', scopo: 'Tre funzioni con tre impieghi della pila, e la regola dei multipli di 16.' },
-          { id: '2.7.6', oltre: true, titolo: 'Pila ombra e protezioni complementari', sim: 'scudo', scopo: 'Due copie dell’indirizzo di ritorno, e ciò che RET confronta.' },
-          { id: '2.7.7', oltre: true, titolo: 'Verifiche per una revisione di sicurezza della memoria', sim: 'lente', scopo: 'Una stringa, il suo terminatore e il confronto che stabilisce se è contenuta nel buffer.' }
+          { id: '2.7.1', titolo: 'I frame della pila come convenzioni', sim: 'pila', scopo: 'Il prologo fissa RBP e permette di individuare i quattro byte di una variabile anche quando RSP cambia.' },
+          { id: '2.7.2', oltre: true, titolo: 'Dalla scrittura fuori limite ai dati di controllo', sim: 'scudo', scopo: 'La capacità del buffer stabilisce il limite di una copia. Lo schema mostra quali dati rischiano di cambiare.' },
+          { id: '2.7.3', oltre: true, titolo: 'Protezioni e loro limiti', sim: 'bilancio', scopo: 'Cinque casi distinguono le scritture nel frame dalle differenze rilevate al controllo della sentinella.' },
+          { id: '2.7.4', oltre: true, titolo: 'Riuso del flusso di controllo', sim: 'puntatore', scopo: 'Due blocchi di codice, eseguiti in ordine diverso, possono dare risultati diversi.' },
+          { id: '2.7.5', oltre: true, titolo: 'Ottimizzazioni della pila e dettagli ABI', sim: 'memory', scopo: 'Tre funzioni mostrano come cambiano RSP e lo spazio disponibile con la zona rossa e le chiamate interne.' },
+          { id: '2.7.6', oltre: true, titolo: 'Pila ombra e protezioni complementari', sim: 'scudo', scopo: 'Il confronto fra le due copie del ritorno rivela alcune alterazioni e lascia fuori i dati locali.' },
+          { id: '2.7.7', oltre: true, titolo: 'Verifiche per una revisione di sicurezza della memoria', sim: 'lente', scopo: 'La lunghezza in byte e lo spazio per il terminatore determinano se la routine può copiare una stringa C.' }
         ],
         sfide: [['cslez2_7_01_random_assembly_01', 'Operazioni sulla cima dello stack'], ['cslez2_7_02_random_assembly_02', 'Spazio locale e prologo di funzione'], ['cslez2_7_03_random_assembly_03', 'Epilogo, variabili locali e chiamate'], ['cslez2_7_04_random_assembly_04', 'Ordine e duplicazione dei valori sullo stack'], ['cslez2_7_05_random_assembly_05', 'Allineamento, registri salvati e indirizzo di ritorno']] }
     ] },
