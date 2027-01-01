@@ -1501,6 +1501,76 @@ function verificaCapitolo41() {
   }
 }
 
+function verificaCapitolo42() {
+  const lab = (i, p) => SL.unita['4.2.' + i].lab.costruisci(p);
+  const elemento = (passo, id) => passo.els.find(e => e.id === 'q' + id);
+  const testo = (passo, id) => elemento(passo, id).txt;
+  for (const [s, nr, ruolo] of [['read', 0, 'r'], ['write', 1, 'w'], ['exit', 60, 'x']]) {
+    for (const a of [0, 3, 7]) {
+      const { esito, passi } = lab(1, { s, a });
+      assert.equal(esito, ruolo);
+      assert.equal(testo(passi[0], 'a'), String(nr));
+      assert.equal(testo(passi[1], 'c'), '0x4012');
+      assert.equal(testo(passi[2], 'e'), s);
+      assert.equal(testo(passi.at(-1), 'a'), s === 'exit' ? 'nessun ritorno' : 'RAX = 8');
+    }
+  }
+  for (const fd of ['ok', 'ro', 'bad']) for (const n of [2, 4, 8]) {
+    const { esito, passi } = lab(2, { fd, n });
+    assert.equal(esito, fd === 'ok' ? n : -9);
+    for (const [j, f] of passi.entries()) {
+      const leggiCelle = pre => Array.from({ length: 8 }, (_, i) => testo(f, pre + i)).join('');
+      assert.equal(leggiCelle('b'), 'COMPUTER');
+      assert.equal(leggiCelle('p'), (j >= 3 && fd === 'ok' ? 'COMPUTER'.slice(0, n) : '').padEnd(8, '·'));
+    }
+    assert.equal(testo(passi[2], 't'), { ok: 'pipe, in scrittura', ro: 'pipe, in lettura', bad: 'voce vuota' }[fd]);
+  }
+  for (const n of [12, 20]) for (const cap of [5, 8, 20]) for (const esito of ['ok', 'errore']) {
+    const p = { esito, n, cap }, t = lab(3, p);
+    const k = esito === 'ok' ? Math.min(n, cap) : 0;
+    assert.equal(t.esito, k === n ? 'fine' : (0x5000 + k) + ':' + (n - k));
+    const q = t.passi[1].chiedi;
+    assert.equal(q.o[q.g], String(k));
+    assert.equal(new Set(q.o).size, q.o.length);
+    const ultimo = t.passi.at(-1);
+    assert.equal(+ultimo.hud[2][1], n - k);
+    assert.equal(ultimo.els.filter(e => e.t === 'cella' && e.st === 'on').length, k);
+    if (k) {
+      let giri = 0;
+      for (let resto = n; resto > 0; resto -= cap) giri++;
+      assert.equal(SL.unita423.conti(p).giri, giri);
+    }
+    if (SL.descrivi && k === 5) assert.match(SL.descrivi(ultimo.els), /indice 5 e indirizzo 0x5005/);
+  }
+  for (const modo of ['blocco', 'subito']) for (const t of [0, 3, 5, 9]) {
+    const { esito, passi } = lab(4, { modo, t });
+    const attesa = t > 0 && modo === 'blocco', fine = attesa ? t + 1 : 0;
+    assert.equal(esito, fine);
+    for (const [i, f] of passi.entries()) {
+      const ora = parseInt(f.hud[1][1], 10);
+      const byte = t > 0 && ora >= t && (!attesa || ora < fine);
+      assert.equal(+testo(f, 'q2'), Number(byte));
+      const risultato = !i || ora < fine ? '·' : t === 0 ? '0' : attesa ? '1' : '−11';
+      assert.equal(testo(f, 'q3'), 'RAX = ' + risultato);
+      // Il diagramma deve fermarsi all’istante corrente anche fra due tacche.
+      const origine = elemento(f, 'k0').x + 4, scala = (elemento(f, 'k14').x + 4 - origine) / 14;
+      for (const e of f.els.filter(x => /^qs\d/.test(x.id))) assert.ok(e.x + e.w <= origine + scala * ora);
+    }
+    if (attesa) {
+      assert.equal(testo(passi[3], 'q1'), 'pronto');
+      assert.equal(testo(passi[4], 'q1'), 'in esecuzione');
+      if (SL.descrivi) assert.ok(SL.descrivi(passi.at(-1).els).includes('Pronto da ' + t + ' a ' + fine + ' ms'));
+    }
+  }
+  for (const [chi, bit] of [['owner', 0o400], ['group', 0o040], ['other', 0o004]]) {
+    for (let m = 0; m < 512; m++) {
+      const perm = m.toString(8).padStart(3, '0');
+      assert.equal(SL.unita425.ammesso({ chi, perm }), !!(m & bit));
+      if (['600', '640', '644', '004'].includes(perm)) assert.equal(lab(5, { chi, perm }).esito, m & bit ? 3 : -13);
+    }
+  }
+}
+
 (async () => {
   verificaCapitolo11();
   verificaCapitolo12();
@@ -1517,6 +1587,8 @@ function verificaCapitolo41() {
   verificaCapitolo35();
   verificaCapitolo36();
   verificaCapitolo41();
+  verificaCapitolo42();
+  console.log('Ingresso, descrittori, trasferimenti, attesa e permessi verificati in 4.2');
   console.log('RIP, IDT, fault precisi, pila e ritorni da interrupt verificati in 4.1');
   console.log('Fronte, PC, nop, riordino e arrotondamenti verificati in 3.6');
   console.log('Latenza, stadi vuoti, dipendenze e attese condivise verificati in 3.5');

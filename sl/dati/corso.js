@@ -271,13 +271,13 @@
         ],
         sfide: [['cslez4_1_01_exceptions_01', 'Vettori e voci della IDT'], ['cslez4_1_02_exceptions_02', 'Classificare fault, trap e interrupt'], ['cslez4_1_03_exceptions_03', 'Campi del frame di ingresso'], ['cslez4_1_04_exceptions_04', 'Mascheramento e privilegi'], ['cslez4_1_05_exceptions_05', 'Indirizzo del gestore, esecuzione e ritorno']] },
       { id: '4.2', breve: 'Ingresso nel kernel', titolo: 'Chiamate di sistema e ingresso controllato nel kernel', sim: 'gate', prova: true,
-        guida: 'Il capitolo tratta la chiamata di sistema dal punto di vista del kernel: la selezione del servizio, i controlli sugli argomenti, i valori restituiti, le attese e le regole che stabiliscono quali operazioni sono concesse a ciascun utente.',
+        guida: 'Il capitolo segue una richiesta dal programma al kernel e, per i servizi che restituiscono un risultato, fino alla ripresa in modo utente. Gli esempi mostrano come il kernel scelga il servizio, verifichi un descrittore e gestisca i permessi o l’attesa di dati.',
         unita: [
-          { id: '4.2.1', titolo: 'Dalla richiesta utente all’esecuzione nel kernel', sim: 'gate', scopo: 'Un numero in RAX seleziona il servizio, e il servizio determina il significato degli altri registri.' },
-          { id: '4.2.2', titolo: 'Il percorso di write oltre il confine di privilegio', sim: 'scudo', scopo: 'Una write di otto lettere su una pipe: il kernel convalida il descrittore prima della copia.' },
-          { id: '4.2.3', titolo: 'Convalida, valori di ritorno e avanzamento parziale', sim: 'puntatore', scopo: 'Dopo una write parziale: il punto di ripresa e i byte residui.' },
-          { id: '4.2.4', oltre: true, titolo: 'Quando una chiamata di sistema si blocca', sim: 'clock', scopo: 'Una read su una pipe vuota: l’attesa all’interno della chiamata, oppure il ritorno immediato.' },
-          { id: '4.2.5', oltre: true, titolo: 'Meccanismo, politica e struttura del sistema operativo', sim: 'privilegi', scopo: 'La medesima open, due utenti, due risposte: l’esito dipende dai permessi del file.' }
+          { id: '4.2.1', titolo: 'Dalla richiesta utente all’esecuzione nel kernel', sim: 'gate', scopo: 'Il numero in RAX all’ingresso e il significato del primo argomento in RDI.' },
+          { id: '4.2.2', titolo: 'Il percorso di write oltre il confine di privilegio', sim: 'scudo', scopo: 'Dal buffer alla pipe dopo la verifica del descrittore e del modo di apertura.' },
+          { id: '4.2.3', titolo: 'Convalida, valori di ritorno e avanzamento parziale', sim: 'puntatore', scopo: 'Come riprendere una scrittura dal primo byte ancora da trasferire.' },
+          { id: '4.2.4', oltre: true, titolo: 'Quando una chiamata di sistema si blocca', sim: 'clock', scopo: 'Il risveglio del lettore, la ripresa della chiamata e la differenza fra attesa, EAGAIN e fine dei dati.' },
+          { id: '4.2.5', oltre: true, titolo: 'Meccanismo, politica e struttura del sistema operativo', sim: 'privilegi', scopo: 'Come il kernel sceglie i permessi da applicare a chi chiede di aprire un file.' }
         ],
         sfide: [['cslez4_2_01_syscalls_01', 'Numeri, argomenti e registri delle syscall'], ['cslez4_2_02_syscalls_02', 'Passaggio dalla modalità utente al kernel'], ['cslez4_2_03_syscalls_03', 'Preparare read, write ed exit'], ['cslez4_2_04_syscalls_04', 'Trasferimenti parziali, EOF ed errori'], ['cslez4_2_05_syscalls_05', 'Selezione del servizio e funzione di libreria']] },
       { id: '4.3', breve: 'Polling e interrupt', titolo: 'Controller dei dispositivi, polling e interrupt', sim: 'dispositivo', prova: true,

@@ -1,17 +1,22 @@
 'use strict';
 SL.unita423 = (() => {
   const H = SL.kern.H, BASE = 0x5000;
-  const conti = (p) => { const ok = p.esito === 'ok', k = ok ? Math.min(p.n, p.cap) : 0; return { ok, k, rax: ok ? k : -9, ptr: BASE + k, resto: p.n - k, giri: Math.ceil(p.n / p.cap) }; };
+  const conti = (p) => { const ok = p.esito === 'ok', k = ok ? Math.min(p.n, p.cap) : 0; return { ok, k, rax: ok ? k : -9, ptr: BASE + k, resto: p.n - k, giri: ok ? Math.ceil(p.n / p.cap) : 0 }; };
   // fase: 0 la richiesta · 1 la risposta · 2 i byte confermati · 3 il nuovo puntatore · 4 la nuova lunghezza · 5 il ciclo
   const quadro = (pre, p, f, o) => {
     const el = SL.el, c = conti(p), els = [], passo = o.w / 20;
-    for (let i = 0; i < p.n; i++) els.push(el.cella(pre + 'b' + i, o.x + i * passo, o.y, passo - 4, o.hc, '', f >= 2 && i < c.k ? 'on' : f >= 3 && i === c.k ? 'att' : 'zero'));
+    for (let i = 0; i < p.n; i++) els.push(el.cella(pre + 'b' + i, o.x + i * passo, o.y, passo - 4, o.hc, String(i), f >= 2 && i < c.k ? 'on' : f >= 3 && i === c.k ? 'att' : 'zero', { piccola: true }));
     els.push(el.nota(pre + 'n0', o.x, o.y + o.hc + 6, H(BASE), 'mono minuta', f < 3 || c.k === 0 ? 'att' : ''));
     if (f >= 3 && c.k > 0 && c.k < p.n) els.push(el.nota(pre + 'n1', o.x + c.k * passo, o.y + o.hc + 6, H(c.ptr), 'mono minuta', 'att'));
+    if (el.testo) {
+      els.forEach(e => { e.desc = false; });
+      const stato = f < 2 ? 'Conteggio dei byte confermati ancora da esaminare.' : !c.ok ? 'Nessun byte confermato. Il primo resta all’indirizzo ' + H(BASE) + '.' : 'Confermati i byte da 0 a ' + (c.k - 1) + '.' + (!c.resto ? ' Trasferimento completo.' : f >= 3 ? ' Il primo byte residuo ha indice ' + c.k + ' e indirizzo ' + H(c.ptr) + '.' : '');
+      els.push(el.testo(pre + 'testo', 'Buffer di ' + p.n + ' byte a ' + H(BASE) + ', indici da 0 a ' + (p.n - 1) + '. ' + stato));
+    }
     if (o.conti) {
       const y2 = o.y + o.hc + 40, w = (o.w - 3 * o.gap) / 4;
       const B = (id, k, eti, txt, da, st) => el.box(pre + id, o.x + k * (w + o.gap), y2, w, o.h, eti, f >= da ? txt : '·', f === da ? (st || 'att') : f > da ? (st === 'err' ? 'err' : 'on') : '', { cls: 'stretta' });
-      els.push(B('q1', 0, 'richiesta', H(BASE) + ' · ' + p.n + ' byte', 0), B('q2', 1, 'risposta del kernel', 'RAX = ' + (c.ok ? c.k : '−9'), 1, c.ok ? 'att' : 'err'), B('q3', 2, 'puntatore successivo', c.resto ? 'RSI = ' + H(c.ptr) : 'nessuno', 3), B('q4', 3, 'lunghezza successiva', c.resto ? 'RDX = ' + c.resto : 'finito', 4));
+      els.push(B('q1', 0, 'richiesta', H(BASE) + ' · ' + p.n + ' byte', 0), B('q2', 1, 'risposta del kernel', 'RAX = ' + (c.ok ? c.k : '−9'), 1, c.ok ? 'att' : 'err'), B('q3', 2, 'inizio residuo', c.resto ? 'RSI = ' + H(c.ptr) : 'nessuno', 3), B('q4', 3, 'byte residui', c.resto ? 'RDX = ' + c.resto : '0', 4));
     }
     return els;
   };
@@ -19,8 +24,8 @@ SL.unita423 = (() => {
 })();
 SL.registra('4.2.3', {
   titolo: 'Convalida, valori di ritorno e avanzamento parziale',
-  obiettivo: 'Obiettivo: preparare la chiamata successiva dopo una write che ha consegnato soltanto una parte dei byte, e indicare che cosa cambia quando la chiamata restituisce un errore.',
-  concetti: [['puntatore', 'Il punto di ripresa'], ['bilancio', 'I byte residui'], ['scudo', 'Un errore lascia invariata la richiesta']],
+  obiettivo: 'Obiettivo: calcolare il puntatore e la lunghezza dopo una scrittura parziale e decidere quando terminare il ciclo o gestire un errore.',
+  concetti: [['puntatore', 'Il punto di ripresa'], ['bilancio', 'I byte residui'], ['scudo', 'Il caso del descrittore invalido']],
   filigrana: ['puntatore', 'bilancio', 'scudo'],
   richiami: {
     carte: [
@@ -38,22 +43,23 @@ SL.registra('4.2.3', {
     titolo: 'Il conteggio dei byte consegnati',
     termini: ['ciclo di scrittura'],
     testo: [
-      'Una write riuscita può avere consegnato soltanto la parte iniziale del buffer. Ciò accade quando la destinazione dispone di poco spazio: una pipe quasi piena, una connessione lenta. Il kernel copia i byte che la destinazione può accogliere e ne restituisce il numero. Spetta al programma consegnare il resto.',
-      'Il conteggio fornisce due informazioni. I byte confermati sono stati consegnati, e vanno sottratti dalla lunghezza. Il primo byte ancora da consegnare si trova tante posizioni più avanti quanti sono i byte confermati, e a tale indirizzo va spostato il puntatore. Se da 0x5000 si richiedono dodici byte e ne sono consegnati cinque, si tratta di quelli da 0x5000 a 0x5004. La chiamata successiva ha inizio da 0x5005 e richiede sette byte.',
-      { fig: 'scena', w: 720, h: 86, titolo: 'Dodici byte richiesti, cinque confermati', nota: 'Le celle azzurre sono state consegnate. La scrittura riprende dalla cella gialla, a 0x5005.', els: SL.unita423.quadro('g', { n: 12, cap: 5, esito: 'ok' }, 4, { x: 10, y: 8, w: 700, hc: 34 }) },
-      'La ripetizione dell’operazione finché la lunghezza giunge a zero costituisce un [[ciclo di scrittura]]. I due aggiornamenti vanno sempre eseguiti insieme, e con il medesimo numero: quello restituito dal kernel, che può variare a ogni iterazione.',
-      'Un valore negativo ha un significato diverso. La convalida è fallita prima di ogni copia, e nessun byte è stato consegnato. Il puntatore e la lunghezza restano invariati. La ripetizione immediata della medesima chiamata darebbe il medesimo errore: va prima rimossa la causa.'
+      'Un programma chiede di scrivere dodici byte in un file. Il sistema può accettarne solo cinque, per esempio se il file raggiunge il limite di dimensione consentito. Il risultato positivo 5 indica un trasferimento parziale. Per proseguire occorre che la destinazione possa ricevere altri dati.',
+      'Con il buffer a 0x5000, i cinque byte scritti occupano gli indirizzi da 0x5000 a 0x5004. Il primo byte rimasto si trova a 0x5005. La richiesta successiva parte da lì e riguarda sette byte. Sul file la posizione di scrittura avanza dei cinque byte trasferiti. Nel programma tocca al chiamante aggiornare il puntatore in RSI e la lunghezza in RDX.',
+      { fig: 'scena', w: 720, h: 86, titolo: 'Dodici byte richiesti, cinque confermati', nota: 'La prima chiamata ha scritto i byte da 0 a 4. Restano quelli da 5 a 11, a partire da 0x5005.', els: SL.unita423.quadro('g', { n: 12, cap: 5, esito: 'ok' }, 4, { x: 10, y: 8, w: 700, hc: 34 }) },
+      'A ogni iterazione del [[ciclo di scrittura]] il programma legge il nuovo conteggio. Dopo un risultato positivo aggiunge quel numero al puntatore e lo sottrae dai byte residui. Il ciclo termina quando il residuo arriva a zero. Se una richiesta di lunghezza positiva restituisce zero, ripeterla senza controlli rischia di produrre un ciclo senza progresso.',
+      'Un risultato negativo indica un errore. Con EBADF la verifica del descrittore fallisce prima della copia. Il programma conserva il puntatore e la lunghezza e controlla la destinazione prima di riprovare. Per altri errori gli effetti dipendono dall’operazione e dal dispositivo.',
+      'La pipe dell’unità precedente ha regole specifiche. Su Linux, per scritture fino a PIPE_BUF compreso (4096 byte), lo spazio insufficiente può far attendere il chiamante. In modo non bloccante la stessa richiesta fallisce senza trasferire dati. Se restano cinque byte liberi, una richiesta di dodici deve quindi attendere o fallire senza inserire nella pipe neppure i primi cinque.'
     ]
   },
   esperimento: {
     faremo: [
-      'Un programma deve consegnare un buffer che ha inizio a 0x5000. La destinazione accetta pochi byte per volta. I controlli fissano la lunghezza del buffer, il numero di byte accettati a ogni chiamata e l’esito della chiamata.',
-      'Dopo la prima write si aggiornano il puntatore e la lunghezza per la chiamata successiva. Dopo il caso proposto, è istruttivo far fallire la chiamata con un errore e osservare le operazioni residue.'
+      'Il laboratorio usa una destinazione simulata. Se la chiamata riesce, accetta a ogni passo il minore fra i byte ancora da scrivere e il limite scelto. L’altra possibilità è un errore EBADF.',
+      'Il diagramma mostra il buffer dopo la prima chiamata. Il confronto fra i limiti di 5 e 20 byte permette di verificare quando occorra una seconda richiesta.'
     ],
     vedrai: [
-      ['memory', 'Il buffer', 'In alto: una cella per byte. Le celle azzurre sono già state consegnate.'],
-      ['register', 'Richiesta e risposta', 'In basso a sinistra: i valori trasmessi al kernel e quello restituito.'],
-      ['puntatore', 'La chiamata successiva', 'In basso a destra: il nuovo puntatore e la nuova lunghezza.']
+      ['memory', 'Il buffer', 'Ogni cella porta l’indice di un byte. La numerazione inizia da zero.'],
+      ['register', 'Richiesta e risposta', 'La prima coppia di riquadri mostra i dati iniziali e il risultato della chiamata.'],
+      ['puntatore', 'La parte residua', 'Gli ultimi due riquadri mostrano da dove ripartire e quanti byte restano.']
     ]
   },
   lab: {
@@ -63,39 +69,51 @@ SL.registra('4.2.3', {
     controlli: [
       { id: 'esito', tipo: 'scelta', eti: 'La chiamata', opzioni: [['ok', 'riesce'], ['errore', 'fallisce con EBADF']], valore: 'ok' },
       { id: 'n', tipo: 'scelta', eti: 'Byte da consegnare', opzioni: [[12, '12'], [20, '20']], valore: 12 },
-      { id: 'cap', tipo: 'scelta', eti: 'Byte accettati per chiamata', opzioni: [[5, '5'], [8, '8']], valore: 5 }
+      { id: 'cap', tipo: 'scelta', eti: 'Limite per chiamata in byte', opzioni: [[5, '5'], [8, '8'], [20, '20']], valore: 5 }
     ],
-    nota: 'I passi sono sempre sei. Il buffer ha inizio all’indirizzo 0x5000.',
+    nota: 'Il buffer inizia a 0x5000. Il limite vale per ogni chiamata riuscita. In caso di EBADF occorre correggere il descrittore prima di riprovare.',
     previsione: {
-      domanda: (p) => 'Il programma chiama write con RSI = 0x5000 e RDX = ' + p.n + '. ' + (p.esito === 'ok' ? 'La destinazione accetta ' + p.cap + ' byte.' : 'Il kernel restituisce −9, l’errore EBADF.') + ' Con quali valori va eseguita la chiamata successiva?',
-      opzioni: (p) => { const H = SL.kern.H, k = Math.min(p.n, p.cap); return [[0x5000 + ':' + p.n, 'RSI = 0x5000 e RDX = ' + p.n], [(0x5000 + k) + ':' + (p.n - k), 'RSI = ' + H(0x5000 + k) + ' e RDX = ' + (p.n - k)], [(0x5000 + k) + ':' + p.n, 'RSI = ' + H(0x5000 + k) + ' e RDX = ' + p.n], [0x5000 + ':' + (p.n - k), 'RSI = 0x5000 e RDX = ' + (p.n - k)]]; }
+      domanda: (p) => 'Il programma chiama write con RSI = 0x5000 e RDX = ' + p.n + '. ' + (p.esito === 'ok' ? 'RAX al ritorno vale ' + Math.min(p.n, p.cap) + '.' : 'RAX vale −9 (EBADF). Il programma corregge il descrittore.') + ' Quale richiesta resta da eseguire?',
+      opzioni: (p) => {
+        const k = Math.min(p.n, p.cap), v = [[0x5000 + ':' + p.n, 'RSI = 0x5000 e RDX = ' + p.n]];
+        if (k < p.n) v.push([(0x5000 + k) + ':' + (p.n - k), 'RSI = ' + SL.kern.H(0x5000 + k) + ' e RDX = ' + (p.n - k)], [0x5000 + ':' + (p.n - k), 'RSI = 0x5000 e RDX = ' + (p.n - k)]);
+        v.push([(0x5000 + k) + ':' + p.n, 'RSI = ' + SL.kern.H(0x5000 + k) + ' e RDX = ' + p.n], ['fine', 'Nessuna, il trasferimento è completo']);
+        return v;
+      }
     },
-    confronto: (pred, esito, p) => { const H = SL.kern.H, N = (v) => { const x = v.split(':'); return 'RSI = ' + H(Number(x[0])) + ' e RDX = ' + x[1]; }; return 'La previsione indicava ' + N(pred) + '. I valori corretti sono ' + N(esito) + '. ' + (pred === esito ? 'La previsione coincide con l’esito.' : p.esito === 'errore' ? 'Dopo un errore nessun byte è stato consegnato, e la richiesta resta invariata.' : 'Puntatore e lunghezza si aggiornano insieme, con il numero di byte confermati.'); },
+    confronto: (pred, esito, p) => {
+      const nome = v => SL.unita['4.2.3'].lab.previsione.opzioni(p).find(o => o[0] === v)[1];
+      const inizio = pred === esito ? 'Previsione corretta. ' : 'Previsione scelta «' + nome(pred) + '». ';
+      return inizio + (esito === 'fine' ? 'Tutti i byte sono stati scritti.' : nome(esito) + '. ' + (p.esito === 'errore' ? 'EBADF precede la copia. Dopo la correzione del descrittore restano da inviare tutti i byte.' : 'Il conteggio restituito fa avanzare il puntatore e riduce il residuo della stessa quantità.'));
+    },
     costruisci(p) {
       const U = SL.unita423, H = U.H, passi = [], c = U.conti(p), R = c.ok ? String(c.k) : '−9';
       const quadro = (f) => [SL.el.nota('t0', 20, 0, 'BUFFER DEL PROGRAMMA', 'mono')].concat(U.quadro('q', p, f, { x: 20, y: 24, w: 820, hc: 36, conti: true, h: 60, gap: 14 }));
       const hud = (f) => [['Byte richiesti', String(p.n), 'a'], ['Byte confermati', f >= 1 ? String(c.k) : '·'], ['Byte residui', f >= 4 ? String(c.resto) : '·', 'c']];
       const P = (f, atto, titolo, testo, extra) => passi.push(Object.assign({ atto, titolo, testo, hud: hud(f), els: quadro(f) }, extra));
 
-      P(0, 0, 'La richiesta', 'Il buffer contiene ' + p.n + ' byte, da ' + H(U.BASE) + ' a ' + H(U.BASE + p.n - 1) + '. Il programma chiama write con RSI = ' + H(U.BASE) + ' e RDX = ' + p.n + ': richiede la consegna di tutti i byte.', {});
-      P(1, 1, 'La risposta del kernel', c.ok ? (c.k < p.n ? 'La destinazione dispone di spazio per ' + p.cap + ' byte soltanto. Il kernel copia i primi ' + c.k + ' e restituisce RAX = ' + c.k + '. La chiamata è riuscita, benché abbia consegnato meno byte di quelli richiesti.' : 'La destinazione dispone di spazio per tutti. Il kernel copia i ' + c.k + ' byte e restituisce RAX = ' + c.k + '.') : 'La convalida del descrittore fallisce. Il kernel restituisce RAX = −9, l’errore EBADF, senza avere copiato alcun byte.', { calc: 'RAX = ' + R,
-        chiedi: { d: 'Quanti byte sono stati consegnati, secondo il valore restituito?', o: [String(p.n), String(Math.min(p.n, p.cap)), '0'], g: c.ok ? (c.k === p.n ? 0 : 1) : 2, no: c.ok ? 'Un valore positivo in RAX è il numero di byte consegnati: ' + c.k + '.' : 'Un valore negativo è un errore, e nessun byte è stato consegnato.' } });
-      P(2, 2, 'I byte confermati', c.ok ? 'I byte confermati sono ' + c.k + ', quelli da ' + H(U.BASE) + ' a ' + H(U.BASE + c.k - 1) + '. Essi sono stati consegnati, e vanno esclusi dalla chiamata successiva.' : 'Nessun byte è confermato. L’intero buffer è ancora da consegnare.', { calc: 'confermati: ' + c.k });
-      P(3, 2, 'Il nuovo puntatore', c.ok ? (c.resto ? 'Il primo byte ancora da consegnare si trova ' + c.k + ' posizioni dopo l’inizio: ' + H(U.BASE) + ' + ' + c.k + ' = ' + H(c.ptr) + '. Questo valore va scritto in RSI per la chiamata successiva.' : 'Il puntatore avanzerebbe fino a ' + H(c.ptr) + ', oltre l’ultimo byte del buffer. Nessun byte resta da consegnare.') : 'Il puntatore resta a ' + H(U.BASE) + '. Un avanzamento dopo un errore farebbe perdere i byte oltrepassati.', { calc: H(U.BASE) + ' + ' + c.k + ' = ' + H(c.ptr) });
-      P(4, 2, 'La nuova lunghezza', c.ok ? (c.resto ? 'Restano da consegnare ' + p.n + ' − ' + c.k + ' = ' + c.resto + ' byte. Questo valore va scritto in RDX. I due aggiornamenti impiegano il medesimo numero, ' + c.k + '.' : 'Restano ' + p.n + ' − ' + c.k + ' = 0 byte. La consegna è completa.') : 'La lunghezza resta ' + p.n + '. La richiesta successiva, una volta rimossa la causa dell’errore, è identica alla prima.', { calc: p.n + ' − ' + c.k + ' = ' + c.resto, esito: [c.resto ? 'RSI = ' + H(c.ptr) + ' · RDX = ' + c.resto : 'consegna completa', c.ok ? 'si' : 'no'] });
-      P(5, 3, c.ok ? 'Il ciclo di scrittura' : 'La rimozione della causa', c.ok ? (c.giri === 1 ? 'È stata sufficiente una sola chiamata.' : 'Ripetendo chiamata e aggiornamento il programma consegna l’intero buffer. Se la destinazione continua ad accettare ' + p.cap + ' byte per volta occorrono ' + c.giri + ' chiamate complessive. Il conteggio può variare a ogni iterazione, e va letto ogni volta da RAX.') : 'La ripetizione immediata della medesima write darebbe di nuovo −9. Il programma deve prima individuare la ragione per cui il descrittore non è valido, per esempio una chiusura per errore, e porvi rimedio.', { calc: c.ok ? 'chiamate necessarie: ' + c.giri : 'nessun avanzamento', esito: [c.resto ? 'RSI = ' + H(c.ptr) + ' · RDX = ' + c.resto : 'consegna completa', c.ok ? 'si' : 'no'] });
-      return { passi, esito: c.ptr + ':' + c.resto };
+      P(0, 0, 'La richiesta', 'Il buffer contiene ' + p.n + ' byte, da ' + H(U.BASE) + ' a ' + H(U.BASE + p.n - 1) + '. Il programma chiama write con RSI = ' + H(U.BASE) + ' e RDX = ' + p.n + '. La richiesta copre l’intero buffer.', {});
+      const quantita = [...new Set([p.n, Math.min(p.n, p.cap), 0])];
+      P(1, 1, 'La risposta del kernel', c.ok ? 'La destinazione accetta ' + c.k + ' byte. ' + (c.resto ? 'Il risultato positivo indica una scrittura parziale.' : 'La prima chiamata trasferisce tutto il buffer.') : 'La verifica del descrittore fallisce. Il kernel restituisce −9, il valore di EBADF, prima di copiare dati.', { calc: 'RAX = ' + R,
+        chiedi: { d: 'Quanti byte ha scritto questa chiamata?', o: quantita.map(String), g: quantita.indexOf(c.k), no: c.ok ? 'Il risultato positivo in RAX indica il numero di byte scritti.' : 'EBADF indica che il controllo del descrittore ha impedito la copia.' } });
+      P(2, 2, 'I byte confermati', c.ok ? 'I primi ' + c.k + ' byte, da ' + H(U.BASE) + ' a ' + H(U.BASE + c.k - 1) + ', sono stati scritti. Il loro ultimo indice è ' + (c.k - 1) + '.' : 'Il programma deve ancora trasferire l’intero buffer. Il numero 9 identifica l’errore.', { calc: 'confermati: ' + c.k });
+      P(3, 2, 'Il puntatore', c.resto ? (c.ok ? 'Il byte di indice ' + c.k + ' è il primo ancora da scrivere. Per ripartire da quel byte il programma prepara RSI = ' + H(c.ptr) + '.' : 'Il primo byte da scrivere resta a ' + H(U.BASE) + '. Avanzare di nove posizioni farebbe saltare i primi nove byte.') : 'Il calcolo porta al primo indirizzo oltre il buffer. Nessuna nuova chiamata deve leggere da questo indirizzo.', { calc: H(U.BASE) + ' + ' + c.k + ' = ' + H(c.ptr) });
+      const risultato = c.resto ? 'RSI = ' + H(c.ptr) + ' · RDX = ' + c.resto : 'consegna completa';
+      P(4, 2, 'La lunghezza residua', c.ok ? (c.resto ? 'Dai ' + p.n + ' byte iniziali il programma sottrae i ' + c.k + ' già scritti. Per la prossima chiamata prepara RDX = ' + c.resto + '.' : 'La lunghezza residua è zero. Il ciclo termina senza altre scritture.') : 'Il residuo coincide con la richiesta iniziale di ' + p.n + ' byte. Prima di ritentare il programma deve ottenere un descrittore valido per la scrittura.', { calc: p.n + ' − ' + c.k + ' = ' + c.resto, esito: [risultato, c.ok ? 'si' : 'no'] });
+      const quote = Array.from({ length: c.giri }, (_, i) => Math.min(p.cap, p.n - i * p.cap));
+      P(5, 3, c.ok ? 'Il ciclo di scrittura' : 'Il controllo del descrittore', c.ok ? (c.resto ? 'La scena mostra il residuo della prima scrittura. Se il limite resta di ' + p.cap + ' byte e ogni chiamata riesce, in tutto occorrono ' + c.giri + ' chiamate. A ogni ritorno il programma userà il conteggio effettivo in RAX.' : 'Una sola chiamata ha trasferito i ' + p.n + ' byte richiesti.') : 'Il descrittore potrebbe essere chiuso o aperto solo in lettura. Una volta corretta la destinazione in RDI, il programma può riprovare con gli stessi valori di RSI e RDX.', { calc: c.ok ? (c.resto ? quote.join(' + ') + ' = ' : '') + p.n + ' byte' : 'nessun avanzamento', esito: [risultato, c.ok ? 'si' : 'no'] });
+      return { passi, esito: c.resto ? c.ptr + ':' + c.resto : 'fine' };
     }
   },
   bilancio: {
     regola: [
-      'Dopo una write riuscita il valore in RAX è il numero di byte confermati. Il puntatore avanza di quel numero, e la lunghezza diminuisce del medesimo numero.',
-      'Un valore negativo segnala un errore avvenuto prima di ogni copia. Puntatore e lunghezza restano invariati, e la causa va rimossa prima di un nuovo tentativo.'
+      'Dopo una scrittura di k byte, il programma avanza il puntatore di k posizioni e riduce di k il conteggio residuo. Se il residuo è zero ha finito.',
+      'Il codice di errore non è un conteggio. Con EBADF nessun byte è stato scritto. Prima di ritentare occorre controllare il descrittore.'
     ],
     errori: [
       ['Ripartire dall’inizio del buffer.', 'I byte confermati sono già stati consegnati. Un nuovo invio li consegnerebbe due volte.'],
       ['Aggiornare soltanto la lunghezza.', 'Con il puntatore invariato la chiamata successiva invierebbe di nuovo i primi byte, e gli ultimi andrebbero perduti.'],
-      ['Impiegare il valore negativo per avanzare.', 'La sottrazione di 9 dal puntatore o la sua somma alla lunghezza sarebbero prive di senso, poiché dopo un errore nessun byte è stato consegnato.']
+      ['Usare −9 per aggiornare il puntatore.', 'Sottrarre 9 riporterebbe il puntatore prima del buffer. Il valore −9 segnala EBADF.']
     ],
     saFare: ['Calcolare il puntatore per la chiamata successiva.', 'Calcolare i byte residui.', 'Trattare un valore negativo come un errore, senza avanzare.'],
     esercizi: [
@@ -106,22 +124,22 @@ SL.registra('4.2.3', {
           { se: ['7000', '0x7000', '7000h'], msg: 'I primi 11 byte sono già stati consegnati. Una ripresa da questo indirizzo li invierebbe di nuovo.' },
           { se: ['701e', '0x701e', '701eh'], msg: 'Questo è l’indirizzo che segue la fine del buffer. Sono stati consegnati soltanto 11 byte.' }
         ],
-        altro: 'Il valore è diverso. Si sommino al puntatore i byte confermati, in esadecimale.',
+        altro: 'Al puntatore iniziale si aggiunge il numero di byte scritti, espresso in esadecimale.',
         indizi: ['I byte confermati sono 11.', '11 in esadecimale è 0xB.', '0x7000 + 0xB.'],
         svolgimento: ['Byte confermati: 11 = 0xB.', 'Nuovo puntatore: 0x7000 + 0xB.', 'RSI = 0x700B.'] },
-      { d: 'Nella medesima situazione, quale valore va scritto in RDX per la chiamata successiva?', segnaposto: 'Un numero', giuste: ['19', 'diciannove'],
+      { d: 'Una write richiede 30 byte e ne trasferisce 11. Quale valore va scritto in RDX per la chiamata successiva?', segnaposto: 'Un numero', giuste: ['19', 'diciannove'],
         ok: 'La lunghezza diminuisce dei byte confermati: 30 − 11 = 19.',
         diagnosi: [
           { se: ['30', 'trenta'], msg: 'Con la lunghezza invariata la chiamata richiederebbe 11 byte oltre la fine del buffer.' },
           { se: ['11', 'undici'], msg: 'Questi sono i byte già consegnati. Occorrono quelli residui.' }
         ],
-        altro: 'Il numero è diverso. Si sottraggano dai byte richiesti quelli confermati.',
+        altro: 'Il conteggio residuo è la differenza fra byte richiesti e byte scritti.',
         indizi: ['Erano richiesti 30 byte.', 'Ne sono stati consegnati 11.', '30 − 11.'],
         svolgimento: ['Richiesti: 30.', 'Confermati: 11.', 'RDX = 19.'] },
-      { d: 'Una write con RSI = 0x7000 e RDX = 30 restituisce −9. Come va preparata la chiamata successiva?', guida: 'Si scelga la risposta.', o: [
-        { t: 'Con i medesimi valori, dopo avere rimosso la causa dell’errore', ok: true, fb: 'Nessun byte è stato consegnato, e la richiesta resta invariata.' },
+      { d: 'Una write con RSI = 0x7000 e RDX = 30 restituisce −9. Come si preparano RSI e RDX dopo aver corretto il descrittore?', guida: 'Si scelga la risposta.', o: [
+        { t: 'Con RSI = 0x7000 e RDX = 30', ok: true, fb: 'La verifica del descrittore è fallita prima della copia.' },
         { t: 'Con RSI = 0x7009 e RDX = 21', fb: 'Il 9 è il codice dell’errore. Nessun byte è stato consegnato.' },
-        { t: 'Con RSI = 0x6FF7 e RDX = 39', fb: 'Un valore negativo è escluso dai calcoli, poiché segnala soltanto il fallimento della chiamata.' }] }
+        { t: 'Con RSI = 0x6FF7 e RDX = 39', fb: 'Sottrarre 9 sposterebbe il puntatore prima dell’inizio del buffer.' }] }
     ],
     sfida: ['cslez4_2_04_syscalls_04', 'Trasferimenti parziali, EOF ed errori']
   }
