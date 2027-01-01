@@ -281,12 +281,12 @@
         ],
         sfide: [['cslez4_2_01_syscalls_01', 'Numeri, argomenti e registri delle syscall'], ['cslez4_2_02_syscalls_02', 'Passaggio dalla modalità utente al kernel'], ['cslez4_2_03_syscalls_03', 'Preparare read, write ed exit'], ['cslez4_2_04_syscalls_04', 'Trasferimenti parziali, EOF ed errori'], ['cslez4_2_05_syscalls_05', 'Selezione del servizio e funzione di libreria']] },
       { id: '4.3', breve: 'Polling e interrupt', titolo: 'Controller dei dispositivi, polling e interrupt', sim: 'dispositivo', prova: true,
-        guida: 'Il capitolo tratta la comunicazione fra il kernel e una periferica: i registri del controller, i due modi di rilevare un evento, il percorso di un interrupt fino al gestore e i costi del servizio.',
+        guida: 'Il percorso del codice di un tasto dalla tastiera alla memoria mostra come il driver accede ai registri. Il confronto fra polling e interrupt permette di misurare il ritardo e il lavoro della CPU, anche quando il driver serve più dati per volta.',
         unita: [
-          { id: '4.3.1', titolo: 'Interfaccia del controller e notifiche', sim: 'dispositivo', scopo: 'Una misura, dal comando al dato: tre registri e un bit che indica l’istante della lettura.' },
-          { id: '4.3.2', titolo: 'Polling e interrupt', sim: 'clock', scopo: 'Il medesimo evento scoperto in due modi, con il calcolo del ritardo e del lavoro.' },
-          { id: '4.3.3', titolo: 'Instradamento, vettori e conferma dell’interrupt', sim: 'interrupt', scopo: 'Dalla linea al vettore, dal vettore al gestore, e le due conferme nel loro ordine.' },
-          { id: '4.3.4', oltre: true, titolo: 'Registri del dispositivo, costo e struttura del driver', sim: 'coda', scopo: 'Una coda servita a gruppi, e un registro di stato i cui flag si cancellano con la scrittura di 1.' }
+          { id: '4.3.1', titolo: 'Interfaccia del controller e notifiche', sim: 'dispositivo', scopo: 'Il campione è già pronto quando il driver controlla lo stato del sensore al ciclo 5.' },
+          { id: '4.3.2', titolo: 'Polling e interrupt', sim: 'clock', scopo: 'Il tempo che passa prima di rilevare un evento e i cicli di CPU necessari per farlo.' },
+          { id: '4.3.3', titolo: 'Instradamento, vettori e conferma dell’interrupt', sim: 'interrupt', scopo: 'Il percorso della richiesta e il rischio di un secondo ingresso se la linea resta attiva.' },
+          { id: '4.3.4', oltre: true, titolo: 'Registri del dispositivo, costo e struttura del driver', sim: 'coda', scopo: 'Il costo per campione al variare della dimensione dei gruppi e la cancellazione selettiva dei flag.' }
         ],
         sfide: [['cslez4_3_01_io_interrupts_01', 'Registri di comando, stato e dati'], ['cslez4_3_02_io_interrupts_02', 'Frequenza e costo del polling'], ['cslez4_3_03_io_interrupts_03', 'Consegna e riconoscimento di un interrupt'], ['cslez4_3_04_io_interrupts_04', 'Fronte, livello e priorità'], ['cslez4_3_05_io_interrupts_05', 'Percorso di un evento da tastiera']] },
       { id: '4.4', breve: 'Bus e transazioni', titolo: 'Bus, transazioni e interconnessioni', sim: 'bus', prova: true,
