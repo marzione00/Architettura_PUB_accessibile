@@ -38,12 +38,12 @@
         ],
         sfide: [['lez01_01_layers_order', 'Livelli di astrazione e percorso dei dati'], ['lez01_02_hardware_roles', 'Componenti hardware e loro funzioni'], ['lez01_03_special_paths', 'Nomi e percorsi nel file system'], ['lez01_04_filesystem_ops', 'Operazioni elementari sui file'], ['lez01_05_build_pipeline', 'Dal sorgente C al programma eseguibile']] },
       { id: '1.2', breve: 'Binario ed esadecimale', titolo: 'Rappresentazione binaria ed esadecimale', sim: 'byte', prova: true,
-        guida: 'Il capitolo introduce la scrittura dei numeri con le sole cifre 0 e 1, la notazione esadecimale che rappresenta otto bit con due simboli e la disposizione in memoria dei numeri di più byte.',
+        guida: 'Il capitolo segue il passaggio dalle tensioni ai bit. Mostra come leggere un byte in binario e in esadecimale, disporre più byte in memoria e interpretarli come numeri o come testo.',
         unita: [
-          { id: '1.2.1', titolo: 'Dagli stati fisici ai simboli binari', sim: 'bit', scopo: 'Conversione di una tensione misurata su un filo in uno 0 oppure in un 1.' },
+          { id: '1.2.1', titolo: 'Dagli stati fisici ai simboli binari', sim: 'bit', scopo: 'Quando la tensione su un filo consente di riconoscere uno 0 o un 1.' },
           { id: '1.2.2', titolo: 'Notazione posizionale ed esadecimale', sim: 'hex', scopo: 'Lettura e scrittura di un byte in binario e in esadecimale.' },
           { id: '1.2.3', titolo: 'Memoria a byte e ordine dei byte', sim: 'byte', scopo: 'Distribuzione di un numero di quattro byte su quattro indirizzi consecutivi.' },
-          { id: '1.2.4', titolo: 'Leggere i byte e dichiararne il significato', sim: 'char', scopo: 'Interpretazione dei medesimi byte come numero oppure come testo.' }
+          { id: '1.2.4', titolo: 'Leggere i byte e dichiararne il significato', sim: 'char', scopo: 'Come distinguere il codice ASCII di una cifra dal suo valore numerico.' }
         ],
         sfide: [['lez02_01_voltage_to_bits', 'Bit, byte e capacità di rappresentazione'], ['lez02_02_dec_to_bin', 'Dal decimale al binario'], ['lez02_03_bin_to_hex', 'Dal binario all’esadecimale'], ['lez02_04_hex_to_dec', 'Dall’esadecimale al decimale'], ['lez02_05_utf8_bytes_and_ascii', 'Byte occupati da ASCII e UTF-8']] },
       { id: '1.3', breve: 'Testo, immagini, suoni', titolo: 'Codificare testo, immagini e suoni', sim: 'char', prova: true,

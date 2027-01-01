@@ -110,21 +110,24 @@ async function guidato(id, c, conDomanda, senzaDomanda) {
   smonta();
 }
 
-// Le risposte che rappresentano percorsi conservano maiuscole, spazi e punti.
-function verificaPercorso(x) {
+function verificaRisposte(x, giuste, errate) {
   const radice = new Nodo();
   SL.esercizio(radice, x, 1, []);
   const corpo = radice.zona('corpo');
-  const risposta = x.giuste[0];
   const verifica = (valore, ok) => {
     corpo.querySelector('input').value = valore;
     corpo.querySelector('[data-b="verifica"]').emetti('click');
     assert.match(corpo.zona('esito').innerHTML, ok ? /CORRETTO/ : /DA RIVEDERE/, valore);
   };
-  verifica(risposta.toUpperCase(), false);
-  verifica(risposta.replace('/home', '/ho me'), false);
-  verifica(risposta.replace('.', ','), false);
-  verifica(' ' + risposta + ' ', true);
+  errate.forEach((v) => verifica(v, false));
+  giuste.forEach((v) => verifica(v, true));
+}
+
+function verificaPercorso(x) {
+  const risposta = x.giuste[0];
+  verificaRisposte(x, [' ' + risposta + ' '], [
+    risposta.toUpperCase(), risposta.replace('/home', '/ho me'), risposta.replace('.', ',')
+  ]);
 }
 
 function verificaCapitolo11() {
@@ -152,8 +155,52 @@ function verificaCapitolo11() {
   verificaPercorso(domanda);
 }
 
+function verificaCapitolo12() {
+  const lab = (n, p) => SL.unita['1.2.' + n].lab.costruisci(p);
+  const elemento = (passo, id) => passo.els.find((e) => e.id === id);
+  const soglie = lab(1, { caso: 'soglie' });
+  assert.equal(soglie.esito, 2);
+  assert.equal([0, 1, 2, 3].map((k) => elemento(soglie.passi.at(-1), 'r' + k).txt).join(''), '10??');
+
+  const controllo = SL.unita['1.2.2'].lab.controlli[0];
+  assert.equal(controllo.min, 0);
+  assert.equal(controllo.max, 255);
+  for (let n = 0; n <= 255; n++) {
+    const { passi, esito } = lab(2, { n });
+    const fine = passi.at(-1);
+    const bit = n.toString(2).padStart(8, '0');
+    assert.equal(Array.from({ length: 8 }, (_, k) => elemento(fine, 'c' + k).txt).join(''), bit);
+    assert.equal(esito, bit.split('1').length - 1);
+    assert.equal(elemento(fine, 'h1').txt + elemento(fine, 'h2').txt, n.toString(16).padStart(2, '0').toUpperCase());
+    for (const passo of passi) assert.ok(Number.isFinite(elemento(passo, 'res').v));
+  }
+
+  for (const conv of ['little', 'big']) {
+    const simmetrico = lab(3, { conv, num: '12ABAB12' });
+    assert.match(simmetrico.passi.at(-1).calc, /→ 0x12ABAB12$/);
+    const ordinario = lab(3, { conv, num: '0000012C' });
+    assert.equal(ordinario.esito, conv === 'little' ? '2C' : '00');
+    assert.match(ordinario.passi.at(-2).calc, /→ 0x0000012C$/);
+    assert.match(ordinario.passi.at(-1).calc, /→ 0x2C010000$/);
+  }
+  const ascii = lab(4, { testo: 'A0 b' });
+  assert.equal(ascii.esito, 48);
+  if (SL.descrivi) {
+    for (const passo of ascii.passi) {
+      const descrizione = SL.descrivi(passo.els);
+      for (const nome of ['Esadecimale', 'Decimale', 'Carattere ASCII']) {
+        assert.ok(descrizione.includes('<th scope="row">' + nome + '</th>'), nome);
+      }
+    }
+  }
+  verificaRisposte(SL.unita['1.2.3'].bilancio.esercizi[0], ['0C', '0x0c'], ['C', '0xC', 'C0']);
+  verificaRisposte(SL.unita['1.2.4'].bilancio.esercizi[0], ['Hi!'], ['hi!', 'HI!', 'H i!', 'Hi']);
+}
+
 (async () => {
   verificaCapitolo11();
+  verificaCapitolo12();
+  console.log('Soglie, 256 valori del byte, ordine e testo ASCII verificati in 1.2');
   console.log('Casi limite e correzione dei percorsi verificati in 1.1');
   for (const { id } of SL.unitaInOrdine) await verifica(id);
   console.log('Bilanci verificati prima e dopo la nuova esecuzione', SL.unitaInOrdine.length);

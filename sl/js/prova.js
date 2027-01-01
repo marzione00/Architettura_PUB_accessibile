@@ -45,7 +45,7 @@
     if (q.o) q.o = SL.sorte(variante * 31 + k * 977 + 5).mescola(q.o);
     else {
       q.giuste = Array.from(new Set(q.giuste.map(String)));
-      // I percorsi distinguono maiuscole, spazi interni e punteggiatura.
+      // Percorsi e testi ASCII distinguono maiuscole, spazi interni e punteggiatura.
       const norma = q.letterale ? (s) => String(s).trim() : (s) => String(s == null ? '' : s).trim().toLowerCase().replace(/\s+/g, '').replace(',', '.');
       const viste = new Set(q.giuste.map(norma));
       q.diagnosi = (q.diagnosi || []).map((d) => {
