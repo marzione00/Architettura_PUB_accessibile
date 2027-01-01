@@ -1720,6 +1720,69 @@ function verificaCapitolo45() {
   }
 }
 
+function verificaCapitolo46() {
+  const lab = (i, p) => SL.unita['4.6.' + i].lab.costruisci(p);
+  const el = (passo, id) => passo.els.find(e => e.id === id);
+  const risposta = q => q.o[q.g];
+  // RAID 10 con specchi (0, 1) e (2, 3). Stesso numero di guasti, esiti diversi.
+  for (const g of ['g01', 'g02', 'g03', 'g12', 'g13', 'g23']) {
+    const ok = g !== 'g01' && g !== 'g23';
+    const { passi, esito } = lab(1, { liv: 'r10', g });
+    assert.equal(esito, ok ? 'si' : 'no');
+    assert.equal(risposta(passi[2].chiedi), ok ? 'Due' : 'Una');
+    assert.equal(el(passi[3], 'qq1').txt, '4 TB');
+    assert.equal(lab(1, { liv: 'r5', g }).esito, 'no');
+    assert.equal(lab(1, { liv: 'r6', g }).esito, 'si');
+  }
+  for (const [g, dato] of [['g0', '0x15'], ['g3', '0x66']]) {
+    const fine = lab(1, { liv: 'r5', g }).passi.at(-1);
+    assert.ok(fine.calc.endsWith('= ' + dato));
+    assert.equal(el(fine, 'qd' + g[1]).txt, 'guasto');
+  }
+  for (const [a, b, n, bit, parita, dato] of [
+    [0x55, 0x33, 0xAA, '0', '0x99', '0xAA'], [0xC3, 0x33, 0, '1', '0x33', '0x00']
+  ]) {
+    const { passi } = lab(2, { a, b, n });
+    assert.equal(risposta(passi[0].chiedi), bit);
+    assert.equal(el(passi[0], 'rph').txt, '·');
+    assert.equal(el(passi[4], 'rqh').txt, parita);
+    assert.equal(el(passi[5], 'rph').txt, parita);
+    assert.equal(el(passi[6], 'rxh').txt, dato);
+    assert.equal(passi[5].hud[1][1], '2');
+    assert.equal(passi[6].hud[1][1], '4');
+    assert.equal(passi[6].hud[2][1], '2');
+  }
+  for (const l of [0, 1]) {
+    const { passi, esito } = lab(3, { l, n: 2, v: 99 });
+    assert.equal(esito, 'P3');
+    assert.equal(el(passi[2], 'qm' + l).txt, '→ P' + l);
+    assert.equal(el(passi[5], 'qm' + l).txt, '→ P2');
+    assert.equal(risposta(passi[5].chiedi), 'P' + l + ' e P2');
+    const fine = passi.at(-1);
+    assert.equal(el(fine, 'qm' + l).txt, '→ P3');
+    assert.equal(el(fine, 'qp3').txt, '100');
+    assert.equal(el(fine, 'qp2').txt, '99');
+    for (const k of [l, 2]) assert.equal(el(fine, 'qp' + k).et, 'P' + k + ' invalida');
+    assert.equal(el(fine, 'qm' + (1 - l)).txt, '→ P' + (1 - l));
+  }
+  for (const [v, tempo] of [[0, 2200], [1, 2450], [3, 2950], [5, 3450], [7, 3950]]) {
+    const { passi, esito } = lab(4, { st: 'gc', v });
+    assert.equal(esito, tempo);
+    assert.equal(passi.at(-1).hud[1][1], String(v + 1));
+    for (let k = 0; k < 8; k++) {
+      assert.equal(el(passi[2], 'qa' + k).txt, 'x');
+      assert.equal(el(passi[2], 'qb' + k).txt, k < v ? 'V' : '·');
+      assert.equal(el(passi[3], 'qa' + k).txt, '·');
+    }
+    const libera = lab(4, { st: 'free', v });
+    assert.equal(libera.esito, 200);
+    assert.equal(libera.passi.at(-1).hud[1][1], '1');
+    assert.equal(el(libera.passi[0], 'qb7').txt, '·');
+    assert.equal(el(libera.passi[1], 'qb7').txt, 'N');
+  }
+  verificaRisposte(SL.unita['4.6.4'].bilancio.esercizi[0], ['3450', '3.450 µs', '3 450 μs'], ['3,450', '3450 ms', '3250 µs']);
+}
+
 (async () => {
   verificaCapitolo11();
   verificaCapitolo12();
@@ -1740,6 +1803,8 @@ function verificaCapitolo45() {
   verificaCapitolo43();
   verificaCapitolo44();
   verificaCapitolo45();
+  verificaCapitolo46();
+  console.log('Guasti RAID, parità, mappa delle pagine e recupero dei blocchi verificati in 4.6');
   console.log('Tempi del disco, intervalli di byte e percorsi FCFS e SSTF verificati in 4.5');
   console.log('Bus, banda, raffiche, turni e coda del ponte verificati in 4.4');
   console.log('Lettura, polling, EOI, gruppi e flag W1C verificati in 4.3');

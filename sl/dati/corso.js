@@ -308,12 +308,12 @@
         ],
         sfide: [['cslez4_5_01_disks_01', 'Geometria e capacità di un disco'], ['cslez4_5_02_disks_02', 'Rotazione, posizionamento e tempo di accesso'], ['cslez4_5_03_disks_03', 'Indirizzamento a blocchi e frammentazione'], ['cslez4_5_04_disks_04', 'Velocità e tempo di trasferimento'], ['cslez4_5_05_disks_05', 'Ordine delle letture e località']] },
       { id: '4.6', breve: 'RAID e SSD', titolo: 'RAID e memoria a stato solido', sim: 'raid', prova: true,
-        guida: 'Il capitolo tratta due risposte ai limiti del disco magnetico. Il RAID riunisce più dischi per tollerare i guasti, con copie oppure con la parità. L’unità a stato solido elimina la meccanica, e deve per contro gestire una memoria che esclude la correzione sul posto.',
+        guida: 'Il modo in cui un RAID distribuisce i dati, le copie e le parità determina quali blocchi restano leggibili dopo un guasto. Anche le unità a stato solido possono formare un RAID. All’interno di ciascuna unità, il controller decide dove scrivere le nuove versioni dei dati e quando recuperare lo spazio delle vecchie.',
         unita: [
           { id: '4.6.1', titolo: 'Ridondanza, modelli di guasto e RAID', sim: 'raid', scopo: 'Capacità utile e guasti tollerati dai livelli RAID.' },
-          { id: '4.6.2', titolo: 'Scritture di parità, modalità degradata e ricostruzione', sim: 'gate', scopo: 'La parità calcolata, aggiornata e impiegata dopo un guasto.' },
-          { id: '4.6.3', titolo: 'Memoria flash e traduzione', sim: 'ssd', scopo: 'Ogni aggiornamento in una pagina nuova, con una mappa per ritrovarlo.' },
-          { id: '4.6.4', titolo: 'FTL, durata e latenza dipendente dallo stato', sim: 'clock', scopo: 'Il recupero dello spazio e il suo costo sulle scritture.' }
+          { id: '4.6.2', titolo: 'Scritture di parità, modalità degradata e ricostruzione', sim: 'gate', scopo: 'Come aggiornare la parità e ricostruire un blocco in RAID 5.' },
+          { id: '4.6.3', titolo: 'Memoria flash e traduzione', sim: 'ssd', scopo: 'Come la mappa collega la pagina logica alla versione corrente del dato.' },
+          { id: '4.6.4', titolo: 'FTL, durata e latenza dipendente dallo stato', sim: 'clock', scopo: 'Latenza, amplificazione di scrittura e usura dei blocchi flash.' }
         ],
         sfide: [['cslez4_6_01_raid_ssd_01', 'Affidabilità e disponibilità'], ['cslez4_6_02_raid_ssd_02', 'Distribuzione dei dati in RAID 0'], ['cslez4_6_03_raid_ssd_03', 'Copie e ricostruzione in RAID 1'], ['cslez4_6_04_raid_ssd_04', 'Parità e capacità in RAID 5 e RAID 10'], ['cslez4_6_05_raid_ssd_05', 'Lettura, cancellazione e usura negli SSD']] },
       { id: '4.7', breve: 'Dispositivi e DMA', titolo: 'Classi di dispositivi e accesso diretto alla memoria', sim: 'ssd', prova: true,
