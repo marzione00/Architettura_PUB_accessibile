@@ -1891,6 +1891,61 @@ function verificaCapitolo51() {
   }
 }
 
+function verificaCapitolo52() {
+  const lab = (i, p) => SL.unita['5.2.' + i].lab.costruisci(p);
+  const el = (passo, id) => passo.els.find(e => e.id === 'q' + id);
+  const errore = lab(1, { x: 9, chi: 'errore' });
+  assert.equal(errore.esito, 'errore');
+  assert.ok(errore.passi.every(f => !el(f, 'pf') && !el(f, 'tf') && !el(f, 'b1')));
+  const due = lab(1, { x: 9, chi: 'entrambi' });
+  assert.equal(due.esito, '10,10');
+  assert.equal(el(due.passi[5], 'b0').txt, 'x = 9');
+  assert.equal(el(due.passi[6], 'b0').txt, 'x = 10');
+  assert.equal(el(due.passi[6], 'b1').txt, 'x = 10');
+  for (const caso of ['tty', 'file', 'senza']) {
+    const { passi, esito } = lab(2, { caso, parola: 'ciao' });
+    const output = passi[passi.length - 2], fine = passi[passi.length - 1];
+    assert.equal(esito, caso === 'file' ? 'file' : 'tty');
+    assert.equal(el(output, 'c1').txt, caso === 'file' ? 'file' : 'term.');
+    assert.equal(el(output, 'c3').txt, caso === 'senza' ? 'file' : 'lib.');
+    assert.ok(!el(fine, 'c1'));
+    assert.equal(el(fine, 's1').txt, 'term.');
+    if (caso === 'senza') assert.equal(el(fine, 'b').txt, 'vuoto');
+  }
+  for (const caso of ['ok', 'ko', 'perm']) for (const marca of ['si', 'no']) {
+    const { passi, esito } = lab(3, { caso, marca });
+    assert.equal(esito, caso === 'ok' && marca === 'si' ? 'solo3' : 'tutti');
+    assert.ok(passi.every(f => f.hud[1][1] === '71'));
+    assert.equal(el(passi[3], 'b').txt, 'nel kernel');
+    assert.equal(el(passi[4], 'b').txt, caso === 'ok' ? 'ingresso di analisi' : 'ramo di errore');
+    assert.equal(el(passi[4], 'c').txt, { ok: 'nessun ritorno', ko: '−1 · ENOENT', perm: '−1 · EACCES' }[caso]);
+    assert.equal(el(passi[5], 'e').txt === 'chiuso', esito === 'solo3');
+  }
+  for (const ordine of ['padre', 'figlio']) for (const st of [13, 269, 'segnale']) {
+    const { passi, esito } = lab(4, { st, ordine });
+    assert.equal(esito, ordine === 'padre' ? 'risveglia' : 'conserva');
+    assert.equal(el(passi[2], 'b').txt, 'zombie');
+    assert.equal(el(passi[2], 'a').txt, ordine === 'padre' ? 'pronto a riprendere' : 'chiama waitpid');
+    assert.equal(el(passi[3], 'b').txt, 'raccolto');
+    assert.equal(el(passi[3], 'd').txt, '52');
+    assert.equal(el(passi[4], 'e').txt, st === 'segnale' ? 'falso' : 'vero');
+    assert.equal(el(passi[4], 'g').et, st === 'segnale' ? 'WTERMSIG' : 'WEXITSTATUS');
+    assert.equal(el(passi[4], 'g').txt, st === 'segnale' ? 'SIGTERM' : '13');
+  }
+  for (const m of ['T1', 'lib']) {
+    const esce = lab(5, { m, fa: 'exit' }).passi;
+    assert.equal(esce[3].hud[0][1], '1');
+    assert.equal(esce[4].hud[0][1], '0');
+    assert.equal(el(esce[4], 'g').txt, 'assente');
+    assert.equal(el(lab(5, { m, fa: 'exec' }).passi[3], 'g').txt, 'assente');
+    assert.equal(lab(5, { m, fa: 'lock' }).esito, m === 'T1' ? 'bloccato' : 'prosegue');
+  }
+  carica('prove/5.2');
+  const pid = SL.componiProva('5.2', 1).find(q => q.u === '5.2.3');
+  assert.ok(pid.giuste.includes('412'));
+  assert.match(pid.d, /inizia a eseguire il nuovo programma/);
+}
+
 (async () => {
   verificaCapitolo11();
   verificaCapitolo12();
@@ -1914,6 +1969,8 @@ function verificaCapitolo51() {
   verificaCapitolo46();
   verificaCapitolo47();
   verificaCapitolo51();
+  verificaCapitolo52();
+  console.log('Verificati fork, redirezione, execve, waitpid e mutex privati in 5.2');
   console.log('Pagine private e condivise, stati, turni, PC salvati e code verificati in 5.1');
   console.log('Costi della CPU, transazioni DMA, recupero, lettura e risveglio verificati in 4.7');
   console.log('Guasti RAID, parità, mappa delle pagine e recupero dei blocchi verificati in 4.6');

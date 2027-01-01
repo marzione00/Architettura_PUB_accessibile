@@ -344,13 +344,13 @@
         ],
         sfide: [['cslez5_1_01_processes', 'Programmi, processi e parallelismo'], ['cslez5_1_02_processes', 'Transizioni fra gli stati di un processo'], ['cslez5_1_03_processes', 'Contesto salvato e PCB'], ['cslez5_1_04_processes', 'Costo dei cambi e tempi di risposta'], ['cslez5_1_05_processes', 'Ordine di esecuzione e assegnazione ai core']] },
       { id: '5.2', breve: 'Creazione e terminazione', titolo: 'Creazione dei processi, sostituzione del programma e terminazione', sim: 'fork', prova: true,
-        guida: 'Il capitolo tratta il ciclo di un processo Unix attraverso quattro chiamate: fork lo crea per duplicazione, execve ne sostituisce il programma, _exit lo termina, waitpid ne raccoglie l’esito. Ciascuna è esaminata separatamente, insieme al modo in cui la shell le combina per eseguire un comando, e a un caso critico conclusivo.',
+        guida: 'All’avvio di un comando esterno la shell può creare un processo figlio e attenderne la fine. Il capitolo segue le operazioni del figlio che prepara l’uscita, cambia programma e termina. Gli esempi includono gli errori di creazione e di caricamento. L’approfondimento esamina il caso in cui il processo di partenza ha più thread.',
         unita: [
-          { id: '5.2.1', titolo: 'Creazione per duplicazione', sim: 'fork', scopo: 'Due ritorni da una chiamata, e la copia su scrittura.' },
+          { id: '5.2.1', titolo: 'Creazione per duplicazione', sim: 'fork', scopo: 'I valori restituiti da fork e la copia su scrittura.' },
           { id: '5.2.2', titolo: 'Avvio di un comando e redirezione dell’uscita', sim: 'terminale', scopo: 'Le operazioni della shell fra fork e l’avvio del programma.' },
           { id: '5.2.3', titolo: 'Sostituire il programma di un processo', sim: 'process', scopo: 'Che cosa cambia e che cosa resta invariato dopo execve.' },
-          { id: '5.2.4', titolo: 'Attesa, terminazione e registrazione finale del processo', sim: 'tabella', scopo: 'Il codice di uscita, la raccolta e i processi zombie.' },
-          { id: '5.2.5', oltre: true, titolo: 'Fork in un processo multithread', sim: 'thread', scopo: 'Un mutex ereditato come occupato, senza un thread che lo rilasci.' }
+          { id: '5.2.4', titolo: 'Attesa, terminazione e registrazione finale del processo', sim: 'tabella', scopo: 'L’attesa del padre, la raccolta dello stato e i processi zombie.' },
+          { id: '5.2.5', oltre: true, titolo: 'Fork in un processo multithread', sim: 'thread', scopo: 'Le operazioni consentite al figlio prima di caricare un nuovo programma.' }
         ],
         sfide: [['cslez5_2_01_process_control', 'Valori restituiti da fork'], ['cslez5_2_02_process_control', 'Risorse ereditate e copia su scrittura'], ['cslez5_2_03_process_control', 'Sostituzione del programma con exec'], ['cslez5_2_04_process_control', 'Terminazione, wait e processi zombie'], ['cslez5_2_05_process_control', 'Fork condizionali e sequenze della shell']] },
       { id: '5.3', breve: 'Scheduling', titolo: 'Scheduling della CPU e condivisione del tempo', sim: 'coda', prova: true,
