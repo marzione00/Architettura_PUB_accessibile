@@ -1673,6 +1673,53 @@ function verificaCapitolo44() {
   }
 }
 
+function verificaCapitolo45() {
+  const lab = (i, p) => SL.unita['4.5.' + i].lab.costruisci(p);
+  const el = (passo, id) => passo.els.find(e => e.id === id);
+  const risposta = q => q.o[q.g];
+  for (const [rpm, f, primo, tempo] of [[7200, 0, 5, 6], [7200, 4, 1, 10.17], [5400, 6, 7, 14.33], [15000, 2, 3, 7]]) {
+    const { passi, esito } = lab(1, { rpm, f, s: 6 });
+    assert.equal(esito, tempo);
+    assert.equal(el(passi[0], 'qc2').so, 'testina');
+    assert.equal(el(passi[1], 'qc7').so, 'testina');
+    assert.equal(el(passi[1], 'qs' + primo).so, 'testina');
+    assert.equal(el(passi[4], 'qs5').so, 'testina');
+    assert.equal(passi[2].calc.includes('≈'), rpm !== 15000);
+    if (f === 6) assert.match(passi[3].testo, /S7, S0, S1, S2, S3, S4/);
+  }
+  for (const [l, n, b, ultimo, fine, tempo] of [[20, 8, 512, 27, 14335, 6032], [0, 256, 4096, 255, 1048575, 14192]]) {
+    const { passi, esito } = lab(2, { l, n, b });
+    assert.equal(esito, tempo);
+    assert.equal(risposta(passi[0].chiedi), String(ultimo));
+    assert.equal(el(passi[0], 'qb' + ultimo), undefined);
+    assert.equal(el(passi[1], 'qp1').txt, String(ultimo));
+    assert.ok(passi[3].testo.replace(/ /g, '').includes(String(fine)));
+    assert.equal(el(passi[5], 'qt2').txt, (tempo - 6000) + ' µs');
+  }
+  const es = SL.unita['4.5.2'].bilancio.esercizi;
+  verificaRisposte(es[0], ['49 152 byte', '49.152'], ['49,152', '49152 ms']);
+  verificaRisposte(es[2], ['8200', '8.200 µs', '8 200 μs'], ['8,200', '8200 ms', '208 µs']);
+  for (const [pos, cache, disc, ordine, totale] of [
+    [40, 'vuota', 'fcfs', '80,15,55', 145], [40, 'vuota', 'sstf', '55,80,15', 105],
+    [40, 'hit', 'fcfs', '15,55', 65], [40, 'hit', 'sstf', '55,15', 55],
+    [35, 'vuota', 'sstf', '15,55,80', 85], [35, 'hit', 'sstf', '15,55', 60]
+  ]) {
+    const { passi, esito } = lab(3, { pos, cache, disc });
+    assert.equal(esito, totale);
+    const prima = cache === 'hit' ? 1 : 0;
+    assert.equal(el(passi[0], 'b2').txt, '80, 15, 55');
+    if (prima) assert.equal(el(passi[1], 'b2').txt, '15, 55');
+    if (disc === 'sstf') {
+      assert.equal(risposta(passi[prima].chiedi), 'Cilindro ' + ordine.split(',')[0]);
+      assert.equal(el(passi[prima], 'b4').txt, '0');
+    }
+    assert.equal(passi.slice(prima + 1, -1).map(p => p.hud[0][1].split(' ')[1]).join(','), ordine);
+    assert.equal(el(passi.at(-1), 'b2').txt, 'nessuna');
+    assert.equal(el(passi.at(-1), 'b3').txt, passi.at(-1).hud[1][1]);
+    assert.equal(el(passi.at(-1), 'b4').txt, String(totale));
+  }
+}
+
 (async () => {
   verificaCapitolo11();
   verificaCapitolo12();
@@ -1692,6 +1739,8 @@ function verificaCapitolo44() {
   verificaCapitolo42();
   verificaCapitolo43();
   verificaCapitolo44();
+  verificaCapitolo45();
+  console.log('Tempi del disco, intervalli di byte e percorsi FCFS e SSTF verificati in 4.5');
   console.log('Bus, banda, raffiche, turni e coda del ponte verificati in 4.4');
   console.log('Lettura, polling, EOI, gruppi e flag W1C verificati in 4.3');
   console.log('Ingresso, descrittori, trasferimenti, attesa e permessi verificati in 4.2');

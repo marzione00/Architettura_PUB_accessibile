@@ -300,11 +300,11 @@
         ],
         sfide: [['cslez4_4_01_buses_01', 'Tempo di trasferimento e banda utile'], ['cslez4_4_02_buses_02', 'Larghezza del bus e cicli di trasferimento'], ['cslez4_4_03_buses_03', 'Arbitraggio e tempi di attesa'], ['cslez4_4_04_buses_04', 'Trasferimenti sincroni, asincroni e a raffica'], ['cslez4_4_05_buses_05', 'Collegamenti bidirezionali, code e latenza']] },
       { id: '4.5', breve: 'Dischi magnetici', titolo: 'Memoria magnetica e analisi dei tempi di accesso', sim: 'disco', prova: true,
-        guida: 'Il disco magnetico è un dispositivo con parti in movimento, i cui tempi si misurano in millisecondi. Il capitolo ne descrive la geometria, calcola il tempo di una lettura e mostra il modo in cui l’ordine di servizio e la cache riducono gli spostamenti del braccio.',
+        guida: 'Per leggere un settore, la testina deve raggiungere la pista e attendere che il disco porti il settore sotto di essa. Il capitolo distingue questa attesa dal tempo di trasferimento e confronta i percorsi della testina quando più letture sono in coda.',
         unita: [
-          { id: '4.5.1', titolo: 'Geometria e latenza meccanica', sim: 'disco', scopo: 'Seek e ritardo di rotazione, prima della lettura di un byte.' },
-          { id: '4.5.2', titolo: 'Blocchi logici e prestazioni quantitative', sim: 'byte', scopo: 'Dai numeri di blocco ai byte, e il tempo di una lettura sequenziale.' },
-          { id: '4.5.3', oltre: true, titolo: 'Code, scheduling e cache', sim: 'coda', scopo: 'FCFS e SSTF a confronto sul cammino della testina.' }
+          { id: '4.5.1', titolo: 'Geometria e latenza meccanica', sim: 'disco', scopo: 'Quanto tempo passa prima che inizi la lettura del settore richiesto.' },
+          { id: '4.5.2', titolo: 'Blocchi logici e prestazioni quantitative', sim: 'byte', scopo: 'Dall’intervallo dei blocchi al numero di byte e al tempo di servizio.' },
+          { id: '4.5.3', oltre: true, titolo: 'Code, scheduling e cache', sim: 'coda', scopo: 'Il percorso della testina con FCFS e SSTF, con e senza un blocco in cache.' }
         ],
         sfide: [['cslez4_5_01_disks_01', 'Geometria e capacità di un disco'], ['cslez4_5_02_disks_02', 'Rotazione, posizionamento e tempo di accesso'], ['cslez4_5_03_disks_03', 'Indirizzamento a blocchi e frammentazione'], ['cslez4_5_04_disks_04', 'Velocità e tempo di trasferimento'], ['cslez4_5_05_disks_05', 'Ordine delle letture e località']] },
       { id: '4.6', breve: 'RAID e SSD', titolo: 'RAID e memoria a stato solido', sim: 'raid', prova: true,
