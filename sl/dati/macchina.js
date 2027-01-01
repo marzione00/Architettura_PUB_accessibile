@@ -341,20 +341,20 @@ SL.kern = (() => {
     bp: { nome: 'breakpoint', classe: 'trap', ripresa: 'seguente', lung: 1, ist: 'int3' },
     abort: { nome: 'guasto grave', classe: 'abort', ripresa: 'nessuna', lung: 4, ist: 'add rax, 8' }
   };
-  const ripresa = (ev, pc) => { const e = EVENTI[ev]; return e.ripresa === 'nessuna' ? 0 : pc + (e.ripresa === 'seguente' ? e.lung : 0); };
+  const ripresa = (ev, pc) => { const e = EVENTI[ev]; return e.ripresa === 'nessuna' ? 'nessuna' : pc + (e.ripresa === 'seguente' ? e.lung : 0); };
   /* Scena: tre istruzioni in fila, il gestore sotto, l'indirizzo salvato e la ripresa.
      fase: 0 il programma avanza · 1 l'evento · 2 l'indirizzo salvato · 3 il gestore lavora · 4 la ripresa.
      o: { x, y, w (larghezza di una istruzione), gap, h, classe: true per mostrare la classe dell'evento } */
   const flusso = (pre, ev, pc, f, o) => {
-    const el = SL.el, e = EVENTI[ev], r = ripresa(ev, pc), w = o.w, gap = o.gap, h = o.h, x = o.x, y = o.y, y2 = y + h + 32, els = [];
+    const el = SL.el, e = EVENTI[ev], r = ripresa(ev, pc), valido = r !== 'nessuna', w = o.w, gap = o.gap, h = o.h, x = o.x, y = o.y, y2 = y + h + 32, els = [];
     const ind = [pc - 4, pc, pc + e.lung], testi = ['add rbx, 8', e.ist, 'add rax, 1'];
     ind.forEach((a, k) => els.push(el.box(pre + 'i' + k, x + k * (w + gap), y, w, h, 'indirizzo ' + H(a), testi[k], k === 0 ? 'on' : k === 1 ? (f === 0 ? 'att' : f >= 1 && f <= 3 ? (e.ripresa === 'stessa' || e.ripresa === 'nessuna' ? 'err' : 'on') : r === a ? 'att' : e.ripresa === 'nessuna' ? 'err' : 'on') : f >= 4 && r === a ? 'att' : '', { cls: 'stretta' })));
     els.push(el.box(pre + 'e', x, y2, w, h, 'evento', f >= 1 ? e.nome : '·', f === 1 ? 'att' : f > 1 ? 'on' : '', { cls: 'stretta' }));
-    els.push(el.box(pre + 'g', x + w + gap, y2, w, h, 'gestore del kernel', f === 3 ? 'al lavoro' : f > 3 ? 'ha finito' : 'in attesa', f === 3 ? 'att' : f > 3 ? 'on' : '', { cls: 'stretta' }));
-    els.push(el.box(pre + 's', x + 2 * (w + gap), y2, w, h, 'indirizzo salvato', f >= 2 ? (r ? H(r) : 'inaffidabile') : '·', f === 2 ? (r ? 'att' : 'err') : f > 2 ? (r ? 'on' : 'err') : '', { cls: 'stretta' }));
+    els.push(el.box(pre + 'g', x + w + gap, y2, w, h, 'gestore del kernel', f === 3 ? 'al lavoro' : f > 3 ? (valido ? 'ritorno' : 'nessun ritorno') : 'in attesa', f === 3 ? 'att' : f > 3 ? 'on' : '', { cls: 'stretta' }));
+    els.push(el.box(pre + 's', x + 2 * (w + gap), y2, w, h, 'indirizzo salvato', f >= 2 ? (valido ? H(r) : 'non affidabile') : '·', f === 2 ? (valido ? 'att' : 'err') : f > 2 ? (r ? 'on' : 'err') : '', { cls: 'stretta' }));
     els.push(el.linea(pre + 'l1', x + w + gap + w / 2, y + h, x + w + gap + w / 2, y2, f === 3 ? 'att' : f > 3 ? 'on' : ''));
     if (o.classe) els.push(el.box(pre + 'c', x, y2 + h + 20, w, h, 'classe dell’evento', f >= 1 ? e.classe : '·', f === 1 ? 'att' : f > 1 ? 'on' : '', { cls: 'stretta' }));
-    els.push(el.box(pre + 'r', x + (o.classe ? w + gap : 0), y2 + h + 20, o.classe ? 2 * w + gap : 3 * w + 2 * gap, h, 'alla ripresa', f >= 4 ? (r ? 'RIP = ' + H(r) + (e.ripresa === 'stessa' ? ' · l’istruzione viene ripetuta' : ' · si prosegue con la seguente') : 'ripresa non garantita') : '·', f >= 4 ? (r ? 'att' : 'err') : '', { cls: 'stretta' }));
+    els.push(el.box(pre + 'r', x + (o.classe ? w + gap : 0), y2 + h + 20, o.classe ? 2 * w + gap : 3 * w + 2 * gap, h, 'alla ripresa', f >= 4 ? (valido ? 'RIP = ' + H(r) + (e.ripresa === 'stessa' ? ' · l’istruzione viene ripetuta' : ' · si prosegue con la seguente') : 'ripresa non garantita') : '·', f >= 4 ? (valido ? 'att' : 'err') : '', { cls: 'stretta' }));
     return els;
   };
   return { H, EVENTI, ripresa, flusso };

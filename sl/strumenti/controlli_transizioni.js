@@ -1417,6 +1417,90 @@ function verificaCapitolo36() {
   }
 }
 
+function verificaCapitolo41() {
+  const lab = (i, p) => SL.unita['4.1.' + i].lab.costruisci(p);
+  const elemento = (passo, id) => passo.els.find(e => e.id === 'q' + id).txt;
+  const hex = n => '0x' + n.toString(16).toUpperCase();
+  assert.equal(SL.kern.ripresa('pf', 0), 0);
+  assert.equal(SL.kern.ripresa('abort', 0), 'nessuna');
+  for (const pc of [0x1010, 0x2040, 0x40f8]) {
+    for (const [evento, ripresa] of [['irq', pc + 4], ['bp', pc + 1], ['pf', pc], ['abort', 'nessuna']]) {
+      const t = lab(2, { evento, pc });
+      assert.equal(t.esito, ripresa);
+      assert.equal(elemento(t.passi.at(-1), 's'), evento === 'abort' ? 'non affidabile' : hex(ripresa));
+      if (evento === 'irq' || evento === 'pf') assert.equal(lab(1, { evento, pc }).esito, ripresa);
+    }
+  }
+  for (const v of [33, 48, 128]) for (const via of ['hw', 'int']) for (const dpl of [0, 3]) {
+    const { passi, esito } = lab(3, { via, v, dpl });
+    const gp = via === 'int' && dpl === 0;
+    assert.equal(esito, gp ? 'gp' : 'ok');
+    assert.equal(passi.at(-1).hud[1][1], hex(0x4000 + 16 * v));
+    assert.equal(elemento(passi.at(-1), 'p'), gp ? '#GP · 0x81A0' : 'RIP = ' + hex(0x8000 + 32 * v));
+  }
+  for (const k of [2, 4, 6]) for (const r of [12, 30]) {
+    const { passi, esito } = lab(4, { k, r });
+    const fin = passi.at(-1);
+    assert.equal(esito, r + k - 1);
+    assert.equal(+passi[4].hud[1][1], esito);
+    assert.equal(+fin.hud[1][1], r + 6);
+    assert.equal(elemento(fin, 'c'), hex(0x1000 + 4 * (k - 1)));
+    assert.equal(+elemento(fin, 'b'), 6 - k);
+    for (let j = 1; j <= 6; j++) {
+      assert.equal(elemento(passi[4], 'i' + j), j < k ? 'ritirata' : j === k ? 'fault' : 'scartata');
+      assert.equal(elemento(fin, 'i' + j), j < k ? 'ritirata' : j === k ? 'ripetuta' : 'completata');
+    }
+  }
+  for (const r of [0x2000, 0x2008]) for (const e of ['pf', 'de']) for (const n of [4, 8, 15]) {
+    const { passi, esito } = lab(5, { r, e, n });
+    const fin = passi.at(-1), hw = e === 'pf' ? 48 : 40;
+    assert.equal(esito, 0x1fd0 - 8 * n);
+    assert.deepEqual(Array.from(passi, f => +f.hud[1][1]), [r, 0x2000, 0x1fd8, 0x1fd0, esito, esito]);
+    assert.equal(+fin.hud[2][1], r - esito);
+    assert.equal(elemento(fin, 'b1'), hw + ' byte');
+    assert.equal(elemento(fin, 'b2'), 0x2000 - esito - hw + ' byte');
+    if (SL.descrivi) {
+      const txt = SL.descrivi(fin.els);
+      assert.match(txt, /0x1FF8, SS.*0x1FF0, RSP.*0x1FE8, RFLAGS.*0x1FE0, CS.*0x1FD8, RIP/);
+      assert.ok(txt.includes(e === 'pf' ? '0x1FD0, codice di errore' : '0x1FD0, 0 (dallo stub)'));
+      assert.ok(txt.includes(hex(esito) + ' (cima, RSP)'));
+    }
+  }
+  for (const r of [37, 120]) for (const salva of ['si', 'no']) {
+    const { passi, esito } = lab(6, { salva, r });
+    assert.equal(esito, salva === 'si' ? r : 255);
+    assert.deepEqual(Array.from(passi, f => +elemento(f, 'a')), [r, r, r, 255, esito, esito, esito]);
+    assert.equal(elemento(passi[3], 'd'), salva === 'si' ? String(r) : 'assente');
+    assert.equal(elemento(passi[5], 'b'), '0x4010');
+  }
+  for (const q of [3, 4, 5, 7]) for (const iflag of ['uno', 'zero']) {
+    const { passi, esito } = lab(7, { iflag, q });
+    const n = q > 4 && iflag === 'uno', fin = passi.at(-1);
+    assert.equal(esito, n ? 'subito' : 'dopo');
+    assert.deepEqual(Array.from(passi, f => +elemento(f, 'f3')), n ? [0, 1, 1, 1, 2, 1, 0] : [0, 1, 1, 1, 1, 0, 1, 0]);
+    assert.equal(passi[5].hud[0][1], n ? 'gestore A' : 'programma');
+    if (!n) {
+      assert.match(elemento(passi[5], 'r'), /pendente/);
+      assert.match(elemento(passi[6], 'r'), /in servizio/);
+      assert.doesNotMatch(passi[6].esito[0], /pendente/);
+    }
+    assert.equal(elemento(fin, 'r'), 'servita');
+    assert.deepEqual(Array.from(fin.hud, h => h[1]), ['programma', '1', '0']);
+    if (SL.descrivi) assert.match(SL.descrivi(fin.els), /frame sulla pila: 0.*programma.*IF = 1.*seconda richiesta: servita/);
+  }
+  carica('prove/4.1');
+  for (let v = 1; v <= 999; v++) {
+    const prova = SL.componiProva('4.1', v);
+    const q = prova.find(x => x.u === '4.1.7');
+    if (!q.o) {
+      const priorita = q.d.match(/-?\d+/g).map(Number);
+      assert.ok(priorita.length === 4 && priorita.every(p => p > 0));
+      const ingressi = priorita.filter((p, i) => p > Math.max(...priorita.slice(0, i)));
+      assert.equal(+q.giuste[0], ingressi.length);
+    }
+  }
+}
+
 (async () => {
   verificaCapitolo11();
   verificaCapitolo12();
@@ -1432,6 +1516,8 @@ function verificaCapitolo36() {
   verificaCapitolo34();
   verificaCapitolo35();
   verificaCapitolo36();
+  verificaCapitolo41();
+  console.log('RIP, IDT, fault precisi, pila e ritorni da interrupt verificati in 4.1');
   console.log('Fronte, PC, nop, riordino e arrotondamenti verificati in 3.6');
   console.log('Latenza, stadi vuoti, dipendenze e attese condivise verificati in 3.5');
   console.log('Percorsi, fronti, segnali, periodo e cicli per istruzione verificati in 3.4');

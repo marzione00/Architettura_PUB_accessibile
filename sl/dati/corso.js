@@ -259,15 +259,15 @@
       },
       capitoli: [
       { id: '4.1', breve: 'Eccezioni', titolo: 'Flusso di controllo eccezionale e ingresso protetto', sim: 'interrupt', prova: true,
-        guida: 'Il capitolo tratta ciò che accade quando un evento sottrae il processore a un programma: le classi di eventi, la tabella che conduce al gestore, lo stato da salvare e l’ordine dei ritorni.',
+        guida: 'Il passaggio dal programma al gestore di un evento richiede di individuare l’indirizzo di ripresa, distinguere gli effetti definitivi delle istruzioni nella pipeline e conservare sulla pila i dati necessari al ritorno.',
         unita: [
-          { id: '4.1.1', titolo: 'Interruzione del flusso sequenziale', sim: 'interrupt', scopo: 'Un evento durante un’istruzione: il gestore, l’indirizzo salvato e la ripresa.' },
-          { id: '4.1.2', titolo: 'Interrupt, fault, trap e abort', sim: 'conflitto', scopo: 'Quattro classi di eventi, distinte dal rapporto con l’istruzione in corso.' },
-          { id: '4.1.3', titolo: 'Vettori, privilegi e ingresso protetto', sim: 'tabella', scopo: 'Dal vettore alla voce della IDT, e il controllo che stabilisce quali richieste possono entrare.' },
-          { id: '4.1.4', titolo: 'Ingresso preciso in una macchina con pipeline', sim: 'pipeline', scopo: 'Un fault fra sei istruzioni: gli effetti che restano e quelli scartati.' },
-          { id: '4.1.5', titolo: 'Codice di ingresso Linux e contesto salvato', sim: 'pila', scopo: 'La cima della pila del kernel, cella per cella, dal frame ai registri salvati.' },
-          { id: '4.1.6', titolo: 'Stato da preservare all’ingresso', sim: 'register', scopo: 'Un registro impiegato dal gestore: salvato e ripristinato, oppure perduto.' },
-          { id: '4.1.7', oltre: true, titolo: 'Ripresa, annidamento e priorità', sim: 'interrupt', scopo: 'Una seconda richiesta durante un gestore: entra immediatamente oppure attende.' }
+          { id: '4.1.1', titolo: 'Interruzione del flusso sequenziale', sim: 'interrupt', scopo: 'La richiesta del timer e una lettura da ripetere a confronto.' },
+          { id: '4.1.2', titolo: 'Interrupt, fault, trap e abort', sim: 'conflitto', scopo: 'L’origine degli eventi e il significato di RIP nei quattro casi.' },
+          { id: '4.1.3', titolo: 'Vettori, privilegi e ingresso protetto', sim: 'tabella', scopo: 'Come il vettore seleziona la voce della IDT e quando si controlla il privilegio del chiamante.' },
+          { id: '4.1.4', titolo: 'Ingresso preciso in una macchina con pipeline', sim: 'pipeline', scopo: 'Gli effetti definitivi e l’indirizzo salvato in una sequenza di sei istruzioni.' },
+          { id: '4.1.5', titolo: 'Codice di ingresso Linux e contesto salvato', sim: 'pila', scopo: 'Il contributo del processore e del codice di ingresso alla disposizione dei dati sulla pila.' },
+          { id: '4.1.6', titolo: 'Stato da preservare all’ingresso', sim: 'register', scopo: 'Come il gestore può usare RAX e restituire al programma il suo valore iniziale.' },
+          { id: '4.1.7', oltre: true, titolo: 'Ripresa, annidamento e priorità', sim: 'interrupt', scopo: 'Quando una seconda richiesta sospende il gestore e quale codice riprende a ogni ritorno.' }
         ],
         sfide: [['cslez4_1_01_exceptions_01', 'Vettori e voci della IDT'], ['cslez4_1_02_exceptions_02', 'Classificare fault, trap e interrupt'], ['cslez4_1_03_exceptions_03', 'Campi del frame di ingresso'], ['cslez4_1_04_exceptions_04', 'Mascheramento e privilegi'], ['cslez4_1_05_exceptions_05', 'Indirizzo del gestore, esecuzione e ritorno']] },
       { id: '4.2', breve: 'Ingresso nel kernel', titolo: 'Chiamate di sistema e ingresso controllato nel kernel', sim: 'gate', prova: true,

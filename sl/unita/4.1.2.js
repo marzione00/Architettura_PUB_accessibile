@@ -1,16 +1,16 @@
 'use strict';
 SL.registra('4.1.2', {
   titolo: 'Interrupt, fault, trap e abort',
-  obiettivo: 'Obiettivo: classificare un evento come interrupt, fault, trap o abort, e indicare per ciascuna classe l’indirizzo salvato per la ripresa.',
+  obiettivo: 'Obiettivo: distinguere interrupt, fault, trap e abort e stabilire se l’indirizzo salvato permette di riprendere il programma.',
   concetti: [['interrupt', 'Dall’esterno oppure dall’istruzione'], ['lente', 'Durante oppure dopo'], ['conflitto', 'L’assenza di ripresa']],
   filigrana: ['interrupt', 'conflitto', 'lente'],
   richiami: {
     carte: [
-      { sim: 'gate', da: 'Dall’unità 4.1.1', t: 'Il gestore', d: 'Routine del kernel che serve un evento. Al termine il programma riprende dall’indirizzo salvato.' },
-      { sim: 'interrupt', da: 'Dall’unità 4.1.1', t: 'Due riprese diverse', d: 'Dopo il timer il programma prosegue con l’istruzione seguente. Dopo una pagina assente ripete l’istruzione interrotta.' },
+      { sim: 'gate', da: 'Dall’unità 4.1.1', t: 'Il gestore', d: 'Il kernel esegue il codice che tratta l’evento. Se è possibile riprendere il programma, il punto di partenza dipende dal lavoro già completato.' },
+      { sim: 'interrupt', da: 'Dall’unità 4.1.1', t: 'Due riprese diverse', d: 'Negli esempi, dopo la richiesta del timer si prosegue con l’istruzione seguente. Dopo aver reso disponibile la pagina si ripete la lettura.' },
       { sim: 'conflitto', da: 'Dall’unità 2.2.3', t: 'L’eccezione del processore', d: 'Evento provocato da un’istruzione, come la divisione per zero, che trasferisce il controllo al sistema operativo.' }
     ],
-    domanda: { d: 'Prima di proseguire: un interrupt del timer si verifica durante un’istruzione di 4 byte che ha inizio a 0x2040. Quale indirizzo è salvato?', o: [
+    domanda: { d: 'Il processore accetta un interrupt del timer appena conclusa una somma di 4 byte che inizia a 0x2040. Quale indirizzo è salvato?', o: [
       { t: '0x2044', ok: true, fb: 'L’istruzione è completata, e il programma riprende dalla seguente.' },
       { t: '0x2040', fb: 'Questo indirizzo sarebbe salvato se l’istruzione fosse rimasta incompiuta, come dopo una pagina assente.' },
       { t: '0x2041', fb: 'L’istruzione occupa 4 byte, e la seguente ha inizio dopo l’ultimo.' }
@@ -20,67 +20,67 @@ SL.registra('4.1.2', {
     titolo: 'Quattro classi di eventi',
     termini: ['fault', 'trap', 'breakpoint', 'abort'],
     testo: [
-      'Gli eventi che deviano il flusso si distinguono per il loro rapporto con l’istruzione in corso. Gli interrupt provengono dall’esterno, da un timer o da una periferica, e sono estranei all’attività del programma. Le [[eccezione del processore|eccezioni]] derivano invece dall’istruzione stessa, e si dividono in tre classi.',
-      'Un [[fault]] è rilevato mentre l’istruzione è in corso, prima che abbia prodotto effetti. La pagina assente è un fault, e lo è anche la divisione per zero. L’indirizzo salvato è quello dell’istruzione che ha fallito, poiché il gestore può rimuovere la causa e farla ripetere. Quando la causa è irrimediabile, come nella divisione per zero, il gestore termina il programma, e l’indirizzo salvato indica il punto in cui è avvenuto l’errore.',
-      'Una [[trap]] è segnalata dopo il termine dell’istruzione. L’esempio classico è `int3`, un’istruzione di un solo byte che i programmi di diagnosi inseriscono nel punto in cui intendono arrestare un programma. Tale punto prende il nome di [[breakpoint]]. L’istruzione ha compiuto la propria funzione, che consiste nel chiamare il gestore, e l’indirizzo salvato è quello dell’istruzione seguente.',
-      { fig: 'scena', w: 720, h: 196, titolo: 'Le quattro classi a confronto', nota: 'L’istruzione ha inizio a 0x1010. Le istruzioni ordinarie occupano 4 byte, int3 ne occupa 1.', els: (() => {
-        const el = SL.el, els = [], col = ['origine', 'momento', 'indirizzo salvato'], righe = [['interrupt', ['esterna', 'fra due istruzioni', '0x1014'], 'on'], ['fault', ['l’istruzione', 'durante', '0x1010'], 'att'], ['trap', ['l’istruzione', 'dopo', '0x1011'], 'on'], ['abort', ['un guasto', 'imprevedibile', 'inaffidabile'], 'err']];
+      'Il timer può scadere durante qualunque istruzione. Il suo interrupt è asincrono rispetto al programma. Un’istruzione `div` con divisore zero provoca invece un’[[eccezione del processore|eccezione]] sincrona. Per interpretare l’indirizzo salvato occorre distinguere tre classi di eccezioni.',
+      'In caso di [[fault]] il processore salva l’indirizzo dell’istruzione che lo ha causato. Una lettura può ripartire quando il kernel rende disponibile la pagina. La divisione intera per zero genera il fault #DE. Nel laboratorio 17 della dispensa Linux invia al processo il segnale `SIGFPE`. Con l’azione predefinita il processo termina, anche se il processore ha salvato l’indirizzo di `div`.',
+      'Una [[trap]] si segnala dopo il completamento dell’istruzione. Per esempio, `int3` crea un [[breakpoint]], un punto di arresto che consente di esaminare il programma. La codifica di `int3` occupa un byte. Se l’istruzione inizia a 0x1010, il processore salva 0x1011. Il programma di diagnosi può poi modificare il punto di ripresa.',
+      { fig: 'scena', w: 720, h: 196, titolo: 'Le quattro classi a confronto', nota: 'L’istruzione ha inizio a 0x1010. Negli esempi il caricamento e la somma occupano 4 byte, int3 ne occupa 1.', els: (() => {
+        const el = SL.el, els = [], col = ['origine', 'momento', 'indirizzo salvato'], righe = [['interrupt', ['timer', 'fra istruzioni', '0x1014'], 'on'], ['fault', ['l’istruzione', 'durante', '0x1010'], 'att'], ['trap', ['l’istruzione', 'dopo', '0x1011'], 'on'], ['abort', ['un guasto', 'punto incerto', 'non affidabile'], 'err']];
         col.forEach((c, k) => els.push(el.nota('gh' + k, 136 + k * 196, 0, c, 'mono minuta')));
         righe.forEach((r, j) => { els.push(el.nota('gn' + j, 10, 34 + j * 40, r[0], 'mono minuta', r[2] === 'on' ? '' : r[2])); r[1].forEach((v, k) => els.push(el.cella('gc' + j + '_' + k, 130 + k * 196, 26 + j * 40, 184, 30, v, r[2], { piccola: true, cls: 'minuta' }))); });
         return els; })() },
-      'Un [[abort]] segnala un guasto grave, per esempio un errore dell’hardware che ha alterato i dati interni del processore. Lo stato del programma può essere compromesso, e nessun indirizzo salvato garantisce una ripresa corretta. Di norma il kernel termina il programma, oppure arresta l’intero sistema.',
-      'La classe determina quindi la sorte dell’istruzione: completata e superata per un interrupt e per una trap, da ripetere per un fault, perduta per un abort.'
+      'Un [[abort]] può segnalare un guasto tanto grave da compromettere lo stato del processore. Il valore salvato potrebbe non identificare l’istruzione responsabile. Nell’esempio il programma si arresta.',
+      'Per stabilire dove riprendere si segue il flusso di esecuzione. Dopo un salto completato e preso, un interrupt salva l’indirizzo di destinazione del salto. La somma fra indirizzo iniziale e lunghezza vale per le istruzioni che proseguono in sequenza.'
     ]
   },
   esperimento: {
     faremo: [
-      'L’esperimento riprende il programma dell’unità precedente, e durante l’istruzione centrale produce quattro eventi diversi: un breakpoint, una pagina assente, un interrupt del timer e un guasto grave.',
-      'Per ciascuno si osservano la classe, l’istante della segnalazione e l’indirizzo salvato. Dopo il caso proposto, è istruttivo esaminare il guasto grave e osservare che cosa manca.'
+      'I controlli selezionano uno dei quattro eventi e l’indirizzo dell’istruzione centrale. Le istruzioni circostanti restano le stesse.',
+      'Si confrontino il punto di arresto prodotto da `int3` e la lettura da una pagina assente. Nel caso del guasto grave si verifichi se esiste un indirizzo di ripresa affidabile.'
     ],
     vedrai: [
-      ['puntatore', 'Il programma', 'In alto: tre istruzioni consecutive. Quella centrale dipende dall’evento scelto.'],
-      ['interrupt', 'L’evento', 'Al centro: l’evento, il gestore e l’indirizzo salvato.'],
-      ['lente', 'La classe e la ripresa', 'In basso: la classe dell’evento e la sorte dell’istruzione.']
+      ['puntatore', 'Il programma', 'L’istruzione centrale e la sua lunghezza dipendono dall’evento scelto.'],
+      ['interrupt', 'L’evento', 'La scena associa all’evento il gestore e il valore salvato.'],
+      ['lente', 'La classe e la ripresa', 'L’ultima riga specifica se e da dove può riprendere il programma.']
     ]
   },
   lab: {
-    titolo: 'Quattro eventi, quattro riprese',
+    titolo: 'Quattro eventi e il significato di RIP',
     scena: { w: 860, h: 276 },
     atti: ['L’istruzione', 'La classe', 'L’indirizzo salvato', 'La ripresa'],
     controlli: [
       { id: 'evento', tipo: 'scelta', eti: 'Evento', opzioni: [['bp', 'breakpoint (int3)'], ['pf', 'pagina assente'], ['irq', 'interrupt del timer'], ['abort', 'guasto grave']], valore: 'bp' },
       { id: 'pc', tipo: 'scelta', eti: 'Indirizzo dell’istruzione', opzioni: [[0x1010, '0x1010'], [0x2040, '0x2040'], [0x40F8, '0x40F8']], valore: 0x1010 }
     ],
-    nota: 'I passi sono sempre cinque. Le istruzioni ordinarie del modello occupano 4 byte, int3 ne occupa 1.',
+    nota: 'Si considera il valore salvato dalla CPU. Nei tre casi con ripresa il gestore lascia invariato quel valore e il programma prosegue.',
     previsione: {
-      domanda: (p) => { const e = SL.kern.EVENTI[p.evento]; return 'L’istruzione `' + e.ist + '` ha inizio a ' + SL.kern.H(p.pc) + ' e occupa ' + (e.lung === 1 ? 'un byte' : e.lung + ' byte') + '. L’evento è: ' + e.nome + '. Quale indirizzo è salvato per la ripresa?'; },
-      opzioni: (p) => [[p.pc, SL.kern.H(p.pc) + ', la medesima istruzione'], [p.pc + 1, SL.kern.H(p.pc + 1)], [p.pc + 4, SL.kern.H(p.pc + 4)], [0, 'Nessuno affidabile']]
+      domanda: (p) => { const e = SL.kern.EVENTI[p.evento]; return 'L’istruzione `' + e.ist + '` inizia a ' + SL.kern.H(p.pc) + ' e occupa ' + (e.lung === 1 ? 'un byte' : e.lung + ' byte') + '. ' + ({ irq: 'La CPU accetta la richiesta del timer subito dopo la somma.', pf: 'La pagina del dato risulta assente.', bp: 'L’istruzione genera un breakpoint.', abort: 'Un guasto grave compromette lo stato del processore.' })[p.evento] + ' Quale indirizzo di ripresa può indicare il processore in modo affidabile?'; },
+      opzioni: (p) => [[p.pc, SL.kern.H(p.pc) + ', la medesima istruzione'], [p.pc + 1, SL.kern.H(p.pc + 1)], [p.pc + 4, SL.kern.H(p.pc + 4)], ['nessuna', 'Nessuno affidabile']]
     },
-    confronto: (pred, esito, p) => { const K = SL.kern, e = K.EVENTI[p.evento], N = (v) => (v ? K.H(v) : 'nessun indirizzo affidabile'); return 'La previsione indicava ' + N(pred) + '. L’esito è ' + N(esito) + '. ' + (pred === esito ? 'La previsione coincide con l’esito.' : e.classe === 'trap' ? 'Una trap è segnalata dopo l’istruzione, e `int3` occupa un solo byte.' : e.classe === 'fault' ? 'Un fault lascia l’istruzione incompiuta, e l’indirizzo salvato è il suo.' : e.classe === 'interrupt' ? 'Un interrupt è accettato dopo l’istruzione in corso, che occupa 4 byte.' : 'Dopo un abort lo stato può essere compromesso, e nessun indirizzo garantisce la ripresa.'); },
+    confronto: (pred, esito, p) => { const nome = v => v === 'nessuna' ? 'nessun indirizzo affidabile' : SL.kern.H(v); return (pred === esito ? 'Previsione corretta.' : 'La previsione indicava ' + nome(pred) + '.') + ' Esito: ' + nome(esito) + '. ' + ({ bp: '`int3` occupa un byte ed è stata completata.', pf: 'La lettura va ripetuta.', irq: 'La CPU ha completato la somma di quattro byte.', abort: 'Lo stato del processore è compromesso.' })[p.evento]; },
     costruisci(p) {
-      const K = SL.kern, H = K.H, passi = [], pc = p.pc, e = K.EVENTI[p.evento], r = K.ripresa(p.evento, pc), R = r ? H(r) : 'inaffidabile';
+      const K = SL.kern, H = K.H, passi = [], pc = p.pc, e = K.EVENTI[p.evento], r = K.ripresa(p.evento, pc), valido = r !== 'nessuna', R = valido ? H(r) : 'non affidabile';
       const quadro = (f) => [SL.el.nota('t0', 20, 0, 'PROGRAMMA IN MODO UTENTE', 'mono')].concat(K.flusso('q', p.evento, pc, f, { x: 20, y: 24, w: 264, gap: 14, h: 62, classe: true }));
       const hud = (f) => [['Evento', e.nome, 'a'], ['Classe', f >= 1 ? e.classe : '·'], ['Indirizzo salvato', f >= 2 ? R : '·', 'c']];
       const P = (f, atto, titolo, testo, extra) => passi.push(Object.assign({ atto, titolo, testo, hud: hud(f), els: quadro(f) }, extra));
 
-      P(0, 0, 'L’istruzione in corso', 'Il processore esegue `' + e.ist + '`, che ha inizio a ' + H(pc) + ' e occupa ' + (e.lung === 1 ? 'un solo byte' : e.lung + ' byte') + '. L’istruzione seguente ha inizio a ' + H(pc + e.lung) + '.' + (p.evento === 'bp' ? ' Un programma di diagnosi ha inserito `int3` per arrestare il programma in questo punto.' : ''),
-        { chiedi: { d: 'L’evento sarà: ' + e.nome + '. Qual è la sua origine?', o: ['Dall’esterno del processore', 'Dall’istruzione in corso', 'Da un guasto'], g: p.evento === 'irq' ? 0 : p.evento === 'abort' ? 2 : 1, no: p.evento === 'irq' ? 'Il timer è un circuito esterno, estraneo all’attività del programma.' : p.evento === 'abort' ? 'Un guasto grave è indipendente dall’istruzione in corso e dalle richieste delle periferiche.' : 'L’evento è provocato dall’istruzione stessa.' } });
-      P(1, 1, 'La classe', p.evento === 'bp' ? '`int3` è eseguita per intero, e il suo effetto consiste nel chiamare il gestore. L’evento è segnalato dopo l’istruzione: è una trap.' : p.evento === 'pf' ? 'La lettura dalla memoria fallisce mentre l’istruzione è in corso, prima che RAX sia stato scritto. L’evento è rilevato durante l’istruzione: è un fault.' : p.evento === 'irq' ? 'La richiesta del timer proviene dall’esterno. Il processore completa l’istruzione in corso e accetta la richiesta al confine con la seguente: è un interrupt.' : 'Un circuito di controllo segnala un errore dell’hardware. L’evento è indipendente dal programma, e lo stato del processore può essere compromesso: è un abort.', { calc: 'classe: ' + e.classe });
-      P(2, 2, 'L’indirizzo salvato', e.classe === 'trap' ? 'Dopo una trap l’istruzione è completata. L’indirizzo salvato è quello della seguente: ' + H(pc) + ' + 1 = ' + H(r) + '.' : e.classe === 'fault' ? 'Dopo un fault l’istruzione è incompiuta. L’indirizzo salvato è il suo, ' + H(r) + ', poiché andrà ripetuta.' : e.classe === 'interrupt' ? 'L’istruzione è stata completata. L’indirizzo salvato è quello della seguente: ' + H(pc) + ' + 4 = ' + H(r) + '.' : 'Il processore salva un indirizzo, che può tuttavia essere privo di valore: dopo un guasto l’integrità di registri e memoria non è garantita.', { calc: 'indirizzo salvato: ' + R });
-      P(3, 2, 'Il gestore', p.evento === 'bp' ? 'Il gestore trasferisce il controllo al programma di diagnosi, che può mostrare registri e memoria del programma arrestato.' : p.evento === 'pf' ? 'Il gestore predispone la pagina mancante e la collega all’indirizzo richiesto.' : p.evento === 'irq' ? 'Il gestore del timer aggiorna l’ora e stabilisce a quale programma assegnare il processore.' : 'Il gestore registra il guasto. Di norma termina il programma, oppure arresta l’intero sistema.', { calc: 'gestore in esecuzione' });
-      P(4, 3, r ? 'La ripresa' : 'Nessuna ripresa', e.classe === 'trap' ? 'Il programma riprende da ' + H(r) + ', l’istruzione che segue `int3`.' : e.classe === 'fault' ? 'Il programma riprende da ' + H(r) + ' e ripete `' + e.ist + '`, che ora trova la pagina e giunge a completamento.' : e.classe === 'interrupt' ? 'Il programma riprende da ' + H(r) + ', l’istruzione seguente.' : 'Il programma resta arrestato. L’indirizzo ' + H(pc + 4) + ' esisterebbe, e tuttavia una ripresa con uno stato forse compromesso produrrebbe risultati imprevedibili.', { calc: r ? 'RIP = ' + H(r) : 'ripresa non garantita', esito: [r ? 'RIP = ' + H(r) : 'ripresa non garantita', r ? 'si' : 'no'] });
+      P(0, 0, 'L’istruzione in esame', 'All’indirizzo ' + H(pc) + ' si trova `' + e.ist + '`. Occupa ' + (e.lung === 1 ? 'un byte' : e.lung + ' byte') + ' e l’istruzione successiva in memoria inizia a ' + H(pc + e.lung) + '.',
+        { chiedi: { d: 'Qual è l’origine dell’evento «' + e.nome + '»?', o: ['Una richiesta del timer', 'L’istruzione in esecuzione', 'Un guasto grave del processore'], g: p.evento === 'irq' ? 0 : p.evento === 'abort' ? 2 : 1, no: p.evento === 'irq' ? 'La scadenza del timer è indipendente dalla somma.' : p.evento === 'abort' ? 'In questo caso un guasto ha compromesso lo stato della CPU.' : 'La causa è nell’esecuzione di `' + e.ist + '`.' } });
+      P(1, 1, 'La classe', ({ bp: 'Il processore segnala la trap dopo aver completato `int3`.', pf: 'L’accesso alla pagina assente genera un fault prima che la lettura modifichi RAX.', irq: 'La CPU accetta l’interrupt del timer al termine della somma.', abort: 'Il guasto compromette lo stato della CPU. Il caso rappresentato è un abort.' })[p.evento], { calc: 'classe: ' + e.classe });
+      P(2, 2, 'L’indirizzo salvato', valido ? (e.classe === 'fault' ? 'La lettura non è terminata. Il processore salva il suo indirizzo, ' + R + '.' : 'L’istruzione è completa. Il processore salva l’indirizzo successivo, ' + H(pc) + ' + ' + e.lung + ' = ' + R + '.') : 'Il guasto impedisce di individuare un punto sicuro da cui proseguire.', { calc: 'indirizzo salvato: ' + R });
+      P(3, 2, 'Il gestore', ({ bp: 'Il kernel segnala l’arresto al programma di diagnosi. Nell’esempio si prosegue senza modificare il RIP salvato.', pf: 'Il kernel rende disponibile la pagina e permette di ripetere la lettura.', irq: 'Il kernel registra la scadenza e lascia proseguire lo stesso programma.', abort: 'Il kernel interrompe l’esecuzione del programma interessato dal guasto.' })[p.evento], { calc: 'gestore in esecuzione' });
+      P(4, 3, valido ? 'La ripresa' : 'Nessuna ripresa', valido ? 'Il programma riprende a ' + R + (e.classe === 'fault' ? ' e ripete la lettura, che ora può riuscire.' : ', subito dopo `' + e.ist + '`.') : 'L’indirizzo ' + H(pc + e.lung) + ' identifica il byte successivo alla somma in memoria. Questa informazione da sola non rende possibile la ripresa.', { calc: valido ? 'RIP = ' + R : 'ripresa non garantita', esito: [valido ? 'RIP = ' + R : 'ripresa non garantita', valido ? 'si' : 'no'] });
       return { passi, esito: r };
     }
   },
   bilancio: {
     regola: [
-      'Un interrupt proviene dall’esterno ed è accettato fra due istruzioni. Un fault si verifica durante un’istruzione, che resta incompiuta. Una trap è segnalata dopo l’istruzione che la provoca. Un abort segnala un guasto grave.',
-      'L’indirizzo salvato è quello dell’istruzione seguente per interrupt e trap, quello della medesima istruzione per un fault. Dopo un abort la ripresa è priva di garanzie.'
+      'L’interrupt del timer nasce indipendentemente dal programma. Il fault della lettura e la trap di `int3` dipendono dall’istruzione eseguita.',
+      'Per il fault si salva l’indirizzo dell’istruzione da ripetere. Per la trap e l’interrupt si salva il punto da cui proseguire. Con un abort la ripresa può essere impossibile.'
     ],
     errori: [
-      ['Trattare una trap come un fault.', 'Dopo `int3` il programma riprende dal byte seguente. La ripetizione dell’istruzione arresterebbe di nuovo il programma nel medesimo punto.'],
+      ['Trattare una trap come un fault.', 'Dopo `int3` il processore salva l’indirizzo del byte seguente. Rieseguire `int3` produrrebbe un’altra trap.'],
       ['Impiegare sempre 4 byte per individuare la seguente.', 'La lunghezza dipende dall’istruzione. `int3` occupa un solo byte.'],
-      ['Ritenere affidabile l’indirizzo salvato dopo un abort.', 'Un indirizzo numerico esiste comunque. Manca la garanzia dell’integrità dello stato del programma.']
+      ['Dedurre dall’indirizzo salvato che la ripresa sia sempre possibile.', 'Un guasto grave può rendere inaffidabili sia i dati sia il punto di ripresa.']
     ],
     saFare: ['Classificare un evento in una delle quattro classi.', 'Indicare se l’istruzione è stata completata.', 'Calcolare l’indirizzo salvato per la ripresa.'],
     esercizi: [
@@ -90,7 +90,7 @@ SL.registra('4.1.2', {
           { se: ['5020', '0x5020', '5020h'], msg: 'Ciò varrebbe per un fault. Una trap è segnalata a istruzione terminata.' },
           { se: ['5024', '0x5024', '5024h'], msg: '`int3` occupa un solo byte.' }
         ],
-        altro: 'Il valore è diverso. Dopo una trap il programma riprende dall’istruzione seguente, e `int3` occupa un byte.',
+        altro: 'Si considerino il completamento di `int3` e la sua lunghezza di un byte.',
         indizi: ['`int3` provoca una trap.', 'Una trap è segnalata dopo l’istruzione.', '0x5020 + 1.'],
         svolgimento: ['Classe: trap.', 'Lunghezza di `int3`: 1 byte.', 'Indirizzo salvato: 0x5021.'] },
       { d: 'Un’istruzione `div` divide per zero. A quale classe appartiene l’evento?', guida: 'Si scelga la risposta.', o: [
@@ -98,7 +98,7 @@ SL.registra('4.1.2', {
         { t: 'Trap', fb: 'Una trap è segnalata dopo il termine dell’istruzione. In questo caso la divisione non può produrre alcun risultato.' },
         { t: 'Interrupt', fb: 'Un interrupt proviene dall’esterno. In questo caso la causa è l’istruzione stessa.' },
         { t: 'Abort', fb: 'L’hardware funziona correttamente, e lo stato del programma è integro. L’errore risiede nei dati del programma.' }] },
-      { d: 'La tastiera segnala la pressione di un tasto. A quale classe appartiene l’evento?', guida: 'Si scelga la risposta.', o: [
+      { d: 'Il controller della tastiera invia al processore una richiesta quando si preme un tasto. A quale classe appartiene l’evento?', guida: 'Si scelga la risposta.', o: [
         { t: 'Interrupt', ok: true, fb: 'La richiesta proviene da una periferica, in un istante estraneo all’attività del programma.' },
         { t: 'Fault', fb: 'Un fault deriva da un’istruzione che non riesce a completarsi. La tastiera è esterna al programma.' },
         { t: 'Trap', fb: 'Una trap è provocata da un’istruzione del programma. La tastiera è esterna.' }] }
